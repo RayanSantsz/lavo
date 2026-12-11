@@ -64,7 +64,7 @@ export function LandingNav() {
 
   return (
     <>
-      <header className="lv-nav" data-show={shown}>
+      <header className="lv-nav" data-show={shown} inert={!shown}>
         <a className="lv-brand" href="#topo" aria-label="Lavô — início">
           <img src="/brand/lavo-mark.png" alt="" width={30} height={30} />
           <span>Lavô</span>
