@@ -8,6 +8,8 @@
 
 Do primeiro orçamento ao pagamento final: clientes, agenda, ordens de serviço, fotos, estoque e financeiro em uma única base.
 
+**Demo:** [lavo-six.vercel.app](https://lavo-six.vercel.app) · **Login demo:** `marcos@lavo.com.br` / `lavo1234`
+
 [![Fase 1](https://img.shields.io/badge/fase-1%20%C2%B7%20MVP-47d7b8?style=flat-square)](#-fase-1-do-projeto)
 [![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19.3-087ea4?style=flat-square&logo=react&logoColor=white)](https://react.dev)
@@ -232,7 +234,7 @@ npm run typecheck     # tsc --noEmit
 npm run check:tokens  # guardião do design system
 ```
 
-**Estado atual:** `verify` verde com **229 testes**, `build` de produção concluído e catálogo visual protegido por `check:tokens`. A suíte E2E existe em [`tests/e2e`](tests/e2e) e está em estabilização para a fase 2.
+**Estado atual:** `verify` verde com **229 testes**, `build` de produção concluído e catálogo visual protegido por `check:tokens`. A suíte E2E cobre o fluxo crítico (login, cliente, orçamento, link público, OS e entrega) em desktop e mobile.
 
 ### O que é testado
 

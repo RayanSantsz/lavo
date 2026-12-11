@@ -243,10 +243,10 @@ const css =
   ".pwh-charm img{position:absolute;left:0;top:0;display:block;width:100%;height:100%;max-width:none;object-fit:contain;pointer-events:none;-webkit-user-drag:none;padding:12%;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 32% 24%,rgb(255 255 255 / .96),var(--cream) 62%,rgb(248 245 234 / .84));box-shadow:0 10px 28px rgba(0,0,0,.3),inset 0 0 0 1px rgba(7,17,15,.12)}" +
   ".pwh-root a:focus-visible,.pwh-root button:focus-visible{outline:2px solid currentColor;outline-offset:3px}" +
   ".pwh-charm:focus-visible{outline-color:var(--muted)}" +
-  ".pwh-sheet{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;padding:var(--pwh-g);box-sizing:border-box;transform:translateY(-102%);transition:transform .5s cubic-bezier(.2,.9,.25,1),visibility 0s .5s;visibility:hidden}" +
+  ".pwh-sheet{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;padding:var(--pwh-g);box-sizing:border-box;overflow-y:auto;transform:translateY(-102%);transition:transform .5s cubic-bezier(.2,.9,.25,1),visibility 0s .5s;visibility:hidden}" +
   ".pwh-sheet[data-open=true]{transform:translateY(0);visibility:visible;transition:transform .5s cubic-bezier(.2,.9,.25,1)}" +
   ".pwh-sheet-top{height:44px;display:flex;align-items:center;justify-content:space-between}" +
-  ".pwh-sheet ul{list-style:none;margin:auto 0;padding:0;display:flex;flex-direction:column;gap:6px}" +
+  ".pwh-sheet ul{list-style:none;margin:auto 0;padding:0;display:flex;flex-direction:column;gap:6px;min-height:0}" +
   ".pwh-sheet ul a{color:inherit;text-decoration:none;font-family:var(--font-baloo),'Arial Black',sans-serif;font-weight:800;font-size:clamp(34px,11cqw,64px);line-height:1.05;text-transform:uppercase}" +
   ".pwh-in{animation:pwh-rise .9s cubic-bezier(.2,.9,.25,1) both}" +
   "@keyframes pwh-rise{from{opacity:0;transform:translateY(38%)}to{opacity:1;transform:none}}" +
@@ -254,6 +254,7 @@ const css =
   "@keyframes pwh-fade{from{opacity:0}to{opacity:1}}" +
   "@container (max-width:980px){.pwh-links{display:none}.pwh-menu{display:inline-flex}}" +
   "@container (max-width:520px){.pwh-logo{font-size:20px}.pwh-tool{padding:0 8px}.pwh-tagline{font-size:14px}}" +
+  "@media (max-height:620px){.pwh-sheet ul a{font-size:clamp(24px,7cqw,40px);line-height:1.1}.pwh-sheet ul{margin:12px 0}}" +
   "@media (prefers-reduced-motion:reduce){.pwh-in,.pwh-fade{animation:none}.pwh-sheet,.pwh-sheet[data-open=true],.pwh-cta,.pwh-cta svg,.pwh-links a{transition:none}}"
 
 type Fit = { q: number[]; a: number[]; w: number; h: number }
@@ -543,16 +544,36 @@ export function PendulumWipeHero({
   // Menu sheet: Escape closes, focus moves in and back out.
   React.useEffect(() => {
     if (!menu) return
-    const first = sheetRef.current?.querySelector("a")
+    const root = rootRef.current
+    const behind = Array.from(root?.querySelectorAll<HTMLElement>(".pwh-face, .pwh-charmbox") ?? [])
+    behind.forEach((element) => element.setAttribute("inert", ""))
+    const first = sheetRef.current?.querySelector<HTMLElement>("a")
     first?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setMenu(false)
         menuBtnRef.current?.focus()
+        return
+      }
+      if (e.key !== "Tab") return
+      const focusables = Array.from(sheetRef.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])") ?? [])
+      if (!focusables.length) return
+      const firstItem = focusables[0]
+      const lastItem = focusables[focusables.length - 1]
+      if (!firstItem || !lastItem) return
+      if (e.shiftKey && document.activeElement === firstItem) {
+        e.preventDefault()
+        lastItem.focus()
+      } else if (!e.shiftKey && document.activeElement === lastItem) {
+        e.preventDefault()
+        firstItem.focus()
       }
     }
     window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    return () => {
+      behind.forEach((element) => element.removeAttribute("inert"))
+      window.removeEventListener("keydown", onKey)
+    }
   }, [menu])
 
   // --- input ---------------------------------------------------------------

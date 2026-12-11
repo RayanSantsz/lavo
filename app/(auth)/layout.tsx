@@ -58,12 +58,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <div className="lv-auth__aside-bottom">
             <figure className="lv-auth__beforeafter">
               <div>
-                <img src="/landing/sofa-sujo.jpg" alt="Sofá antes da higienização" loading="lazy" />
-                <span>Antes</span>
+                <img src="/landing/auth-rotina.jpg" alt="Profissional iniciando a higienização de um ambiente" loading="lazy" />
+                <span>Rotina</span>
               </div>
               <div>
-                <img src="/landing/sofa.jpg" alt="Sofá depois da higienização" loading="lazy" />
-                <span>Depois</span>
+                <img src="/landing/auth-resultado.jpg" alt="Sala finalizada com sofá limpo" loading="lazy" />
+                <span>Resultado</span>
               </div>
             </figure>
             <div className="lv-auth__aside-meta">

@@ -27,30 +27,21 @@ export function LandingMotion() {
     );
     reveals.forEach((element) => revealObserver.observe(element));
 
-    let lastStoryAt = 0;
-    const storyObserver = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const now = performance.now();
-          if (now - lastStoryAt < 1500) continue;
-          const index = Number((entry.target as HTMLElement).dataset.index ?? 0);
-          if (frame) frame.dataset.active = String(index);
-          storyRows.forEach((row) => row.classList.toggle("is-active", row === entry.target));
-          lastStoryAt = now;
-        }
-      },
-      { threshold: 0.5, rootMargin: "-40% 0px -40% 0px" },
-    );
-    storyRows.forEach((row) => storyObserver.observe(row));
+    let activeStory = 0;
+    let storyCandidate = 0;
+    let storyTimer = 0;
+
+    function applyStory(index: number) {
+      activeStory = index;
+      if (frame) frame.dataset.active = String(index);
+      storyRows.forEach((row, rowIndex) => row.classList.toggle("is-active", rowIndex === index));
+    }
 
     if (reduce) {
       reveals.forEach((element) => element.classList.add("is-in"));
-      storyRows[0]?.classList.add("is-active");
-      if (frame) frame.dataset.active = "0";
+      applyStory(0);
       return () => {
         revealObserver.disconnect();
-        storyObserver.disconnect();
       };
     }
 
@@ -167,6 +158,27 @@ export function LandingMotion() {
         });
       }
 
+      if (storyRows.length) {
+        const focus = vh * 0.42;
+        let best = 0;
+        let bestDistance = Number.POSITIVE_INFINITY;
+        storyRows.forEach((row, index) => {
+          const rect = row.getBoundingClientRect();
+          const distance = Math.abs(rect.top + rect.height / 2 - focus);
+          if (distance < bestDistance) {
+            bestDistance = distance;
+            best = index;
+          }
+        });
+        if (best !== storyCandidate) {
+          storyCandidate = best;
+          window.clearTimeout(storyTimer);
+          storyTimer = window.setTimeout(() => {
+            if (storyCandidate !== activeStory) applyStory(storyCandidate);
+          }, 180);
+        }
+      }
+
       if (footer) {
         const progress = clamp((y + vh - footerTop) / Math.max(1, footerHeight + vh * 0.3));
         const eased = 1 - Math.pow(1 - progress, 2.1);
@@ -194,7 +206,7 @@ export function LandingMotion() {
 
     return () => {
       revealObserver.disconnect();
-      storyObserver.disconnect();
+      window.clearTimeout(storyTimer);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("load", onResize);

@@ -310,6 +310,7 @@
   position: fixed;
   inset: 0;
   z-index: 90;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -348,6 +349,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-height: 0;
   margin: 8vh 0;
 }
 
@@ -1502,13 +1504,51 @@
   border-radius: var(--r-1);
   overflow: hidden;
   background: var(--paper-2);
+  isolation: isolate;
+}
+
+.lv-stories__caption {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  padding: 26px 24px 22px;
+  background: linear-gradient(to top, rgb(7 17 15 / 0.9), rgb(7 17 15 / 0.5) 54%, transparent);
+  color: var(--cream);
+  pointer-events: none;
+}
+
+.lv-stories__caption > span {
+  display: none;
+  font-family: var(--font-baloo), sans-serif;
+  font-size: clamp(1.15rem, 1.5vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.lv-stories__caption small {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--mint);
+  font-family: var(--font-onest), sans-serif;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.lv-stories__frame[data-active="0"] .lv-stories__caption > [data-i="0"],
+.lv-stories__frame[data-active="1"] .lv-stories__caption > [data-i="1"],
+.lv-stories__frame[data-active="2"] .lv-stories__caption > [data-i="2"],
+.lv-stories__frame[data-active="3"] .lv-stories__caption > [data-i="3"] {
+  display: block;
 }
 
 .lv-stories__shot {
   position: absolute;
   inset: 0;
   clip-path: circle(0% at 50% 50%);
-  transition: clip-path 1.55s var(--ease);
+  transition: clip-path 0.6s var(--ease);
 }
 
 .lv-stories__shot img {
@@ -1525,16 +1565,33 @@
 }
 
 .lv-story {
+  position: relative;
   display: block;
-  padding: 24px 0;
+  padding: 24px 0 24px 20px;
   border-top: 1px solid var(--line-dark);
-  opacity: 0.32;
-  transition: opacity 0.9s var(--ease), transform 0.9s var(--ease);
+  opacity: 1;
+  transition: background 0.45s var(--ease), box-shadow 0.45s var(--ease);
+}
+
+.lv-story::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 24px;
+  bottom: 24px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line-dark);
+  transition: background 0.45s var(--ease);
 }
 
 .lv-story.is-active {
-  opacity: 1;
-  transform: translateX(6px);
+  background: rgb(71 215 184 / 0.06);
+  box-shadow: 12px 0 0 rgb(71 215 184 / 0.06), -12px 0 0 rgb(71 215 184 / 0.06);
+}
+
+.lv-story.is-active::before {
+  background: var(--mint-2);
 }
 
 .lv-story__meta {
@@ -3178,5 +3235,115 @@
 
   .lv-auth__row {
     grid-template-columns: 1fr;
+  }
+}
+
+
+/* ---------------------------------------------------------------- reduced motion layout */
+@media (prefers-reduced-motion: reduce) {
+  .lv-work {
+    min-height: auto;
+    padding: 9vh 0 10vh;
+  }
+
+  .lv-work__stage {
+    position: relative;
+    height: auto;
+    display: block;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .lv-work__head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .lv-work__window {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .lv-work__window::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lv-work__track {
+    align-items: flex-start;
+    transform: none !important;
+    gap: 14px;
+  }
+
+  .lv-case,
+  .lv-case--phone {
+    width: min(86vw, 560px);
+    transform: none !important;
+    scroll-snap-align: center;
+  }
+
+  .lv-modules {
+    min-height: auto;
+    padding: 9vh 0;
+  }
+
+  .lv-modules__stage {
+    position: relative;
+    min-height: auto;
+    display: block;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .lv-mod-deck {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    height: auto;
+    padding: 0 var(--pad) 12px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .lv-mod-deck::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lv-mod-card {
+    position: relative;
+    left: auto;
+    top: auto;
+    flex: 0 0 min(78vw, 330px);
+    width: min(78vw, 330px);
+    height: 440px;
+    min-height: 440px;
+    transform: none !important;
+    opacity: 1 !important;
+    scroll-snap-align: start;
+  }
+
+  .lv-step {
+    opacity: 1 !important;
+  }
+
+  .lv-method {
+    min-height: auto;
+  }
+
+  .lv-method__stage {
+    position: relative;
+    height: auto;
+  }
+}
+
+@media (max-height: 700px) {
+  .lv-menu__list {
+    margin: 4vh 0;
+  }
+
+  .lv-menu__list a {
+    font-size: clamp(1.9rem, 8vw, 3.2rem);
   }
 }

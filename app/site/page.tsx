@@ -83,42 +83,48 @@ const MODULES = [
   {
     icon: Users,
     title: "Clientes",
-    img: "/landing/mod-clientes.jpg",
+    img: "/landing/ph-clientes.jpg",
+    alt: "Família reunida na sala de casa, cliente do serviço de estofados",
     text: "Histórico, endereço, preferências e consentimento no mesmo cadastro.",
     tags: ["PF e PJ", "CEP", "LGPD"],
   },
   {
     icon: FileText,
     title: "Orçamentos",
-    img: "/landing/mod-orcamentos.jpg",
+    img: "/landing/ph-orcamentos.jpg",
+    alt: "Rolos de tecido para escolha e orçamento de estofados",
     text: "Preço por peça, deslocamento, desconto e aprovação por link.",
     tags: ["Catálogo", "WhatsApp", "Validade"],
   },
   {
     icon: ClipboardCheck,
     title: "Ordens",
-    img: "/landing/mod-ordens.jpg",
+    img: "/landing/ph-ordens.jpg",
+    alt: "Equipe trabalhando na produção de estofados",
     text: "Etapas, fotos, materiais e status macro calculado por item.",
     tags: ["Lavagem", "Reforma", "Checklist"],
   },
   {
     icon: CalendarDays,
     title: "Agenda",
-    img: "/landing/mod-agenda.jpg",
+    img: "/landing/ph-agenda.jpg",
+    alt: "Equipe de limpeza planejando a agenda do dia",
     text: "Semana por equipe, janelas de atendimento e rotas sem sobreposição.",
     tags: ["Técnicos", "Rotas", "Conflitos"],
   },
   {
     icon: Package,
     title: "Estoque",
-    img: "/landing/mod-estoque.jpg",
+    img: "/landing/ph-estoque.jpg",
+    alt: "Rolos de linha e insumos no estoque",
     text: "Saldo, mínimo e consumo vinculado a cada ordem de serviço.",
     tags: ["Insumos", "Baixa", "Alerta"],
   },
   {
     icon: Wallet,
     title: "Financeiro",
-    img: "/landing/mod-financeiro.jpg",
+    img: "/landing/ph-financeiro.jpg",
+    alt: "Mesa de trabalho com notas e calculadora para fechar o mês",
     text: "Recebíveis, despesas, ticket médio e margem estimada por serviço.",
     tags: ["PIX", "A receber", "Margem"],
   },
@@ -127,11 +133,11 @@ const MODULES = [
 const SERVICES = [
   {
     index: "01",
-    title: "Chegou, fotografou, registrou",
+    title: "Chegou, limpou, registrou",
     text: "O checklist abre no celular com o estado da peça, os produtos usados e a assinatura do cliente. A foto entra na OS, não no grupo da equipe.",
     tags: ["Checklist", "Fotos", "Assinatura"],
-    img: "/landing/limpeza-sofa-1.jpg",
-    alt: "Profissional higienizando um sofá com extratora",
+    img: "/landing/sv-checklist.jpg",
+    alt: "Profissional higienizando um sofá com aspirador",
     phone: false,
   },
   {
@@ -139,8 +145,8 @@ const SERVICES = [
     title: "A reforma tem etapa e prazo",
     text: "Sete etapas de oficina, tecido e espuma rastreados, aprovação do cliente antes da compra e a data prometida sempre à vista.",
     tags: ["7 etapas", "Materiais", "Prazo"],
-    img: "/landing/limpeza-sofa-4.jpg",
-    alt: "Reforma de um sofá cinza com lixadeira",
+    img: "/landing/sv-reforma.jpg",
+    alt: "Profissional costurando o revestimento de um estofado",
     phone: false,
   },
   {
@@ -148,8 +154,8 @@ const SERVICES = [
     title: "O preço fecha antes da visita",
     text: "Catálogo, deslocamento ida e volta, desconto e link de aprovação. O cliente aprova sem instalar nada e a OS nasce preenchida.",
     tags: ["Catálogo", "Link", "WhatsApp"],
-    img: "/landing/app-orcamento.png",
-    alt: "Editor de orçamento do Lavô com serviços e resumo de valores",
+    img: "/landing/sv-orcamento.jpg",
+    alt: "Tecido sendo escolhido para compor o orçamento",
     phone: false,
   },
   {
@@ -157,8 +163,8 @@ const SERVICES = [
     title: "A equipe sabe a ordem do dia",
     text: "Semana por técnico, janela de chegada e rota. O conflito aparece antes de virar atraso e o deslocamento entra no preço.",
     tags: ["Rotas", "Equipe", "Janelas"],
-    img: "/landing/app-agenda.png",
-    alt: "Agenda semanal do Lavô com técnicos e rota da equipe",
+    img: "/landing/sv-agenda.jpg",
+    alt: "Equipe organizando a roupa de cama antes do atendimento",
     phone: false,
   },
   {
@@ -166,8 +172,8 @@ const SERVICES = [
     title: "O mês fecha com margem",
     text: "Recebíveis, despesas, estoque consumido e serviços mais vendidos. O dono vê o que sobrou, não só o que entrou.",
     tags: ["Margem", "Estoque", "Relatórios"],
-    img: "/landing/app-relatorios.png",
-    alt: "Relatórios do Lavô com faturamento, ticket médio e serviços mais vendidos",
+    img: "/landing/sv-financeiro.jpg",
+    alt: "Equipe administrativa fechando os números do mês",
     phone: false,
   },
 ];
@@ -393,7 +399,7 @@ export default function LandingPage() {
                 const Icon = module.icon;
                 return (
                   <article className="lv-mod-card" key={module.title}>
-                    <img className="lv-mod-card__img" src={module.img} alt="" loading="lazy" />
+                    <img className="lv-mod-card__img" src={module.img} alt={module.alt} loading="lazy" />
                     <span className="lv-mod-card__shade" aria-hidden="true" />
                     <div className="lv-mod-card__content">
                       <div className="lv-mod-card__top">
@@ -575,19 +581,19 @@ export default function LandingPage() {
 
             <div className="lv-collage">
               <figure className="lv-shot lv-shot--1">
-                <img src="/landing/limpeza-sofa-3.jpg" alt="Técnica com equipamento de proteção higienizando um estofado" loading="lazy" />
+                <img src="/landing/st-sala.jpg" alt="Sala de estar clean com sofá e iluminação natural" loading="lazy" />
               </figure>
               <figure className="lv-shot lv-shot--2">
-                <img src="/landing/sofa2.jpg" alt="Sala de estar com sofá cinza e almofadas turquesa" loading="lazy" />
+                <img src="/landing/st-lounge.jpg" alt="Lounge aconchegante com sofá e plantas" loading="lazy" />
               </figure>
-              <figure className="lv-shot lv-shot--3 lv-shot--screen">
-                <img src="/landing/app-dashboard.png" alt="Painel do Lavô aberto no computador da operação" loading="lazy" />
+              <figure className="lv-shot lv-shot--3">
+                <img src="/landing/st-oficina.jpg" alt="Fábrica de tecidos e insumos para estofados" loading="lazy" />
               </figure>
               <figure className="lv-shot lv-shot--4">
-                <img src="/landing/limpeza.jpg" alt="Profissional higienizando a janela de uma sala" loading="lazy" />
+                <img src="/landing/st-marcenaria.jpg" alt="Marcenaria trabalhando a estrutura de um móvel" loading="lazy" />
               </figure>
               <figure className="lv-shot lv-shot--5">
-                <img src="/landing/limpeza-sofa-4.jpg" alt="Limpeza profunda de um sofá cinza" loading="lazy" />
+                <img src="/landing/st-luz.jpg" alt="Sala ampla e iluminada com sofás" loading="lazy" />
               </figure>
               <div className="lv-collage__card">
                 <div>
@@ -627,6 +633,16 @@ export default function LandingPage() {
                     <img src={story.img} alt="" loading="eager" />
                   </div>
                 ))}
+                <div className="lv-stories__caption" aria-hidden="true">
+                  {STORIES.map((story, index) => (
+                    <span data-i={index} key={story.title}>
+                      <small>
+                        {String(index + 1).padStart(2, "0")} / {String(STORIES.length).padStart(2, "0")} · {story.tag}
+                      </small>
+                      {story.title}
+                    </span>
+                  ))}
+                </div>
               </div>
 
               <div className="lv-stories__list">
