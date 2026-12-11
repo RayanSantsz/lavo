@@ -1,0 +1,196 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { mutateDb, readDb } from "@/server/db/store";
+import { requireActionUser } from "@/server/auth/session";
+import { assertCan } from "@/domain/permissions";
+import { customerSchema } from "@/lib/schemas";
+import { isValidDocument, normalizePhoneE164 } from "@/lib/validators";
+import { onlyDigits } from "@/lib/masks";
+import type { Address } from "@/domain/entities";
+import { isActiveStatus } from "@/domain/work-order/status";
+
+export interface CustomerFormState {
+  error?: string;
+  fieldErrors?: Record<string, string[]>;
+}
+
+function addressFrom(raw: Record<string, string>): Address | undefined {
+  if (!raw.cep && !raw.street) return undefined;
+  return {
+    cep: raw.cep ?? "",
+    street: raw.street ?? "",
+    number: raw.number ?? "",
+    complement: raw.complement || undefined,
+    district: raw.district ?? "",
+    city: raw.city ?? "",
+    state: raw.state ?? "",
+  };
+}
+
+export async function saveCustomerAction(_prev: CustomerFormState, formData: FormData): Promise<CustomerFormState> {
+  const user = await requireActionUser();
+  assertCan(user.role, "customers:write");
+
+  const raw: Record<string, string> = {};
+  for (const key of [
+    "type",
+    "name",
+    "phone",
+    "email",
+    "document",
+    "cep",
+    "street",
+    "number",
+    "complement",
+    "district",
+    "city",
+    "state",
+    "origin",
+    "notes",
+  ]) {
+    raw[key] = String(formData.get(key) ?? "").trim();
+  }
+
+  const parsed = customerSchema.safeParse({
+    ...raw,
+    consent: formData.get("consent") ? "on" : "off",
+  });
+
+  if (!parsed.success) {
+    return { fieldErrors: parsed.error.flatten().fieldErrors };
+  }
+
+  if (raw.document && !isValidDocument(raw.document)) {
+    return { fieldErrors: { document: ["Informe um CPF ou CNPJ válido."] } };
+  }
+
+  const phone = normalizePhoneE164(raw.phone ?? "");
+  const id = String(formData.get("id") ?? "");
+  const now = new Date().toISOString();
+
+  try {
+    const customerId = await mutateDb((db) => {
+      const duplicate = db.customers.find(
+        (entry) =>
+          entry.tenantId === user.tenantId &&
+          !entry.deletedAt &&
+          normalizePhoneE164(entry.phone) === phone &&
+          entry.id !== id,
+      );
+      if (duplicate) throw new Error("Já existe um cliente com este telefone.");
+
+      if (id) {
+        const existing = db.customers.find((entry) => entry.tenantId === user.tenantId && entry.id === id);
+        if (!existing) throw new Error("Cliente não encontrado.");
+        const before = { name: existing.name, phone: existing.phone };
+        existing.type = parsed.data.type;
+        existing.name = parsed.data.name;
+        existing.phone = phone;
+        existing.email = parsed.data.email || undefined;
+        existing.document = parsed.data.document || undefined;
+        existing.address = addressFrom(raw);
+        existing.origin = parsed.data.origin || undefined;
+        existing.notes = parsed.data.notes || undefined;
+        existing.updatedAt = now;
+        if (parsed.data.consent === "on") {
+          existing.consent = {
+            granted: true,
+            at: existing.consent.at ?? now,
+            source: existing.consent.source ?? "cadastro",
+          };
+        }
+        db.auditLogs.push({
+          id: randomUUID(),
+          tenantId: user.tenantId,
+          actorId: user.id,
+          action: "customer.updated",
+          entity: "Customer",
+          entityId: existing.id,
+          before,
+          after: { name: existing.name, phone: existing.phone },
+          createdAt: now,
+        });
+        return existing.id;
+      }
+
+      const created: (typeof db.customers)[number] = {
+        id: `cus_${randomUUID()}`,
+        tenantId: user.tenantId,
+        type: parsed.data.type,
+        name: parsed.data.name,
+        phone,
+        email: parsed.data.email || undefined,
+        document: parsed.data.document || undefined,
+        address: addressFrom(raw),
+        consent: {
+          granted: parsed.data.consent === "on",
+          at: parsed.data.consent === "on" ? now : undefined,
+          source: parsed.data.consent === "on" ? "cadastro" : undefined,
+        },
+        origin: parsed.data.origin || undefined,
+        notes: parsed.data.notes || undefined,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: user.id,
+      };
+      db.customers.push(created);
+      db.auditLogs.push({
+        id: randomUUID(),
+        tenantId: user.tenantId,
+        actorId: user.id,
+        action: "customer.created",
+        entity: "Customer",
+        entityId: created.id,
+        after: { name: created.name, phone: created.phone },
+        createdAt: now,
+      });
+      return created.id;
+    });
+
+    revalidatePath("/clientes");
+    redirect(`/clientes/${customerId}?criado=1`);
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("NEXT_REDIRECT")) throw error;
+    return { error: error instanceof Error ? error.message : "Não foi possível salvar o cliente." };
+  }
+}
+
+export async function deleteCustomerAction(customerId: string): Promise<{ error?: string; ok?: boolean }> {
+  const user = await requireActionUser();
+  assertCan(user.role, "customers:delete");
+
+  const openOrders = await readDb().then((db) =>
+    db.workOrders.filter(
+      (order) =>
+        order.tenantId === user.tenantId &&
+        order.customerId === customerId &&
+        isActiveStatus(order.status),
+    ),
+  );
+
+  if (openOrders.length > 0) {
+    return { error: "Este cliente tem OS em andamento. Finalize ou cancele antes de excluir." };
+  }
+
+  await mutateDb((db) => {
+    const customer = db.customers.find((entry) => entry.tenantId === user.tenantId && entry.id === customerId);
+    if (!customer) throw new Error("Cliente não encontrado.");
+    customer.deletedAt = new Date().toISOString();
+    customer.updatedAt = customer.deletedAt;
+    db.auditLogs.push({
+      id: randomUUID(),
+      tenantId: user.tenantId,
+      actorId: user.id,
+      action: "customer.deleted",
+      entity: "Customer",
+      entityId: customerId,
+      createdAt: customer.deletedAt,
+    });
+  });
+
+  revalidatePath("/clientes");
+  return { ok: true as const };
+}

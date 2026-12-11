@@ -1,0 +1,685 @@
+// =============================================================================
+// Lavô — modelo de persistência (PostgreSQL + Prisma)
+// =============================================================================
+//
+// Fonte de verdade do domínio: `domain/entities.ts`, `domain/work-order/status.ts`,
+// `domain/plans.ts`. Os enums abaixo repetem **exatamente** as strings do domínio
+// (minúsculas, snake_case), para que o valor gravado no banco seja o mesmo que a
+// aplicação compara — sem camada de tradução.
+//
+// Convenções:
+// - Toda tabela de negócio tem `tenant_id` NOT NULL (exceto `tenants`, que é a raiz)
+//   e RLS habilitada em `prisma/migrations/0001_init/migration.sql`.
+// - PK `uuid` (uuid v4 via `uuid()` no cliente Prisma; a migração também define
+//   `DEFAULT gen_random_uuid()` para inserções via SQL puro).
+// - Dinheiro em **centavos inteiros** (`Int`), nunca float.
+// - Quantidades de estoque em `Decimal(12,3)` — o domínio trabalha com 18,5 L.
+// - `created_at` / `updated_at` são `timestamptz(3)` (America/Sao_Paulo na borda).
+// - Soft delete em `deleted_at`; nenhuma exclusão física de dado de negócio.
+//
+// O que o Prisma NÃO expressa e vive só na migração SQL (ver README):
+// - CHECK constraints (valores não negativos, `ends_at > starts_at`, etc.)
+// - índices GIN/trigram de busca por nome/telefone
+// - políticas de Row Level Security
+// - triggers de `updated_at` e de imutabilidade de auditoria/histórico
+// Não rode `prisma migrate dev` contra banco com dados: a migração SQL é a
+// fonte da verdade. Use `prisma migrate deploy`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+// Enums do domínio — mesmos literais usados em `domain/*`
+// -----------------------------------------------------------------------------
+
+enum Role {
+  owner
+  manager
+  attendant
+  technician
+}
+
+enum CustomerType {
+  PF
+  PJ
+}
+
+enum ServiceCategory {
+  lavagem
+  reforma
+  impermeabilizacao
+  outro
+}
+
+enum QuoteStatus {
+  rascunho
+  enviado
+  aprovado
+  recusado
+  expirado
+}
+
+enum WorkOrderStatus {
+  orcada
+  aprovada
+  em_lavagem
+  em_reforma
+  pronta
+  entregue
+  cancelada
+}
+
+enum WorkOrderStage {
+  recebido
+  higienizacao
+  reforma
+  secagem
+  entrega
+}
+
+enum PhotoKind {
+  antes
+  depois
+  detalhe
+}
+
+enum PaymentMethod {
+  pix
+  cartao
+  dinheiro
+  boleto
+}
+
+enum PaymentStatus {
+  pendente
+  pago
+  estornado
+}
+
+enum AppointmentType {
+  coleta
+  servico
+  entrega
+}
+
+enum StockMovementType {
+  entrada
+  saida
+  ajuste
+}
+
+enum PlanCode {
+  essencial
+  profissional
+  escala
+}
+
+enum SubscriptionStatus {
+  trial
+  ativa
+  inadimplente
+  cancelada
+}
+
+enum BillingProvider {
+  asaas
+  stripe
+  manual
+}
+
+enum InvoiceStatus {
+  paga
+  aberta
+  vencida
+}
+
+// -----------------------------------------------------------------------------
+// Raiz do multi-tenant
+// -----------------------------------------------------------------------------
+
+model Tenant {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @db.VarChar(160)
+  /// CNPJ/CPF normalizado (somente dígitos) — único global.
+  document  String    @unique @db.VarChar(20)
+  phone     String    @db.VarChar(20)
+  email     String    @db.VarChar(160)
+  /// Plano efetivo (espelho de `subscriptions.plan`; atualizado na mesma transação).
+  plan      PlanCode  @default(essencial)
+  logoUrl   String?   @map("logo_url") @db.Text
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  users          User[]
+  subscription   Subscription?
+  subscriptionInvoices SubscriptionInvoice[]
+  addresses      Address[]
+  customers      Customer[]
+  catalog        ServiceCatalog[]
+  quotes         Quote[]
+  workOrders     WorkOrder[]
+  workOrderItems WorkOrderItem[]
+  stageHistory   WorkOrderStageHistory[]
+  photos         Photo[]
+  payments       Payment[]
+  appointments   Appointment[]
+  stockItems     StockItem[]
+  stockMovements StockMovement[]
+  auditLogs      AuditLog[]
+
+  @@map("tenants")
+}
+
+// -----------------------------------------------------------------------------
+// Pessoas e acesso
+// -----------------------------------------------------------------------------
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  name         String    @db.VarChar(120)
+  /// Login é global por e-mail (a sessão resolve o tenant depois do login).
+  email        String    @unique @db.VarChar(160)
+  role         Role      @default(attendant)
+  phone        String?   @db.VarChar(20)
+  passwordHash String    @map("password_hash") @db.Text
+  active       Boolean   @default(true)
+  createdById  String?   @map("created_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  tenant     Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  createdBy  User?  @relation("User_invitedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  invitedUsers User[] @relation("User_invitedBy")
+
+  customersCreated       Customer[]              @relation("Customer_createdBy")
+  catalogCreated         ServiceCatalog[]        @relation("ServiceCatalog_createdBy")
+  quotesCreated          Quote[]                 @relation("Quote_createdBy")
+  workOrdersCreated      WorkOrder[]             @relation("WorkOrder_createdBy")
+  workOrdersAssigned     WorkOrder[]             @relation("WorkOrder_assignee")
+  workOrderItemsAssigned WorkOrderItem[]         @relation("WorkOrderItem_assignee")
+  photosCreated          Photo[]                 @relation("Photo_createdBy")
+  paymentsCreated        Payment[]               @relation("Payment_createdBy")
+  appointmentsCreated    Appointment[]           @relation("Appointment_createdBy")
+  appointmentsAssigned   Appointment[]           @relation("Appointment_assignee")
+  stockItemsCreated      StockItem[]             @relation("StockItem_createdBy")
+  stockMovementsCreated  StockMovement[]         @relation("StockMovement_createdBy")
+  stageHistory           WorkOrderStageHistory[] @relation("StageHistory_actor")
+  auditLogs              AuditLog[]              @relation("AuditLog_actor")
+
+  @@index([tenantId, role])
+  @@index([tenantId, active])
+  @@index([tenantId, deletedAt])
+  @@map("users")
+}
+
+model Subscription {
+  id         String             @id @default(uuid()) @db.Uuid
+  tenantId   String             @unique @map("tenant_id") @db.Uuid
+  plan       PlanCode
+  status     SubscriptionStatus @default(trial)
+  cycleStart DateTime           @map("cycle_start") @db.Timestamptz(3)
+  cycleEnd   DateTime           @map("cycle_end") @db.Timestamptz(3)
+  provider   BillingProvider    @default(manual)
+  /// ID da assinatura no provedor (Asaas/Stripe). Nunca é segredo.
+  externalId String?            @map("external_id") @db.VarChar(120)
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt  DateTime?          @map("deleted_at") @db.Timestamptz(3)
+
+  tenant   Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  invoices SubscriptionInvoice[]
+
+  @@map("subscriptions")
+}
+
+/// Faturas antes embutidas em `Subscription.invoices` (JSON). Normalizadas para
+/// permitir consulta de inadimplência e conciliação.
+model SubscriptionInvoice {
+  id             String        @id @default(uuid()) @db.Uuid
+  tenantId       String        @map("tenant_id") @db.Uuid
+  subscriptionId String        @map("subscription_id") @db.Uuid
+  amountCents    Int           @map("amount_cents")
+  status         InvoiceStatus @default(aberta)
+  dueDate        DateTime      @map("due_date") @db.Timestamptz(3)
+  paidAt         DateTime?     @map("paid_at") @db.Timestamptz(3)
+  externalId     String?       @map("external_id") @db.VarChar(120)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, status, dueDate])
+  @@index([subscriptionId])
+  @@map("subscription_invoices")
+}
+
+// -----------------------------------------------------------------------------
+// Clientes e endereços
+// -----------------------------------------------------------------------------
+
+model Customer {
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @map("tenant_id") @db.Uuid
+  type           CustomerType @default(PF)
+  name           String       @db.VarChar(160)
+  /// CPF/CNPJ. Único por tenant quando informado (NULL não colide no Postgres).
+  document       String?      @db.VarChar(20)
+  phone          String       @db.VarChar(20)
+  email          String?      @db.VarChar(160)
+  /// LGPD: consentimento explícito para comunicação/marketing.
+  consentGranted Boolean      @default(false) @map("consent_granted")
+  consentAt      DateTime?    @map("consent_at") @db.Timestamptz(3)
+  consentSource  String?      @map("consent_source") @db.VarChar(80)
+  origin         String?      @db.VarChar(80)
+  notes          String?      @db.Text
+  createdById    String       @map("created_by") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  createdBy  User      @relation("Customer_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  addresses  Address[]
+  quotes     Quote[]
+  workOrders WorkOrder[]
+
+  @@unique([tenantId, document])
+  @@index([tenantId, name])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, deletedAt])
+  @@map("customers")
+}
+
+/// Endereço do cliente **e** snapshot do endereço usado na OS.
+/// `customerId` NULL identifica um snapshot imutável (criado junto com a OS)
+/// para que editar o cadastro do cliente não reescreva o histórico.
+model Address {
+  id         String    @id @default(uuid()) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  customerId String?   @map("customer_id") @db.Uuid
+  cep        String    @db.VarChar(9)
+  street     String    @db.VarChar(160)
+  number     String    @db.VarChar(20)
+  complement String?   @db.VarChar(80)
+  district   String    @db.VarChar(80)
+  city       String    @db.VarChar(80)
+  state      String    @db.Char(2)
+  latitude   Float?
+  longitude  Float?
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  customer   Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  workOrders WorkOrder[] @relation("WorkOrder_address")
+
+  @@index([tenantId, customerId])
+  @@index([tenantId, cep])
+  @@map("addresses")
+}
+
+// -----------------------------------------------------------------------------
+// Catálogo de serviços
+// -----------------------------------------------------------------------------
+
+model ServiceCatalog {
+  id               String         @id @default(uuid()) @db.Uuid
+  tenantId         String         @map("tenant_id") @db.Uuid
+  name             String         @db.VarChar(160)
+  category         ServiceCategory
+  basePriceCents   Int            @map("base_price_cents")
+  unit             String         @db.VarChar(24)
+  estimatedMinutes Int            @map("estimated_minutes")
+  active           Boolean        @default(true)
+  createdById      String?        @map("created_by") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime?      @map("deleted_at") @db.Timestamptz(3)
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  createdBy  User?       @relation("ServiceCatalog_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  quoteItems QuoteItem[] @relation("QuoteItem_service")
+
+  @@index([tenantId, active])
+  @@index([tenantId, category])
+  @@map("service_catalog")
+}
+
+// -----------------------------------------------------------------------------
+// Orçamentos
+// -----------------------------------------------------------------------------
+
+model Quote {
+  id            String      @id @default(uuid()) @db.Uuid
+  tenantId      String      @map("tenant_id") @db.Uuid
+  /// Numeração sequencial **por tenant** (ORC-0001...). Gerada na aplicação.
+  number        Int
+  customerId    String      @map("customer_id") @db.Uuid
+  status        QuoteStatus @default(rascunho)
+  discountCents Int         @default(0) @map("discount_cents")
+  /// `sum(items) - discount`. Invariante verificada por CHECK + conferência.
+  totalCents    Int         @default(0) @map("total_cents")
+  validUntil    DateTime    @map("valid_until") @db.Timestamptz(3)
+  notes         String?     @db.Text
+  /// Token do link público de aprovação. Único global; nunca previsível.
+  publicToken   String      @unique @map("public_token") @db.VarChar(64)
+  sentAt        DateTime?   @map("sent_at") @db.Timestamptz(3)
+  approvedAt    DateTime?   @map("approved_at") @db.Timestamptz(3)
+  createdById   String      @map("created_by") @db.Uuid
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?   @map("deleted_at") @db.Timestamptz(3)
+
+  tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  customer  Customer    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  createdBy User        @relation("Quote_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  items     QuoteItem[]
+  workOrders WorkOrder[] @relation("WorkOrder_quote")
+  photos    Photo[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status])
+  @@index([tenantId, customerId])
+  @@index([tenantId, validUntil])
+  @@index([tenantId, deletedAt])
+  @@map("quotes")
+}
+
+model QuoteItem {
+  id             String          @id @default(uuid()) @db.Uuid
+  tenantId       String          @map("tenant_id") @db.Uuid
+  quoteId        String          @map("quote_id") @db.Uuid
+  /// Ordem da linha no orçamento (estável para diff e impressão).
+  position       Int             @default(0)
+  description    String          @db.VarChar(200)
+  serviceId      String?         @map("service_id") @db.Uuid
+  category       ServiceCategory
+  quantity       Int
+  unitPriceCents Int             @map("unit_price_cents")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime?       @map("deleted_at") @db.Timestamptz(3)
+
+  tenant  Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  quote   Quote           @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  service ServiceCatalog? @relation("QuoteItem_service", fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([quoteId, position])
+  @@index([tenantId, serviceId])
+  @@map("quote_items")
+}
+
+// -----------------------------------------------------------------------------
+// Ordens de serviço
+// -----------------------------------------------------------------------------
+
+model WorkOrder {
+  id            String         @id @default(uuid()) @db.Uuid
+  tenantId      String         @map("tenant_id") @db.Uuid
+  /// Numeração sequencial **por tenant** (OS-0001...).
+  number        Int
+  customerId    String         @map("customer_id") @db.Uuid
+  quoteId       String?        @map("quote_id") @db.Uuid
+  status        WorkOrderStatus @default(orcada)
+  deadline      DateTime       @db.Timestamptz(3)
+  scheduledAt   DateTime?      @map("scheduled_at") @db.Timestamptz(3)
+  addressId     String?        @map("address_id") @db.Uuid
+  totalCents    Int            @default(0) @map("total_cents")
+  notes         String?        @db.Text
+  /// Notas internas: nunca vão para o link público nem para o cliente.
+  internalNotes String?        @map("internal_notes") @db.Text
+  assigneeId    String?        @map("assignee_id") @db.Uuid
+  deliveredAt   DateTime?      @map("delivered_at") @db.Timestamptz(3)
+  canceledAt    DateTime?      @map("canceled_at") @db.Timestamptz(3)
+  cancelReason  String?        @map("cancel_reason") @db.VarChar(280)
+  createdById   String         @map("created_by") @db.Uuid
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?      @map("deleted_at") @db.Timestamptz(3)
+
+  tenant     Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  customer   Customer             @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  quote      Quote?               @relation("WorkOrder_quote", fields: [quoteId], references: [id], onDelete: SetNull)
+  address    Address?             @relation("WorkOrder_address", fields: [addressId], references: [id], onDelete: SetNull)
+  assignee   User?                @relation("WorkOrder_assignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy  User                 @relation("WorkOrder_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  items      WorkOrderItem[]
+  photos     Photo[]
+  payments   Payment[]
+  appointments Appointment[]
+  stockMovements StockMovement[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status])
+  @@index([tenantId, customerId])
+  @@index([tenantId, deadline])
+  @@index([tenantId, scheduledAt])
+  @@index([tenantId, assigneeId, status])
+  @@index([tenantId, deletedAt])
+  @@index([quoteId])
+  @@map("work_orders")
+}
+
+model WorkOrderItem {
+  id          String            @id @default(uuid()) @db.Uuid
+  tenantId    String            @map("tenant_id") @db.Uuid
+  workOrderId String            @map("work_order_id") @db.Uuid
+  position    Int               @default(0)
+  piece       String            @db.VarChar(120)
+  /// Serviços contratados para a peça. Dirige a sequência de etapas
+  /// (`stageSequenceFor`): só passa por higienização/reforma o que foi vendido.
+  services    ServiceCategory[] @default([])
+  stage       WorkOrderStage    @default(recebido)
+  priceCents  Int               @map("price_cents")
+  assigneeId  String?           @map("assignee_id") @db.Uuid
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime?         @map("deleted_at") @db.Timestamptz(3)
+
+  tenant      Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  workOrder   WorkOrder              @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  assignee    User?                  @relation("WorkOrderItem_assignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  stageHistory WorkOrderStageHistory[]
+
+  @@index([workOrderId, position])
+  @@index([tenantId, stage])
+  @@index([tenantId, assigneeId])
+  @@map("work_order_items")
+}
+
+/// Histórico de etapas do item (`WorkOrderItem.stageHistory` no domínio).
+/// Append-only: cada linha é um evento, nunca é editada. `created_at` é o
+/// instante do evento.
+model WorkOrderStageHistory {
+  id              String         @id @default(uuid()) @db.Uuid
+  tenantId        String         @map("tenant_id") @db.Uuid
+  workOrderItemId String         @map("work_order_item_id") @db.Uuid
+  stage           WorkOrderStage
+  actorId         String?        @map("actor_id") @db.Uuid
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  workOrderItem WorkOrderItem @relation(fields: [workOrderItemId], references: [id], onDelete: Cascade)
+  actor         User?         @relation("StageHistory_actor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([workOrderItemId, createdAt])
+  @@index([tenantId, stage])
+  @@map("work_order_stage_history")
+}
+
+// -----------------------------------------------------------------------------
+// Fotos (arquivo em object storage; banco guarda metadados e chave)
+// -----------------------------------------------------------------------------
+
+model Photo {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  workOrderId String?   @map("work_order_id") @db.Uuid
+  quoteId     String?   @map("quote_id") @db.Uuid
+  kind        PhotoKind
+  /// Caminho no bucket: `<tenantId>/<uuid>.<ext>`. Único, sem URL pública.
+  key         String    @unique @db.VarChar(320)
+  contentType String    @map("content_type") @db.VarChar(80)
+  /// Tamanho em bytes (limite de upload de 8 MB).
+  size        Int
+  createdById String    @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  workOrder WorkOrder? @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  quote     Quote?     @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  createdBy User       @relation("Photo_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, workOrderId])
+  @@index([tenantId, quoteId])
+  @@index([tenantId, kind])
+  @@map("photos")
+}
+
+// -----------------------------------------------------------------------------
+// Financeiro
+// -----------------------------------------------------------------------------
+
+model Payment {
+  id          String        @id @default(uuid()) @db.Uuid
+  tenantId    String        @map("tenant_id") @db.Uuid
+  workOrderId String        @map("work_order_id") @db.Uuid
+  amountCents Int           @map("amount_cents")
+  method      PaymentMethod
+  status      PaymentStatus @default(pendente)
+  dueDate     DateTime      @map("due_date") @db.Timestamptz(3)
+  paidAt      DateTime?     @map("paid_at") @db.Timestamptz(3)
+  createdById String?       @map("created_by") @db.Uuid
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+  createdBy User?     @relation("Payment_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status, dueDate])
+  @@index([workOrderId])
+  @@index([tenantId, paidAt])
+  @@map("payments")
+}
+
+// -----------------------------------------------------------------------------
+// Agenda
+// -----------------------------------------------------------------------------
+
+model Appointment {
+  id          String          @id @default(uuid()) @db.Uuid
+  tenantId    String          @map("tenant_id") @db.Uuid
+  workOrderId String          @map("work_order_id") @db.Uuid
+  type        AppointmentType
+  startsAt    DateTime        @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime        @map("ends_at") @db.Timestamptz(3)
+  assigneeId  String?         @map("assignee_id") @db.Uuid
+  notes       String?         @db.Text
+  createdById String?         @map("created_by") @db.Uuid
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime?       @map("deleted_at") @db.Timestamptz(3)
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  assignee  User?     @relation("Appointment_assignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy User?     @relation("Appointment_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, startsAt])
+  @@index([tenantId, assigneeId, startsAt])
+  @@index([workOrderId])
+  @@map("appointments")
+}
+
+// -----------------------------------------------------------------------------
+// Estoque
+// -----------------------------------------------------------------------------
+
+model StockItem {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  name        String    @db.VarChar(120)
+  unit        String    @db.VarChar(16)
+  /// Saldo atual em `unit`. Arredondado a 3 casas (18,500 L).
+  balance     Decimal   @default(0) @db.Decimal(12, 3)
+  minimum     Decimal   @default(0) @db.Decimal(12, 3)
+  costCents   Int       @map("cost_cents")
+  createdById String?   @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  createdBy User?           @relation("StockItem_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  movements StockMovement[]
+
+  @@unique([tenantId, name, unit])
+  @@index([tenantId, deletedAt])
+  @@map("stock_items")
+}
+
+/// Livro-razão do estoque. Cada linha é um movimento; correção é um novo
+/// movimento (`ajuste`), nunca edição.
+model StockMovement {
+  id          String            @id @default(uuid()) @db.Uuid
+  tenantId    String            @map("tenant_id") @db.Uuid
+  stockItemId String            @map("stock_item_id") @db.Uuid
+  type        StockMovementType
+  quantity    Decimal           @db.Decimal(12, 3)
+  reason      String?           @db.VarChar(200)
+  workOrderId String?           @map("work_order_id") @db.Uuid
+  createdById String            @map("created_by") @db.Uuid
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  stockItem StockItem @relation(fields: [stockItemId], references: [id], onDelete: Restrict)
+  createdBy User      @relation("StockMovement_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  workOrder WorkOrder? @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, stockItemId, createdAt])
+  @@index([workOrderId])
+  @@map("stock_movements")
+}
+
+// -----------------------------------------------------------------------------
+// Auditoria (append-only)
+// -----------------------------------------------------------------------------
+
+/// Evento de auditoria. Imutável: UPDATE/DELETE bloqueados por trigger.
+/// `before`/`after` contêm apenas o diff relevante — nunca senha, token ou
+/// dado pessoal desnecessário.
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  actorId   String   @map("actor_id") @db.Uuid
+  action    String   @db.VarChar(80)
+  entity    String   @db.VarChar(40)
+  entityId  String   @map("entity_id") @db.VarChar(64)
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  actor  User   @relation("AuditLog_actor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, entity, entityId])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}

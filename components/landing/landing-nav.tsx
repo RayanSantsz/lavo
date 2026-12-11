@@ -1,0 +1,108 @@
+"use client";
+
+import { useEffect, useState, type CSSProperties } from "react";
+
+const LINKS = [
+  { href: "#produto", label: "Produto" },
+  { href: "#recursos", label: "Recursos" },
+  { href: "#como-funciona", label: "Como funciona" },
+  { href: "#planos", label: "Planos" },
+  { href: "#historias", label: "Histórias" },
+  { href: "#faq", label: "Perguntas" },
+];
+
+export function LandingNav() {
+  const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShown(window.scrollY > window.innerHeight * 0.82);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <>
+      <header className="lv-nav" data-show={shown}>
+        <a className="lv-brand" href="#topo" aria-label="Lavô — início">
+          <img src="/brand/lavo-mark.png" alt="" width={30} height={30} />
+          <span>Lavô</span>
+        </a>
+
+        <nav className="lv-nav__links" aria-label="Navegação principal">
+          {LINKS.map((link) => (
+            <a key={link.href} href={link.href}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+
+        <div className="lv-nav__actions">
+          <a className="lv-nav__enter" href="/entrar">
+            Entrar
+          </a>
+          <a className="lv-btn lv-btn--mint" href="/cadastro">
+            Começar grátis
+          </a>
+        </div>
+
+        <button
+          type="button"
+          className="lv-menu-btn"
+          aria-expanded={open}
+          aria-controls="lv-menu"
+          onClick={() => setOpen(true)}
+        >
+          Menu
+        </button>
+      </header>
+
+      <div className="lv-menu" id="lv-menu" data-open={open} aria-hidden={!open} inert={!open}>
+        <div className="lv-menu__top">
+          <a className="lv-brand" href="#topo" onClick={() => setOpen(false)} aria-label="Lavô — início">
+            <img src="/brand/lavo-mark.png" alt="" width={30} height={30} />
+            <span>Lavô</span>
+          </a>
+          <button type="button" className="lv-menu__close" onClick={() => setOpen(false)} aria-label="Fechar menu">
+            ✕
+          </button>
+        </div>
+
+        <nav className="lv-menu__list" aria-label="Navegação mobile">
+          {[...LINKS, { href: "#contato", label: "Contato" }].map((link, index) => (
+            <a
+              key={link.href}
+              href={link.href}
+              style={{ "--i": index } as CSSProperties}
+              onClick={() => setOpen(false)}
+            >
+              {link.label}
+            </a>
+          ))}
+        </nav>
+
+        <div className="lv-menu__foot">
+          <a href="mailto:contato@lavoservicos.com.br">contato@lavoservicos.com.br</a>
+          <span>Salvador · Brasil</span>
+          <a href="/entrar">Entrar no app ↗</a>
+          <a className="lv-btn lv-btn--mint" href="/cadastro">
+            Começar grátis
+          </a>
+        </div>
+      </div>
+    </>
+  );
+}

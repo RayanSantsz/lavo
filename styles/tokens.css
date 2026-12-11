@@ -1,0 +1,171 @@
+/* =============================================================================
+   Lavô Design System — tokens
+   Base visual: galeria de telas do produto (10/12/2026) + Design System Lavô.
+   Ajuste aqui e apenas aqui. Nenhum componente define cor literal.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Superfícies */
+  --bg: #f6f9f8;
+  --surface: #ffffff;
+  --surface-hover: #f0f5f3;
+  --surface-sunken: #edf4f1;
+  --border: #e1eae6;
+  --border-strong: #cddbd6;
+  --control-border: #7c918b;
+
+  /* Texto */
+  --text: #082621;
+  --text-soft: #50655f;
+  --text-muted: #5f746e;
+  --on-primary: #ffffff;
+
+  /* Marca */
+  --primary: #064d45;
+  --primary-hover: #043e37;
+  --accent: #0c7c6b;
+  --accent-hover: #0a6a5b;
+  --accent-bright: #2fd0b4;
+  --accent-soft: #d9f7f1;
+  --panel-dark: #07211e;
+
+  /* Navegação (sempre escura) */
+  --sidebar: #07211e;
+  --sidebar-hover: #0f332d;
+  --sidebar-active: #164e45;
+  --sidebar-text: #b9cec8;
+  --sidebar-muted: #7d9891;
+
+  /* Estados */
+  --success: #147a45;
+  --warning: #96620a;
+  --danger: #a63a2b;
+  --danger-hover: #8e3024;
+  --info: #1e63b0;
+
+  /* Tons de badges */
+  --tone-neutral: #edf2f0;
+  --tone-success: #dff3e7;
+  --tone-warning: #fbf0da;
+  --tone-danger: #fbe3df;
+  --tone-info: #dcebfd;
+  --tone-accent: #d9f7f1;
+  --on-tone-neutral: #50655f;
+
+  /* Raio */
+  --r-xs: 4px;
+  --r-field: 10px;
+  --r-card: 14px;
+  --r-modal: 22px;
+  --r-pill: 999px;
+
+  /* Tipografia (base 16px — rem garante zoom do navegador) */
+  --fs-brand: 1.6rem; /* 25,6px — wordmark */
+  --fs-display: 2rem; /* 32px — saudação e números */
+  --fs-title: 1.5rem; /* 24px — título de tela */
+  --fs-heading: 1.125rem; /* 18px — título de card */
+  --fs-subtitle: 1rem; /* 16px — subtítulo */
+  --fs-body: 0.875rem; /* 14px — corpo */
+  --fs-caption: 0.75rem; /* 12px — legenda */
+
+  /* Espaço (escala 4px) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-18: 4.5rem;
+
+  /* Elevação */
+  --elev-1: 0 1px 2px rgb(8 38 33 / 0.04), 0 1px 2px rgb(8 38 33 / 0.03);
+  --elev-2: 0 12px 32px -14px rgb(8 38 33 / 0.16), 0 2px 6px rgb(8 38 33 / 0.04);
+  --elev-3: 0 30px 70px -22px rgb(8 38 33 / 0.28), 0 6px 18px rgb(8 38 33 / 0.08);
+
+  /* Movimento */
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+
+  /* Camadas */
+  --z-sticky: 10;
+  --z-dropdown: 30;
+  --z-drawer: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+
+  /* Foco */
+  --ring-width: 2px;
+  --ring-offset: 2px;
+
+  /* Sobreposição */
+  --overlay: rgb(7 33 30 / 0.48);
+  --on-danger: #ffffff;
+  --on-dark: #f2fffb;
+  --on-dark-soft: rgb(242 255 251 / 0.66);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #071210;
+  --surface: #0e1c18;
+  --surface-hover: #14251f;
+  --surface-sunken: #0b1714;
+  --border: #1d2f2a;
+  --border-strong: #2a413a;
+  --control-border: #6f8b83;
+
+  --text: #e8f5f1;
+  --text-soft: #a5b8b2;
+  --text-muted: #8ca19b;
+  --on-primary: #06231e;
+
+  --primary: #e8f5f1;
+  --primary-hover: #f6fffc;
+  --accent: #4fe0c4;
+  --accent-hover: #74ebd4;
+  --accent-bright: #4fe0c4;
+  --accent-soft: #10352d;
+  --panel-dark: #04100d;
+
+  --sidebar: #04100d;
+  --sidebar-hover: #0c251f;
+  --sidebar-active: #123b33;
+  --sidebar-text: #a9c2bb;
+  --sidebar-muted: #6f8b83;
+
+  --success: #8fe0ad;
+  --warning: #f0c46a;
+  --danger: #f2a08f;
+  --danger-hover: #f6b6a8;
+  --info: #8dbdf0;
+
+  --tone-neutral: #1c2825;
+  --tone-success: #112d1e;
+  --tone-warning: #2d2614;
+  --tone-danger: #2e1c19;
+  --tone-info: #14263a;
+  --tone-accent: #10352d;
+  --on-tone-neutral: #a5b8b2;
+
+  --elev-1: 0 0 0 1px rgb(232 245 241 / 0.03);
+  --elev-2: 0 14px 36px -16px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(232 245 241 / 0.04);
+  --elev-3: 0 34px 80px -30px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(232 245 241 / 0.06);
+
+  --overlay: rgb(0 0 0 / 0.62);
+  --on-danger: #160b09;
+  --on-dark: #f2fffb;
+  --on-dark-soft: rgb(242 255 251 / 0.66);
+}
+
+/* Sem preferência salva, o produto abre no tema claro das telas de referência. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+  }
+}

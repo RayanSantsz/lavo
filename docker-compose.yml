@@ -1,0 +1,49 @@
+# Lavô — dependências de infraestrutura local
+#
+# ATENÇÃO: o modo demonstração NÃO precisa deste arquivo. O app roda com o banco
+# JSON em `.data/db.json` e nenhum serviço externo. Este compose existe para o
+# caminho de produção (PostgreSQL 16 + Prisma + RLS), que ainda está sendo
+# implementado em `prisma/`.
+#
+# Uso:
+#   docker compose up -d
+#   DATABASE_URL="postgresql://lavo:lavo_dev_password@localhost:5432/lavo?schema=public"
+#
+# Em produção NÃO use este compose: use um PostgreSQL gerenciado (Neon, Supabase,
+# RDS, Cloud SQL) com backup automático, PITR e acesso privado. As credenciais
+# abaixo são de desenvolvimento e não devem ser reaproveitadas. Aqui o role `lavo`
+# é superusuário; em produção a aplicação usa `lavo_app` (sem BYPASSRLS) e as
+# migrações usam `lavo_migrator` — ver prisma/README.md.
+
+name: lavo
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lavo-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lavo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lavo_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-lavo}
+      TZ: America/Sao_Paulo
+      PGTZ: America/Sao_Paulo
+    ports:
+      # 5432 é o padrão. Se já houver um Postgres local, use POSTGRES_PORT=5433.
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - lavo_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lavo} -d ${POSTGRES_DB:-lavo}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    # Ajuste de desenvolvimento; em produção dimensione pelo uso.
+    shm_size: 256mb
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  lavo_pgdata:
+    name: lavo_pgdata
