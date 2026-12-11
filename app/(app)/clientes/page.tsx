@@ -133,8 +133,8 @@ export default async function CustomersPage({ searchParams }: CustomersPageProps
                     <TH>Cliente</TH>
                     <TH>Contato</TH>
                     <TH>Ordens</TH>
-                    <TH>LGPD</TH>
-                    <TH>Última OS</TH>
+                    <TH className="hidden lg:table-cell">LGPD</TH>
+                    <TH className="hidden lg:table-cell">Última OS</TH>
                     <TH>
                       <span className="sr-only">Abrir</span>
                     </TH>
@@ -172,12 +172,12 @@ export default async function CustomersPage({ searchParams }: CustomersPageProps
                           <span className="block text-caption text-fg-muted">Nenhuma aberta</span>
                         )}
                       </TD>
-                      <TD>
+                      <TD className="hidden lg:table-cell">
                         <Badge tone={customer.consent ? "success" : "warning"} dot>
                           {customer.consent ? "Autorizado" : "Pendente"}
                         </Badge>
                       </TD>
-                      <TD className="tabular">
+                      <TD className="hidden tabular lg:table-cell">
                         {customer.lastOrderAt ? formatDate(customer.lastOrderAt) : "—"}
                       </TD>
                       <TD align="right">
