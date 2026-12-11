@@ -241,7 +241,7 @@ const css =
   ".pwh-charmbox{position:absolute;left:0;top:0;z-index:5;filter:drop-shadow(9px 14px 9px rgba(0,0,0,.34)) drop-shadow(2px 3px 2px rgba(0,0,0,.24))}" +
   ".pwh-charm{position:relative;display:block;padding:0;margin:0;border:0;background:transparent;cursor:grab;touch-action:none;transform-origin:50% 1%;-webkit-tap-highlight-color:transparent}" +
   ".pwh-charm:active{cursor:grabbing}" +
-  ".pwh-charm-hint{position:absolute;left:50%;top:calc(100% - 4px);transform:translateX(-50%);padding:3px 8px;border-radius:999px;background:var(--cream);color:var(--ink);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;pointer-events:none;white-space:nowrap;opacity:.82}" +
+  ".pwh-charm-hint{position:absolute;left:50%;top:auto;bottom:calc(100% + 6px);transform:translateX(-50%);padding:3px 8px;border-radius:999px;background:var(--cream);color:var(--ink);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;pointer-events:none;white-space:nowrap;opacity:.82}" +
   ".pwh-charm img{position:absolute;left:0;top:0;display:block;width:100%;height:100%;max-width:none;object-fit:contain;pointer-events:none;-webkit-user-drag:none;padding:12%;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 32% 24%,rgb(255 255 255 / .96),var(--cream) 62%,rgb(248 245 234 / .84));box-shadow:0 10px 28px rgba(0,0,0,.3),inset 0 0 0 1px rgba(7,17,15,.12)}" +
   ".pwh-root a:focus-visible,.pwh-root button:focus-visible{outline:2px solid currentColor;outline-offset:3px}" +
   ".pwh-charm:focus-visible{outline-color:var(--muted)}" +
@@ -354,10 +354,10 @@ export function PendulumWipeHero({
     const base = Math.max(0.72 * h, Math.min(1.9 * h, 1.25 * w))
     const g = Math.max(16, Math.min(48, w * 0.034))
     // With reduced motion the cord rests in the left gutter, clear of every word.
-    const px = reduced ? g * 0.5 : w / 2
+    const charmSize = Math.max(78, Math.min(142, h * 0.15, w * 0.2))
+    const px = reduced ? g + charmSize / 2 : w / 2
     const py = Math.min(0.66 * h - base, -(w / 2) / Math.tan(0.72))
     const L = 0.66 * h - py
-    const charmSize = Math.max(78, Math.min(142, h * 0.15, w * 0.2))
     return { L, p: [px, py] as Pt, charm: charmSize }
   }, [])
 
@@ -458,7 +458,8 @@ export function PendulumWipeHero({
       const cx = w / 2
       const cy = h * 0.42
       const zone = spanOf(p, cx - f.w / 2, cy - f.h / 2, cx + f.w / 2, cy + f.h / 2)
-      const copyAmp = Math.max(-zone[0], zone[1]) + 0.06
+      const maxAmp = Math.asin(Math.max(0.08, (w / 2 - cs / 2 - 12) / Math.max(1, L)))
+      const copyAmp = Math.min(maxAmp, Math.max(-zone[0], zone[1]) + 0.06)
       const idle = now - st.lastUser > 3200 && !st.drag
       let torque = 0
       if (!st.reduced && !st.drag && st.autoplay && idle && t > 1.6) torque = pumpTorque(s, Math.min(1.05, copyAmp + 0.03))
@@ -556,6 +557,8 @@ export function PendulumWipeHero({
   React.useEffect(() => {
     if (!menu) return
     const root = rootRef.current
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
     const behind = Array.from(root?.querySelectorAll<HTMLElement>(".pwh-face, .pwh-charmbox") ?? [])
     behind.forEach((element) => element.setAttribute("inert", ""))
     const first = sheetRef.current?.querySelector<HTMLElement>("a")
@@ -563,7 +566,7 @@ export function PendulumWipeHero({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setMenu(false)
-        menuBtnRef.current?.focus()
+        window.setTimeout(() => menuBtnRef.current?.focus(), 80)
         return
       }
       if (e.key !== "Tab") return
@@ -582,6 +585,7 @@ export function PendulumWipeHero({
     }
     window.addEventListener("keydown", onKey)
     return () => {
+      document.body.style.overflow = previousOverflow
       behind.forEach((element) => element.removeAttribute("inert"))
       window.removeEventListener("keydown", onKey)
     }
@@ -811,7 +815,7 @@ export function PendulumWipeHero({
             tabIndex={menu ? undefined : -1}
             onClick={() => {
               setMenu(false)
-              menuBtnRef.current?.focus()
+              window.setTimeout(() => menuBtnRef.current?.focus(), 80)
             }}
           >
             <CloseIcon />

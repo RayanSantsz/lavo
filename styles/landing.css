@@ -3449,3 +3449,66 @@
     opacity: 0;
   }
 }
+
+
+.lv-nowrap {
+  white-space: nowrap;
+}
+
+.lv-footer__cta {
+  align-self: flex-end;
+}
+
+@media (max-width: 900px) {
+  .lv-footer__cta {
+    align-self: flex-start;
+  }
+
+  .lv-work__track {
+    align-items: stretch;
+  }
+
+  .lv-case {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lv-case__frame {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .lv-case__meta {
+    flex: 1;
+  }
+
+  .lv-work__window,
+  .lv-mod-deck {
+    overscroll-behavior-x: contain;
+  }
+
+  .lv-mod-deck {
+    scroll-padding-inline: var(--pad);
+  }
+
+  .lv-mod-card {
+    height: 480px;
+    min-height: 480px;
+  }
+}
+
+@media (min-width: 901px) and (max-height: 820px) {
+  .lv-mod-card {
+    height: min(58vh, 520px);
+  }
+
+  .lv-mod-deck {
+    height: min(60vh, 560px);
+  }
+}
+
+.lv-menu,
+.pwh-sheet {
+  overscroll-behavior: contain;
+}
