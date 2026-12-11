@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 export function TableWrap({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("w-full overflow-x-auto rounded-card border border-border bg-surface", className)}>
+    <div className={cn("relative w-full overflow-x-auto rounded-card border border-border bg-surface", className)}>
       {children}
     </div>
   );

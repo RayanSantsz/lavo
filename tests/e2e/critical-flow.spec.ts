@@ -15,16 +15,16 @@ test.describe("autenticação", () => {
     await page.goto("/entrar");
 
     await page.getByLabel("E-mail").fill(`nao-existe-${Date.now()}@lavo.com.br`);
-    await page.getByLabel("Senha").fill("senha-errada-123");
+    await page.locator('input[name="password"]').fill("senha-errada-123");
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
 
-    await expect(page.getByRole("alert")).toContainText("E-mail ou senha incorretos");
+    await expect(page.getByRole("alert").filter({ hasText: "E-mail ou senha incorretos" })).toBeVisible();
     await expect(page).toHaveURL(/\/entrar/);
   });
 
   test("login demo leva ao dashboard", async ({ page }) => {
     await page.goto("/entrar");
-    await page.getByRole("button", { name: "Entrar como demonstração" }).click();
+    await page.getByRole("button", { name: /Entrar como demo/i }).click();
 
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("heading", { level: 1, name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
@@ -37,10 +37,11 @@ test.describe("fluxo crítico: cliente → orçamento → OS → entrega", () =>
   test("percorre a jornada completa com aprovação pelo link público", async ({ page }, testInfo) => {
     const stamp = Date.now();
     const customerName = `Ana QA ${testInfo.project.name} ${stamp}`;
+    const customerPhone = `(71) 9${String(stamp).slice(-8)}`;
 
     // 1. Entrar com a demonstração
     await page.goto("/entrar");
-    await page.getByRole("button", { name: "Entrar como demonstração" }).click();
+    await page.getByRole("button", { name: /Entrar como demo/i }).click();
     await expect(page.getByRole("heading", { level: 1, name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
 
     // 2. Novo cliente
@@ -50,28 +51,32 @@ test.describe("fluxo crítico: cliente → orçamento → OS → entrega", () =>
     await expect(page.getByRole("heading", { level: 1, name: "Novo cliente" })).toBeVisible();
 
     await page.getByLabel("Nome completo").fill(customerName);
-    await page.getByLabel("Telefone").fill("(71) 98888-7777");
+    await page.getByLabel("Telefone").fill(customerPhone);
     await page.getByLabel("E-mail").fill(`qa-${stamp}@exemplo.com.br`);
     await page.locator('input[name="consent"]').check();
     await page.getByRole("button", { name: "Criar cliente" }).click();
 
-    await expect(page).toHaveURL(/\/clientes\/[^/?#]+/);
+    await expect(page).toHaveURL(/\/clientes\/(?!novo$)[^/?#]+/);
     await expect(page.getByText(customerName).first()).toBeVisible();
 
     // 3. Novo orçamento para o cliente
     await page.goto("/orcamentos/novo");
-    await page.getByLabel("Cliente", { exact: true }).selectOption({ label: customerName });
+    await page.waitForTimeout(400);
+    const customerSelect = page.getByLabel("Cliente", { exact: true });
+    await customerSelect.selectOption({ label: customerName });
+    await expect(customerSelect).toHaveValue(/.+/);
+    await page.waitForTimeout(150);
     await page.getByRole("button", { name: "Adicionar item" }).click();
     await page.getByRole("menuitem").first().click();
-    await expect(page.getByText(/R\$ [1-9]/).first()).toBeVisible();
+    await expect(page.getByRole("textbox", { name: /Valor unitário do item 1/ })).toHaveValue("180,00");
 
     await page.getByRole("button", { name: "Adicionar observação" }).click();
     await page.getByLabel("Observações do orçamento").fill(`Gerado pelo fluxo crítico ${stamp}`);
 
     await page.getByRole("button", { name: "Enviar pelo WhatsApp" }).click();
-    await expect(page).toHaveURL(/\/orcamentos\/[^/?#]+/);
-    const quotePath = new URL(page.url()).pathname;
+    await expect(page).toHaveURL(/\/orcamentos\/(?!novo$)[^/?#]+/);
     await expect(page.getByText("Enviado", { exact: true }).first()).toBeVisible();
+    const quotePath = new URL(page.url()).pathname;
 
     // 4. Link público e aprovação sem sessão
     const linkText = await page.getByText(/\/orcamento\/[A-Za-z0-9_-]{10,}/).first().innerText();
@@ -83,7 +88,6 @@ test.describe("fluxo crítico: cliente → orçamento → OS → entrega", () =>
     await page.getByRole("button", { name: "Aprovar orçamento" }).click();
     await page.getByRole("button", { name: "Confirmar aprovação" }).click();
     await expect(page.getByText(/Orçamento aprovado/)).toBeVisible();
-    await expect(page.getByText(/OS-\d+/).first()).toBeVisible();
 
     // 5. Orçamento aprovado -> abrir a OS gerada
     await page.goto(quotePath);

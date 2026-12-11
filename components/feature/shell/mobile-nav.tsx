@@ -9,7 +9,8 @@ import { cn } from "@/lib/cn";
 
 export function MobileNav() {
   const pathname = usePathname();
-  const items = MOBILE_NAV.map((key) => navItem(key));
+  const items = MOBILE_NAV.map((key) => ({ key, ...navItem(key) }));
+  const shortLabel: Partial<Record<string, string>> = { orders: "Ordens" };
 
   return (
     <nav
@@ -30,7 +31,7 @@ export function MobileNav() {
                 )}
               >
                 <NavIcon name={item.icon} className="size-5" />
-                {item.label}
+                {shortLabel[item.key] ?? item.label}
               </Link>
             </li>
           );
@@ -59,7 +60,7 @@ export function MobileNav() {
                 )}
               >
                 <NavIcon name={item.icon} className="size-5" />
-                {item.label}
+                {shortLabel[item.key] ?? item.label}
               </Link>
             </li>
           );
