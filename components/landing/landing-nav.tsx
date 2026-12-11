@@ -24,12 +24,40 @@ export function LandingNav() {
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
+    const behind = [
+      document.querySelector("header.lv-nav"),
+      document.querySelector("main"),
+      document.querySelector("footer"),
+    ].filter((element): element is HTMLElement => Boolean(element));
+    behind.forEach((element) => element.toggleAttribute("inert", open));
+
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !open) return;
+      const menu = document.getElementById("lv-menu");
+      const focusables = Array.from(menu?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])") ?? []);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
+
+    const timer = open ? window.setTimeout(() => document.querySelector<HTMLElement>("#lv-menu a")?.focus(), 60) : 0;
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = "";
+      behind.forEach((element) => element.removeAttribute("inert"));
+      window.clearTimeout(timer);
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
