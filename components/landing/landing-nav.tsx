@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 const LINKS = [
   { href: "#produto", label: "Produto" },
@@ -14,6 +14,7 @@ const LINKS = [
 export function LandingNav() {
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onScroll = () => setShown(window.scrollY > window.innerHeight * 0.82);
@@ -33,7 +34,7 @@ export function LandingNav() {
 
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setOpen(false);
+        closeMenu();
         return;
       }
       if (event.key !== "Tab" || !open) return;
@@ -62,6 +63,11 @@ export function LandingNav() {
     };
   }, [open]);
 
+  function closeMenu() {
+    setOpen(false);
+    window.setTimeout(() => menuButtonRef.current?.focus(), 80);
+  }
+
   return (
     <>
       <header className="lv-nav" data-show={shown} inert={!shown}>
@@ -88,6 +94,7 @@ export function LandingNav() {
         </div>
 
         <button
+          ref={menuButtonRef}
           type="button"
           className="lv-menu-btn"
           aria-expanded={open}
@@ -105,7 +112,7 @@ export function LandingNav() {
             <img src="/brand/lavo-mark.png" alt="" width={30} height={30} />
             <span>Lavô</span>
           </a>
-          <button type="button" className="lv-menu__close" onClick={() => setOpen(false)} aria-label="Fechar menu">
+          <button type="button" className="lv-menu__close" onClick={closeMenu} aria-label="Fechar menu">
             ✕
           </button>
         </div>

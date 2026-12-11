@@ -346,7 +346,7 @@ export default function LandingPage() {
           <div className="lv-work__stage">
             <div className="lv-work__head">
               <h2 className="lv-section-title">
-                O app por dentro<span className="lv-dot" />
+                O app por <span className="lv-nowrap">dentro<span className="lv-dot" /></span>
               </h2>
               <p className="lv-section-copy">
                 Cinco telas que mostram a operação inteira. Todas com dados de demonstração do Lavô.
@@ -741,6 +741,9 @@ export default function LandingPage() {
             <p className="lv-footer__bye">
               Até<span className="lv-footer__period" aria-hidden="true" />
             </p>
+            <a className="lv-link lv-footer__cta" href="/cadastro" style={{ color: "var(--mint)" }}>
+              Começar grátis <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
           </div>
 
           <div className="lv-footer__grid">
