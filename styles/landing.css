@@ -282,6 +282,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 0 8px 0 14px;
+  border-radius: var(--r-2);
+  background: var(--ink);
 }
 
 .lv-nav__enter {
@@ -1925,7 +1928,7 @@
   margin-left: 0.04em;
   border-radius: 50%;
   background: var(--mint);
-  vertical-align: 0.06em;
+  vertical-align: 0.02em;
 }
 
 .lv a.lv-btn--ink { color: var(--cream); }
@@ -3637,5 +3640,13 @@
     flex: 0 0 min(78vw, 330px);
     transform: none !important;
     opacity: 1 !important;
+  }
+}
+
+
+@media (min-width: 901px), (max-width: 900px) and (min-height: 700px) {
+  .lv-mod-card__content {
+    opacity: clamp(0, calc((var(--mo, 1) - 0.55) * 2.2), 1);
+    transition: opacity 0.25s var(--ease);
   }
 }
