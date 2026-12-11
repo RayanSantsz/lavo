@@ -213,19 +213,21 @@ const css =
   ".pwh-root{position:relative;width:100%;overflow:hidden;container-type:size;isolation:isolate;--pwh-g:clamp(16px,3.4cqw,48px);font-family:var(--font-onest),ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}" +
   ".pwh-face{position:absolute;inset:0;overflow:hidden}" +
   ".pwh-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:0;pointer-events:none;user-select:none;-webkit-user-drag:none}" +
-  ".pwh-veil{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgb(7 17 15 / .7),rgb(7 17 15 / .16) 34%,rgb(7 17 15 / .28) 66%,rgb(7 17 15 / .92))}" +
+  ".pwh-veil{position:absolute;inset:0;z-index:0;pointer-events:none}" +
   ".pwh-veil--bone{background:linear-gradient(180deg,rgb(248 245 234 / .72),rgb(248 245 234 / .12) 34%,rgb(248 245 234 / .22) 66%,rgb(248 245 234 / .82))}" +
+  ".pwh-veil--dark{background:linear-gradient(180deg,rgb(7 17 15 / .9),transparent 170px),linear-gradient(0deg,rgb(7 17 15 / .92),transparent 160px)}" +
   ".pwh-wash{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 80% at 50% -12%,rgba(255,255,255,.1),rgba(255,255,255,0) 62%),radial-gradient(90% 60% at 50% 115%,rgba(0,0,0,.14),rgba(0,0,0,0) 70%)}" +
   ".pwh-bar{position:absolute;left:var(--pwh-g);right:var(--pwh-g);top:var(--pwh-g);height:44px;z-index:2;display:flex;align-items:center;justify-content:space-between}" +
-  ".pwh-logo{font-family:var(--font-baloo),sans-serif;font-size:24px;line-height:1;letter-spacing:-.03em;font-weight:800;text-decoration:none;color:inherit;white-space:nowrap}" +
-  ".pwh-links{position:absolute;left:50%;top:0;height:44px;transform:translateX(-50%);display:flex;align-items:center;gap:clamp(14px,2.2cqw,30px);margin:0;padding:0;list-style:none}" +
-  ".pwh-links a{color:inherit;text-decoration:none;font-size:14px;font-weight:600;line-height:1;white-space:nowrap;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;padding:3px 0;transition:background-size .3s}" +
+  ".pwh-logo{font-family:var(--font-baloo),sans-serif;font-size:31px;line-height:1;letter-spacing:-.03em;font-weight:800;text-decoration:none;color:inherit;white-space:nowrap}" +
+  ".pwh-links{position:absolute;left:50%;top:0;height:44px;transform:translateX(-50%);display:flex;align-items:center;gap:clamp(16px,2.4cqw,36px);margin:0;padding:0;list-style:none}" +
+  ".pwh-links a{color:inherit;text-decoration:none;font-size:16.5px;font-weight:600;line-height:1;white-space:nowrap;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;padding:3px 0;transition:background-size .3s}" +
   ".pwh-links a:hover,.pwh-links a:focus-visible{background-size:100% 1px}" +
   ".pwh-tools{display:flex;align-items:center;gap:6px}" +
-  ".pwh-tool{appearance:none;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:600;line-height:1;height:40px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none}" +
+  ".pwh-tool{appearance:none;border:0;background:transparent;color:inherit;font:inherit;font-size:16px;font-weight:600;line-height:1;height:44px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none}" +
   ".pwh-tool:hover{background:color-mix(in srgb,currentColor 10%,transparent)}" +
   ".pwh-tool svg{width:18px;height:18px;flex:none}" +
   ".pwh-menu{display:none}" +
+  ".pwh-face--dark .pwh-head{text-shadow:0 2px 28px rgba(0,0,0,.5)}" +
   ".pwh-head{position:absolute;left:var(--pwh-g);right:var(--pwh-g);top:42%;transform:translateY(-50%);z-index:2;margin:0;text-align:center;white-space:pre-line;font-family:var(--font-baloo),'Arial Black',Impact,sans-serif;font-weight:800;line-height:.9;letter-spacing:-.02em;pointer-events:none;user-select:none;-webkit-user-select:none}" +
   ".pwh-line{display:block}" +
   ".pwh-foot{position:absolute;left:var(--pwh-g);right:var(--pwh-g);bottom:var(--pwh-g);z-index:2;display:flex;flex-direction:column;align-items:center;gap:18px}" +
@@ -245,6 +247,15 @@ const css =
   ".pwh-charm:focus-visible{outline-color:var(--muted)}" +
   ".pwh-sheet{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;padding:var(--pwh-g);box-sizing:border-box;overflow-y:auto;transform:translateY(-102%);transition:transform .5s cubic-bezier(.2,.9,.25,1),visibility 0s .5s;visibility:hidden}" +
   ".pwh-sheet[data-open=true]{transform:translateY(0);visibility:visible;transition:transform .5s cubic-bezier(.2,.9,.25,1)}" +
+  ".pwh-sheet-splash{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}" +
+  ".pwh-sheet-splash::before{content:\"\";position:absolute;top:-4%;right:-8%;width:76vmin;height:76vmin;border-radius:50%;background:radial-gradient(circle at 45% 45%,rgb(71 215 184 / .4),rgb(71 215 184 / .1) 48%,transparent 70%);filter:blur(10px);opacity:0;transform:scale(.2)}" +
+  ".pwh-sheet[data-open=true] .pwh-sheet-splash::before{animation:pwh-splash .95s cubic-bezier(.16,1,.3,1) forwards}" +
+  ".pwh-sheet-splash::after{content:\"\";position:absolute;top:22%;right:18%;width:9px;height:9px;border-radius:50%;background:var(--mint);opacity:0;box-shadow:34px 40px 0 -2px rgb(71 215 184 / .55),-26px 22px 0 -3px rgb(71 215 184 / .4),10px 74px 0 -3px rgb(71 215 184 / .3)}" +
+  ".pwh-sheet[data-open=true] .pwh-sheet-splash::after{animation:pwh-drop .8s cubic-bezier(.16,1,.3,1) .08s forwards}" +
+  "@keyframes pwh-splash{0%{opacity:0;transform:scale(.2)}30%{opacity:1}100%{opacity:0;transform:scale(1.35)}}" +
+  "@keyframes pwh-drop{0%{opacity:0;transform:translateY(-8px) scale(.4)}35%{opacity:1}100%{opacity:0;transform:translateY(22px) scale(1)}}" +
+  ".pwh-sheet > *{position:relative;z-index:1}" +
+  ".pwh-sheet-splash{position:absolute;z-index:0}" +
   ".pwh-sheet-top{height:44px;display:flex;align-items:center;justify-content:space-between}" +
   ".pwh-sheet ul{list-style:none;margin:auto 0;padding:0;display:flex;flex-direction:column;gap:6px;min-height:0}" +
   ".pwh-sheet ul a{color:inherit;text-decoration:none;font-family:var(--font-baloo),'Arial Black',sans-serif;font-weight:800;font-size:clamp(34px,11cqw,64px);line-height:1.05;text-transform:uppercase}" +
@@ -252,8 +263,8 @@ const css =
   "@keyframes pwh-rise{from{opacity:0;transform:translateY(38%)}to{opacity:1;transform:none}}" +
   ".pwh-fade{animation:pwh-fade .8s ease both}" +
   "@keyframes pwh-fade{from{opacity:0}to{opacity:1}}" +
-  "@container (max-width:980px){.pwh-links{display:none}.pwh-menu{display:inline-flex}}" +
-  "@container (max-width:520px){.pwh-logo{font-size:20px}.pwh-tool{padding:0 8px}.pwh-tagline{font-size:14px}}" +
+  "@container (max-width:1120px){.pwh-links{display:none}.pwh-menu{display:inline-flex}}" +
+  "@container (max-width:520px){.pwh-logo{font-size:25px}.pwh-tool{padding:0 8px}.pwh-tagline{font-size:14px}}" +
   "@media (max-height:620px){.pwh-sheet ul a{font-size:clamp(24px,7cqw,40px);line-height:1.1}.pwh-sheet ul{margin:12px 0}}" +
   "@media (prefers-reduced-motion:reduce){.pwh-in,.pwh-fade{animation:none}.pwh-sheet,.pwh-sheet[data-open=true],.pwh-cta,.pwh-cta svg,.pwh-links a{transition:none}}"
 
@@ -680,12 +691,12 @@ export function PendulumWipeHero({
     return (
       <div
         ref={bone ? faceLRef : faceRRef}
-        className="pwh-face"
+        className={"pwh-face" + (bone ? " pwh-face--bone" : " pwh-face--dark")}
         aria-hidden={bone ? true : undefined}
         style={{ background: bg, color: fg, zIndex: bone ? 0 : 2 }}
       >
         {photo ? <img className="pwh-photo" src={photo} alt="" draggable={false} /> : null}
-        {photo ? <div className={"pwh-veil" + (bone ? " pwh-veil--bone" : "")} aria-hidden="true" /> : null}
+        {photo ? <div className={"pwh-veil " + (bone ? "pwh-veil--bone" : "pwh-veil--dark")} aria-hidden="true" /> : null}
         <div className="pwh-wash" />
         <header className="pwh-bar pwh-fade">
           <a className="pwh-logo" href="#topo" tabIndex={tab}>
@@ -790,6 +801,7 @@ export function PendulumWipeHero({
         aria-label="Menu"
         style={{ background: INK, color: BONE }}
       >
+        <span className="pwh-sheet-splash" aria-hidden="true" />
         <div className="pwh-sheet-top">
           <span className="pwh-logo">{brand}</span>
           <button

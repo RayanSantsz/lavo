@@ -739,18 +739,8 @@ export default function LandingPage() {
         <div className="lv-wrap">
           <div className="lv-footer__top">
             <p className="lv-footer__bye">
-              Até<span className="lv-footer__period" aria-hidden="true">
-                <span className="lv-footer__orb">
-                  <span className="lv-sphere" />
-                </span>
-              </span>
+              Até<span className="lv-footer__period" aria-hidden="true" />
             </p>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10 }}>
-              <span className="lv-eyebrow">O sofá fica pronto. A relação continua.</span>
-              <a className="lv-link" href="/cadastro" style={{ color: "var(--mint)" }}>
-                Começar grátis <ArrowUpRight size={15} aria-hidden="true" />
-              </a>
-            </div>
           </div>
 
           <div className="lv-footer__grid">
@@ -794,7 +784,6 @@ export default function LandingPage() {
           <div className="lv-footer__bottom">
             <span>© 2026 Lavô · Feito para quem cuida de estofados.</span>
             <span style={{ display: "inline-flex", gap: 16, alignItems: "center" }}>
-              <span>*números ilustrativos de demonstração</span>
               <a href="#topo">Voltar ao topo ↑</a>
             </span>
           </div>
