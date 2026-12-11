@@ -38,6 +38,10 @@ export type PendulumWipeHeroProps = {
   beforeImage?: string
   /** Photo behind the light face: the clean sofa. */
   afterImage?: string
+  /** Portrait crop for the dirty sofa on small screens. */
+  beforeImageMobile?: string
+  /** Portrait crop for the clean sofa on small screens. */
+  afterImageMobile?: string
   /** Charm image: transparent, the ring is at the top centre. */
   charm?: string
   /** Keep swinging while idle. */
@@ -301,6 +305,8 @@ export function PendulumWipeHero({
   ctaHref = "/cadastro",
   beforeImage,
   afterImage,
+  beforeImageMobile,
+  afterImageMobile,
   charm = CHARM,
   autoplay = true,
   className,
@@ -689,6 +695,7 @@ export function PendulumWipeHero({
     const idx = faces[side] % list.length
     const fs = fit ? (bone ? fit.a : fit.q)[idx] : 0
     const photo = bone ? afterImage : beforeImage
+    const photoMobile = bone ? afterImageMobile : beforeImageMobile
     // The dark face is the one people interact with; the light face is its
     // mirror image and stays out of the accessibility tree and tab order.
     const tab = bone ? -1 : undefined
@@ -699,7 +706,12 @@ export function PendulumWipeHero({
         aria-hidden={bone ? true : undefined}
         style={{ background: bg, color: fg, zIndex: bone ? 0 : 2 }}
       >
-        {photo ? <img className="pwh-photo" src={photo} alt="" draggable={false} /> : null}
+        {photo ? (
+          <picture>
+            {photoMobile ? <source media="(max-width: 900px)" srcSet={photoMobile} /> : null}
+            <img className="pwh-photo" src={photo} alt="" draggable={false} />
+          </picture>
+        ) : null}
         {photo ? <div className={"pwh-veil " + (bone ? "pwh-veil--bone" : "pwh-veil--dark")} aria-hidden="true" /> : null}
         <div className="pwh-wash" />
         <header className="pwh-bar pwh-fade">
