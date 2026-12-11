@@ -708,7 +708,7 @@ export function PendulumWipeHero({
       >
         {photo ? (
           <picture>
-            {photoMobile ? <source media="(max-width: 900px)" srcSet={photoMobile} /> : null}
+            {photoMobile ? <source media="(max-width: 900px), (max-aspect-ratio: 6/5)" srcSet={photoMobile} /> : null}
             <img className="pwh-photo" src={photo} alt="" draggable={false} />
           </picture>
         ) : null}
@@ -757,7 +757,7 @@ export function PendulumWipeHero({
         </h1>
         <div className="pwh-foot pwh-fade">
           <p className="pwh-tagline">{tagline}</p>
-          <a className="pwh-cta" href={ctaHref} tabIndex={tab} style={{ background: fg, color: bg }}>
+          <a className="pwh-cta" href={ctaHref} tabIndex={tab} style={{ background: "var(--mint)", color: "var(--ink)" }}>
             {ctaLabel}
             <ArrowIcon />
           </a>
