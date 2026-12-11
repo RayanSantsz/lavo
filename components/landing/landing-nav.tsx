@@ -99,6 +99,7 @@ export function LandingNav() {
       </header>
 
       <div className="lv-menu" id="lv-menu" data-open={open} aria-hidden={!open} inert={!open}>
+        <span className="lv-splash" aria-hidden="true" />
         <div className="lv-menu__top">
           <a className="lv-brand" href="#topo" onClick={() => setOpen(false)} aria-label="Lavô — início">
             <img src="/brand/lavo-mark.png" alt="" width={30} height={30} />
