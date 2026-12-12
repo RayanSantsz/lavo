@@ -364,7 +364,9 @@ export default function LandingPage() {
                           alt={entry.alt}
                           width={entry.width}
                           height={entry.height}
-                          loading={entry.num === "01" ? "eager" : "lazy"}
+                          loading="eager"
+                          fetchPriority={entry.num === "01" ? "auto" : "low"}
+                          decoding="async"
                         />
                       </div>
                       <span className="lv-case__overlay" aria-hidden="true" />
