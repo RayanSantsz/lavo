@@ -108,20 +108,41 @@ export function LandingMotion() {
     function update() {
       queued = false;
       const y = window.scrollY;
-      const isDesktop = vw > 900;
-
       if (hero) {
         const range = Math.max(1, vh * 0.88);
         hero.style.setProperty("--hp", clamp(y / range).toFixed(4));
       }
 
-      if (isDesktop && work && workTrack) {
+      if (work && workTrack) {
         const progress = clamp((y - workTop) / Math.max(1, workHeight - vh));
         work.style.setProperty("--wp", progress.toFixed(4));
-        workTrack.style.transform = `translate3d(${(-workRun * progress).toFixed(2)}px, 0, 0)`;
+        if (vw <= 900 && workWindow) {
+          const workCards = Array.from(workTrack.children).filter(
+            (element): element is HTMLElement => element instanceof HTMLElement && element.classList.contains("lv-case"),
+          );
+          if (workCards.length) {
+            const position = progress * (workCards.length - 1);
+            const low = Math.min(workCards.length - 1, Math.floor(position));
+            const high = Math.min(workCards.length - 1, low + 1);
+            const mix = position - low;
+            const centreOf = (card: HTMLElement) =>
+              card.offsetLeft + card.offsetWidth / 2 - workWindow.clientWidth / 2;
+            const lowCard = workCards[low];
+            const highCard = workCards[high];
+            if (lowCard && highCard) {
+              const from = centreOf(lowCard);
+              const to = centreOf(highCard);
+              const target = from + (to - from) * mix;
+              const clamped = Math.max(0, Math.min(target, workRun));
+              workTrack.style.transform = `translate3d(${(-clamped).toFixed(2)}px, 0, 0)`;
+            }
+          }
+        } else {
+          workTrack.style.transform = `translate3d(${(-workRun * progress).toFixed(2)}px, 0, 0)`;
+        }
       }
 
-      if (isDesktop && modules) {
+      if (modules) {
         const progress = clamp((y - modulesTop) / Math.max(1, modulesHeight - vh));
         const active = progress * (modCards.length - 1);
         modCards.forEach((card, index) => {
@@ -136,7 +157,7 @@ export function LandingMotion() {
         });
       }
 
-      if (isDesktop) {
+      if (services.length) {
         services.forEach((card, index) => {
           const next = services[index + 1];
           const nextTop = next ? next.getBoundingClientRect().top : vh;
