@@ -38,10 +38,6 @@ export type PendulumWipeHeroProps = {
   beforeImage?: string
   /** Photo behind the light face: the clean sofa. */
   afterImage?: string
-  /** Portrait crop for the dirty sofa on small screens. */
-  beforeImageMobile?: string
-  /** Portrait crop for the clean sofa on small screens. */
-  afterImageMobile?: string
   /** Charm image: transparent, the ring is at the top centre. */
   charm?: string
   /** Keep swinging while idle. */
@@ -245,11 +241,6 @@ const css =
   ".pwh-charmbox{position:absolute;left:0;top:0;z-index:5;filter:drop-shadow(9px 14px 9px rgba(0,0,0,.34)) drop-shadow(2px 3px 2px rgba(0,0,0,.24))}" +
   ".pwh-charm{position:relative;display:block;padding:0;margin:0;border:0;background:transparent;cursor:grab;touch-action:none;transform-origin:50% 1%;-webkit-tap-highlight-color:transparent}" +
   ".pwh-charm:active{cursor:grabbing}" +
-  ".pwh-copy{position:absolute;inset:0;z-index:3;pointer-events:none}" +
-  ".pwh-copy .pwh-cta{pointer-events:auto}" +
-  ".pwh-head--overlay{color:var(--cream);text-shadow:0 2px 14px rgb(7 17 15 / .38)}" +
-  ".pwh-head--overlay-ink{color:var(--ink);text-shadow:0 2px 16px rgb(248 245 234 / .3);-webkit-text-stroke:0}" +
-  ".pwh-foot--overlay .pwh-tagline{color:var(--cream);text-shadow:0 1px 8px rgb(7 17 15 / .8),0 1px 1px rgb(7 17 15 / .6)}" +
   ".pwh-charm-hint{position:absolute;left:50%;top:auto;bottom:calc(100% + 6px);transform:translateX(-50%);padding:3px 8px;border-radius:999px;background:var(--cream);color:var(--ink);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;pointer-events:none;white-space:nowrap;opacity:.82}" +
   ".pwh-charm img{position:absolute;left:0;top:0;display:block;width:100%;height:100%;max-width:none;object-fit:contain;pointer-events:none;-webkit-user-drag:none;padding:12%;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 32% 24%,rgb(255 255 255 / .96),var(--cream) 62%,rgb(248 245 234 / .84));box-shadow:0 10px 28px rgba(0,0,0,.3),inset 0 0 0 1px rgba(7,17,15,.12)}" +
   ".pwh-root a:focus-visible,.pwh-root button:focus-visible{outline:2px solid currentColor;outline-offset:3px}" +
@@ -274,7 +265,6 @@ const css =
   "@keyframes pwh-fade{from{opacity:0}to{opacity:1}}" +
   "@container (max-width:1120px){.pwh-links{display:none}.pwh-menu{display:inline-flex}}" +
   "@container (max-width:520px){.pwh-logo{font-size:25px}.pwh-tool{padding:0 8px}.pwh-tagline{font-size:14px}}" +
-  "@media (max-width:900px){.pwh-head--overlay{top:50%}}" +
   "@media (max-height:620px){.pwh-sheet ul a{font-size:clamp(24px,7cqw,40px);line-height:1.1}.pwh-sheet ul{margin:12px 0}}" +
   "@media (prefers-reduced-motion:reduce){.pwh-in,.pwh-fade{animation:none}.pwh-sheet,.pwh-sheet[data-open=true],.pwh-cta,.pwh-cta svg,.pwh-links a{transition:none}}"
 
@@ -311,8 +301,6 @@ export function PendulumWipeHero({
   ctaHref = "/cadastro",
   beforeImage,
   afterImage,
-  beforeImageMobile,
-  afterImageMobile,
   charm = CHARM,
   autoplay = true,
   className,
@@ -331,7 +319,6 @@ export function PendulumWipeHero({
 
   // L = light face (answers), R = dark face (questions), each with its line index.
   const [faces, setFaces] = React.useState({ L: 0, R: 0 })
-  const [side, setSide] = React.useState<"a" | "q">("q")
   const [fit, setFit] = React.useState<Fit | null>(null)
   const [size, setSize] = React.useState({ w: 0, h: 0 })
   const [menu, setMenu] = React.useState(false)
@@ -340,7 +327,6 @@ export function PendulumWipeHero({
   const live = React.useRef({
     s: { a1: -0.5, w1: 0, a2: -0.5, w2: 0 } as Swing,
     faces: { L: 0, R: 0 },
-    side: "q" as "a" | "q",
     armed: { L: false, R: false },
     w: 0,
     h: 0,
@@ -490,11 +476,6 @@ export function PendulumWipeHero({
 
       // --- copy: a face changes only while hidden over the whole zone -------
       const a = s.a1
-      const nextSide: "a" | "q" = a >= 0 ? "a" : "q"
-      if (nextSide !== st.side) {
-        st.side = nextSide
-        setSide(nextSide)
-      }
       const hid = hiddenSide(a, zone)
       let changed = false
       if (hid === "L") {
@@ -699,17 +680,15 @@ export function PendulumWipeHero({
   }
 
   const { charm: charmSize } = geo(size.w || 1440, size.h || 900, false)
-  const overlayAnswers = side === "a"
-  const overlayList = overlayAnswers ? answers : questions
-  const overlayIndex = overlayAnswers ? faces.L % Math.max(1, answers.length) : faces.R % Math.max(1, questions.length)
-  const overlaySize = fit ? (overlayAnswers ? fit.a[overlayIndex] : fit.q[overlayIndex]) : 0
 
   const renderFace = (side: "L" | "R") => {
     const bone = side === "L"
     const bg = bone ? BONE : INK
     const fg = bone ? INK : BONE
+    const list = bone ? answers : questions
+    const idx = faces[side] % list.length
+    const fs = fit ? (bone ? fit.a : fit.q)[idx] : 0
     const photo = bone ? afterImage : beforeImage
-    const photoMobile = bone ? afterImageMobile : beforeImageMobile
     // The dark face is the one people interact with; the light face is its
     // mirror image and stays out of the accessibility tree and tab order.
     const tab = bone ? -1 : undefined
@@ -720,12 +699,7 @@ export function PendulumWipeHero({
         aria-hidden={bone ? true : undefined}
         style={{ background: bg, color: fg, zIndex: bone ? 0 : 2 }}
       >
-        {photo ? (
-          <picture>
-            {photoMobile ? <source media="(max-width: 900px), (max-aspect-ratio: 6/5)" srcSet={photoMobile} /> : null}
-            <img className="pwh-photo" src={photo} alt="" draggable={false} />
-          </picture>
-        ) : null}
+        {photo ? <img className="pwh-photo" src={photo} alt="" draggable={false} /> : null}
         {photo ? <div className={"pwh-veil " + (bone ? "pwh-veil--bone" : "pwh-veil--dark")} aria-hidden="true" /> : null}
         <div className="pwh-wash" />
         <header className="pwh-bar pwh-fade">
@@ -760,6 +734,22 @@ export function PendulumWipeHero({
             </button>
           </div>
         </header>
+        <h1 className="pwh-head" style={{ fontSize: fs ? fs.toFixed(2) + "px" : "11cqw", visibility: fit ? "visible" : "hidden" }}>
+          {lines(list[idx] ?? "").map((l, i) => (
+            // The entrance runs on the lines, never on the h1, so its end state
+            // can't wipe the h1's translateY(-50%) centring.
+            <span key={i} className="pwh-line pwh-in" style={{ animationDelay: (0.55 + i * 0.09).toFixed(2) + "s" }}>
+              {l}
+            </span>
+          ))}
+        </h1>
+        <div className="pwh-foot pwh-fade">
+          <p className="pwh-tagline">{tagline}</p>
+          <a className="pwh-cta" href={ctaHref} tabIndex={tab} style={{ background: fg, color: bg }}>
+            {ctaLabel}
+            <ArrowIcon />
+          </a>
+        </div>
       </div>
     )
   }
@@ -784,28 +774,6 @@ export function PendulumWipeHero({
       {renderFace("L")}
       <div ref={shadeRef} className="pwh-shade" style={{ zIndex: 1 }} />
       {renderFace("R")}
-      <div className="pwh-copy">
-        <h1
-          className={"pwh-head pwh-head--overlay" + (overlayAnswers ? " pwh-head--overlay-ink" : "")}
-          style={{
-            fontSize: overlaySize ? overlaySize.toFixed(2) + "px" : "11cqw",
-            visibility: fit ? "visible" : "hidden",
-          }}
-        >
-          {lines(overlayList[overlayIndex] ?? "").map((line, index) => (
-            <span key={index} className="pwh-line pwh-in" style={{ animationDelay: (0.55 + index * 0.09).toFixed(2) + "s" }}>
-              {line}
-            </span>
-          ))}
-        </h1>
-        <div className="pwh-foot pwh-foot--overlay">
-          <p className="pwh-tagline">{tagline}</p>
-          <a className="pwh-cta" href={ctaHref} style={{ background: "var(--mint)", color: "var(--ink)" }}>
-            {ctaLabel}
-            <ArrowIcon />
-          </a>
-        </div>
-      </div>
       <svg className="pwh-rope" aria-hidden="true">
         <line ref={ropeShRef} stroke="rgba(0,0,0,.28)" strokeWidth={3.4} strokeLinecap="round" />
         <line ref={ropeRef} stroke="rgba(71,215,184,.7)" strokeWidth={2.4} strokeLinecap="round" />

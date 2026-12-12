@@ -17,17 +17,10 @@ export function LandingNav() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const onScroll = () => {
-      const atFooter = window.scrollY + window.innerHeight > document.documentElement.scrollHeight - 180;
-      setShown(window.scrollY > window.innerHeight * 0.82 && !atFooter);
-    };
+    const onScroll = () => setShown(window.scrollY > window.innerHeight * 0.82);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
