@@ -415,6 +415,21 @@ export function PendulumWipeHero({
     }
   }, [questions, answers])
 
+  // Keep the copy moving even when the swing is clamped on small screens.
+  React.useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const timer = window.setInterval(() => {
+      const st = live.current
+      const next = {
+        L: (st.faces.L + 1) % Math.max(1, answers.length),
+        R: (st.faces.R + 1) % Math.max(1, questions.length),
+      }
+      st.faces = next
+      setFaces({ ...next })
+    }, 4800)
+    return () => window.clearInterval(timer)
+  }, [answers.length, questions.length])
+
   // The loop.
   React.useEffect(() => {
     const el = rootRef.current
@@ -734,7 +749,7 @@ export function PendulumWipeHero({
             </button>
           </div>
         </header>
-        <h1 className="pwh-head" style={{ fontSize: fs ? fs.toFixed(2) + "px" : "11cqw", visibility: fit ? "visible" : "hidden" }}>
+        <h1 key={idx} className="pwh-head" style={{ fontSize: fs ? fs.toFixed(2) + "px" : "11cqw", visibility: fit ? "visible" : "hidden" }}>
           {lines(list[idx] ?? "").map((l, i) => (
             // The entrance runs on the lines, never on the h1, so its end state
             // can't wipe the h1's translateY(-50%) centring.
