@@ -247,7 +247,8 @@ const css =
   ".pwh-charm:active{cursor:grabbing}" +
   ".pwh-copy{position:absolute;inset:0;z-index:3;pointer-events:none}" +
   ".pwh-copy .pwh-cta{pointer-events:auto}" +
-  ".pwh-head--overlay{color:var(--cream);text-shadow:0 1px 0 rgb(7 17 15 / .8),0 0 2px rgb(7 17 15 / .9),0 3px 22px rgb(7 17 15 / .55);-webkit-text-stroke:1px rgb(7 17 15 / .5)}" +
+  ".pwh-head--overlay{color:var(--cream);text-shadow:0 2px 14px rgb(7 17 15 / .38)}" +
+  ".pwh-head--overlay-ink{color:var(--ink);text-shadow:0 2px 16px rgb(248 245 234 / .3);-webkit-text-stroke:0}" +
   ".pwh-foot--overlay .pwh-tagline{color:var(--cream);text-shadow:0 1px 8px rgb(7 17 15 / .8),0 1px 1px rgb(7 17 15 / .6)}" +
   ".pwh-charm-hint{position:absolute;left:50%;top:auto;bottom:calc(100% + 6px);transform:translateX(-50%);padding:3px 8px;border-radius:999px;background:var(--cream);color:var(--ink);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;pointer-events:none;white-space:nowrap;opacity:.82}" +
   ".pwh-charm img{position:absolute;left:0;top:0;display:block;width:100%;height:100%;max-width:none;object-fit:contain;pointer-events:none;-webkit-user-drag:none;padding:12%;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 32% 24%,rgb(255 255 255 / .96),var(--cream) 62%,rgb(248 245 234 / .84));box-shadow:0 10px 28px rgba(0,0,0,.3),inset 0 0 0 1px rgba(7,17,15,.12)}" +
@@ -330,6 +331,7 @@ export function PendulumWipeHero({
 
   // L = light face (answers), R = dark face (questions), each with its line index.
   const [faces, setFaces] = React.useState({ L: 0, R: 0 })
+  const [side, setSide] = React.useState<"a" | "q">("q")
   const [fit, setFit] = React.useState<Fit | null>(null)
   const [size, setSize] = React.useState({ w: 0, h: 0 })
   const [menu, setMenu] = React.useState(false)
@@ -338,6 +340,7 @@ export function PendulumWipeHero({
   const live = React.useRef({
     s: { a1: -0.5, w1: 0, a2: -0.5, w2: 0 } as Swing,
     faces: { L: 0, R: 0 },
+    side: "q" as "a" | "q",
     armed: { L: false, R: false },
     w: 0,
     h: 0,
@@ -487,6 +490,11 @@ export function PendulumWipeHero({
 
       // --- copy: a face changes only while hidden over the whole zone -------
       const a = s.a1
+      const nextSide: "a" | "q" = a >= 0 ? "a" : "q"
+      if (nextSide !== st.side) {
+        st.side = nextSide
+        setSide(nextSide)
+      }
       const hid = hiddenSide(a, zone)
       let changed = false
       if (hid === "L") {
@@ -691,6 +699,10 @@ export function PendulumWipeHero({
   }
 
   const { charm: charmSize } = geo(size.w || 1440, size.h || 900, false)
+  const overlayAnswers = side === "a"
+  const overlayList = overlayAnswers ? answers : questions
+  const overlayIndex = overlayAnswers ? faces.L % Math.max(1, answers.length) : faces.R % Math.max(1, questions.length)
+  const overlaySize = fit ? (overlayAnswers ? fit.a[overlayIndex] : fit.q[overlayIndex]) : 0
 
   const renderFace = (side: "L" | "R") => {
     const bone = side === "L"
@@ -774,13 +786,13 @@ export function PendulumWipeHero({
       {renderFace("R")}
       <div className="pwh-copy">
         <h1
-          className="pwh-head pwh-head--overlay"
+          className={"pwh-head pwh-head--overlay" + (overlayAnswers ? " pwh-head--overlay-ink" : "")}
           style={{
-            fontSize: fit && fit.q[faces.R % questions.length] ? (fit.q[faces.R % questions.length] ?? 0).toFixed(2) + "px" : "11cqw",
+            fontSize: overlaySize ? overlaySize.toFixed(2) + "px" : "11cqw",
             visibility: fit ? "visible" : "hidden",
           }}
         >
-          {lines(questions[faces.R % questions.length] ?? "").map((line, index) => (
+          {lines(overlayList[overlayIndex] ?? "").map((line, index) => (
             <span key={index} className="pwh-line pwh-in" style={{ animationDelay: (0.55 + index * 0.09).toFixed(2) + "s" }}>
               {line}
             </span>
