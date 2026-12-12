@@ -1,20 +1,29 @@
 import type { CSSProperties } from "react";
+import type { Metadata } from "next";
 import {
   ArrowRight,
   ArrowUpRight,
   CalendarDays,
   ClipboardCheck,
+  FileCheck2,
   FileText,
   Package,
   Users,
   Wallet,
+  Wind,
 } from "lucide-react";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { LandingMotion } from "@/components/landing/landing-motion";
 import { ContactForm, NewsletterForm } from "@/components/landing/landing-forms";
 import { PendulumWipeHero } from "@/components/ui/pendulum-wipe-hero";
 
-const WORDS = "Seu sofá volta a ser o melhor lugar da casa".split(" ");
+const WORDS = "Seu sofá e seu ar voltam a ser o melhor da casa".split(" ");
+
+export const metadata: Metadata = {
+  title: "Lavô — Gestão de estofados e climatização",
+  description:
+    "Orçamento, OS, agenda, estoque, financeiro e contratos preventivos para empresas de higienização de estofados e manutenção de ar-condicionado.",
+};
 
 const CASES = [
   {
@@ -128,6 +137,22 @@ const MODULES = [
     text: "Recebíveis, despesas, ticket médio e margem estimada por serviço.",
     tags: ["PIX", "A receber", "Margem"],
   },
+  {
+    icon: Wind,
+    title: "Equipamentos",
+    img: "/landing/ph-equipamentos.jpg",
+    alt: "Split instalado acima de um sofá em uma sala clara",
+    text: "Marca, modelo, BTUs, local e histórico completo de cada ar-condicionado.",
+    tags: ["QR", "Histórico", "Garantia"],
+  },
+  {
+    icon: FileCheck2,
+    title: "Contratos",
+    img: "/landing/ph-contratos.jpg",
+    alt: "Sala com sofá e ar-condicionado prontos para a manutenção preventiva",
+    text: "Preventivas recorrentes, visitas previstas e controle de PMOC por cliente.",
+    tags: ["Mensal", "PMOC", "Visitas"],
+  },
 ];
 
 const SERVICES = [
@@ -174,6 +199,24 @@ const SERVICES = [
     tags: ["Margem", "Estoque", "Relatórios"],
     img: "/landing/sv-financeiro.jpg",
     alt: "Equipe administrativa fechando os números do mês",
+    phone: false,
+  },
+  {
+    index: "06",
+    title: "O ar também tem ficha e histórico",
+    text: "Cadastre cada split, cassete ou janela, registre higienização, preventiva e reparo com checklist técnico e fotos antes e depois.",
+    tags: ["Climatização", "Checklist", "Fotos"],
+    img: "/landing/ph-equipamentos.jpg",
+    alt: "Split instalado acima de um sofá em uma sala clara",
+    phone: false,
+  },
+  {
+    index: "07",
+    title: "A preventiva não perde o mês",
+    text: "Contrato com frequência, visitas previstas e geração de OS. O painel mostra o que vence, o que atrasou e o que já foi concluído.",
+    tags: ["Contrato", "PMOC", "Recorrência"],
+    img: "/landing/ph-contratos.jpg",
+    alt: "Sala com sofá e ar-condicionado prontos para a manutenção preventiva",
     phone: false,
   },
 ];
@@ -257,6 +300,18 @@ const FAQ = [
     q: "O Lavô cobra por ordem de serviço?",
     a: "Não. O plano é por empresa e inclui uma franquia de OS e usuários. Você acompanha o uso dentro do painel e faz upgrade só quando precisar.",
   },
+  {
+    q: "O Lavô serve para empresa de ar-condicionado?",
+    a: "Sim. A mesma conta organiza equipamentos, orçamentos, OS com checklist técnico, agenda, estoque de gás e peças e contratos de manutenção preventiva.",
+  },
+  {
+    q: "Como funciona o contrato preventivo e o PMOC?",
+    a: "Você define frequência, equipamentos cobertos e valor. O Lavô gera as visitas previstas, abre a OS da próxima visita e mantém o histórico para o relatório de PMOC. A validação legal fica com o responsável técnico habilitado.",
+  },
+  {
+    q: "Consigo controlar gás e peças de ar-condicionado?",
+    a: "Sim. Gás R32 e R410A, filtros, capacitores e materiais de instalação entram no estoque e podem ser baixados por OS e por equipamento.",
+  },
 ];
 
 const PLANS: Array<{
@@ -274,12 +329,12 @@ const PLANS: Array<{
     name: "Equipe",
     price: "R$ 119",
     featured: true,
-    features: ["5 usuários", "Ordens ilimitadas", "Rotas, estoque e financeiro", "Relatórios e WhatsApp"],
+    features: ["5 usuários", "Ordens ilimitadas", "Climatização e contratos", "Rotas, estoque e financeiro"],
   },
   {
     name: "Pro",
     price: "R$ 219",
-    features: ["15 usuários", "Múltiplas unidades", "Relatórios avançados", "Integrações e suporte prioritário"],
+    features: ["15 usuários", "Múltiplas unidades", "Climatização e PMOC", "Relatórios avançados e integrações"],
   },
 ];
 
@@ -310,6 +365,8 @@ export default function LandingPage() {
           <PendulumWipeHero
             beforeImage="/landing/header-sujo.jpg"
             afterImage="/landing/header-limpo.jpg"
+            questions={["SOFÁ E AR\nSUJOS?", "CHEIRO DE\nGUARDADO?", "MANCHA QUE\nNÃO SAI?"]}
+            answers={["A GENTE\nLAVA.", "HIGIENIZA\nE SECA.", "VOLTA A\nSER NOVO."]}
             tagline="Higienização de estofados e manutenção de ar-condicionado, com o sistema que organiza do orçamento à entrega."
           />
         </section>
@@ -395,9 +452,9 @@ export default function LandingPage() {
           <div className="lv-modules__stage">
             <div className="lv-modules__head">
               <h2 className="lv-section-title">
-                Uma operação, seis módulos<span className="lv-dot" />
+                Uma operação, oito módulos<span className="lv-dot" />
               </h2>
-              <p>Cadastre uma vez. A mesma base alimenta orçamento, produção, agenda, estoque e caixa.</p>
+              <p>Cadastre uma vez. A mesma base alimenta estofados, climatização, agenda, estoque e caixa.</p>
             </div>
 
             <div className="lv-mod-deck">
@@ -785,13 +842,13 @@ export default function LandingPage() {
 
             <div className="lv-footer__news">
               <h3>Novidades do Lavô, uma vez por mês.</h3>
-              <p>Ideias de operação, produto e gestão para quem cuida de estofados.</p>
+              <p>Ideias de operação, produto e gestão para quem cuida de estofados e ar-condicionado.</p>
               <NewsletterForm />
             </div>
           </div>
 
           <div className="lv-footer__bottom">
-            <span>© 2026 Lavô · Feito para quem cuida de estofados.</span>
+            <span>© 2026 Lavô · Feito para quem cuida de estofados e ar-condicionado.</span>
             <span style={{ display: "inline-flex", gap: 16, alignItems: "center" }}>
               <a href="#topo">Voltar ao topo ↑</a>
             </span>

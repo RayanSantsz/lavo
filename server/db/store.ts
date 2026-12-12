@@ -29,14 +29,54 @@ async function load(): Promise<DatabaseShape> {
     const raw = await fs.readFile(DB_PATH, "utf8");
     const parsed = JSON.parse(raw) as DatabaseShape;
     if (!parsed || !Array.isArray(parsed.tenants)) throw new Error("Banco inválido");
-    cache = parsed;
-    return parsed;
+    // Fase 1.1: o seed ganhou climatização e contratos. Em demonstração,
+    // recria a base antiga em vez de exibir equipamentos vazios.
+    if ((parsed.version ?? 1) < 2) {
+      const seeded = createSeedDatabase();
+      cache = seeded;
+      await writeAtomic(seeded);
+      return seeded;
+    }
+    cache = normalizeDb(parsed);
+    return cache;
   } catch {
     const seeded = createSeedDatabase();
     cache = seeded;
     await writeAtomic(seeded);
     return seeded;
   }
+}
+
+/** Compatibilidade com bancos da fase anterior (sem equipamentos/contratos). */
+function normalizeDb(db: DatabaseShape): DatabaseShape {
+  db.sites ??= [];
+  db.equipment ??= [];
+  db.maintenanceContracts ??= [];
+  db.maintenanceContractEquipment ??= [];
+  db.maintenanceVisits ??= [];
+  db.contractInvoices ??= [];
+
+  for (const tenant of db.tenants) {
+    tenant.segments ??= ["estofados"];
+  }
+
+  if (db.sites.length === 0) {
+    for (const customer of db.customers) {
+      if (!customer.address) continue;
+      db.sites.push({
+        id: `site_${customer.id}`,
+        tenantId: customer.tenantId,
+        customerId: customer.id,
+        label: "Endereço principal",
+        address: { ...customer.address },
+        isPrimary: true,
+        createdAt: customer.createdAt,
+        updatedAt: customer.updatedAt,
+      });
+    }
+  }
+
+  return db;
 }
 
 /** Leitura consistente. Nunca exponha o objeto fora do servidor. */

@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { WorkOrderListItem } from "@/server/data/queries";
 import { StatusBadge } from "@/components/ui/badge";
@@ -12,16 +12,16 @@ export function OrderTable({ items, canTransition }: { items: WorkOrderListItem[
   return (
     <div className="hidden w-full max-w-full min-w-0 overflow-hidden md:block">
       <TableWrap>
-        <Table caption="Ordens de serviço">
+        <Table caption="Ordens de serviÃ§o">
           <THead>
             <TR>
               <TH>OS / cliente</TH>
-              <TH>Peças</TH>
+              <TH>Itens</TH>
               <TH>Prazo</TH>
               <TH>Status</TH>
-              <TH>Responsável</TH>
+              <TH>ResponsÃ¡vel</TH>
               <TH align="right">Total</TH>
-              <TH align="right">Ações</TH>
+              <TH align="right">AÃ§Ãµes</TH>
             </TR>
           </THead>
           <TBody>
@@ -43,7 +43,7 @@ export function OrderTable({ items, canTransition }: { items: WorkOrderListItem[
                     <span
                       className="h-1 w-20 overflow-hidden rounded-pill bg-surface-sunken"
                       role="img"
-                      aria-label={`Produção em ${order.progress}%`}
+                      aria-label={`ProduÃ§Ã£o em ${order.progress}%`}
                     >
                       <span
                         className="block h-full rounded-pill bg-accent"
@@ -69,9 +69,9 @@ export function OrderTable({ items, canTransition }: { items: WorkOrderListItem[
                   <StatusBadge status={order.displayStatus} />
                 </TD>
                 <TD>
-                  <span className="block truncate text-fg-soft">{order.assigneeName ?? "Não atribuída"}</span>
+                  <span className="block truncate text-fg-soft">{order.assigneeName ?? "NÃ£o atribuÃ­da"}</span>
                   <span className="block truncate text-caption text-fg-muted">
-                    {order.district ?? "Sem endereço"}
+                    {order.district ?? "Sem endereÃ§o"}
                   </span>
                 </TD>
                 <TD align="right" className="font-semibold text-fg tabular">
@@ -83,7 +83,7 @@ export function OrderTable({ items, canTransition }: { items: WorkOrderListItem[
                       orderId={order.id}
                       status={order.status}
                       canTransition={canTransition}
-                      label={`Ações da ${workOrderNumberLabel(order.number)}`}
+                      label={`AÃ§Ãµes da ${workOrderNumberLabel(order.number)}`}
                     />
                     <Link
                       href={`/ordens/${order.id}`}
@@ -121,7 +121,7 @@ export function OrderCards({ items, canTransition }: { items: WorkOrderListItem[
               orderId={order.id}
               status={order.status}
               canTransition={canTransition}
-              label={`Ações da ${workOrderNumberLabel(order.number)}`}
+              label={`AÃ§Ãµes da ${workOrderNumberLabel(order.number)}`}
             />
           </div>
           <div className="mt-3 flex items-end justify-between gap-2 border-t border-border pt-3">
@@ -130,7 +130,7 @@ export function OrderCards({ items, canTransition }: { items: WorkOrderListItem[
                 Prazo {formatDate(order.deadline)}
               </p>
               <p className="truncate text-fg-muted">
-                {order.assigneeName ?? "Não atribuída"} · {order.district ?? "Sem endereço"}
+                {order.assigneeName ?? "NÃ£o atribuÃ­da"} Â· {order.district ?? "Sem endereÃ§o"}
               </p>
             </div>
             <span className="shrink-0 text-body font-semibold text-fg tabular">

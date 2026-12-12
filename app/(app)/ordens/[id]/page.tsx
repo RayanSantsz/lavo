@@ -26,6 +26,7 @@ import {
   Sofa,
   Truck,
   Users,
+  Wind,
 } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
 import { can } from "@/domain/permissions";
@@ -34,6 +35,7 @@ import {
   STAGE_CONFIG,
   STAGE_INDEX,
   canCancel,
+  lineForServices,
   nextStageForItem,
   productionProgress,
   stageSequenceFor,
@@ -41,6 +43,7 @@ import {
 } from "@/domain/work-order/status";
 import type { Address, PaymentMethod, PaymentStatus, ServiceCategory } from "@/domain/entities";
 import { quoteNumberLabel, workOrderNumberLabel } from "@/domain/quote";
+import { SERVICE_CATEGORY_LABEL } from "@/domain/services";
 import { Badge, QuoteStatusBadge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -53,6 +56,7 @@ import {
 import { StageAdvanceButton } from "@/components/feature/orders/stage-advance-button";
 import { CancelOrderDialog } from "@/components/feature/orders/cancel-order-dialog";
 import { PhotoUpload } from "@/components/feature/orders/photo-upload";
+import { AcChecklist } from "@/components/feature/orders/ac-checklist";
 import { dateKey, formatBRL, formatDate, formatDateTime, formatTime } from "@/lib/format";
 import { formatPhoneBR, formatQuantidade, onlyDigits } from "@/lib/masks";
 import { messages } from "@/messages/pt-BR";
@@ -60,16 +64,11 @@ import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Ordem de serviço" };
 
-const SERVICE_LABEL: Record<ServiceCategory, string> = {
-  lavagem: "Lavagem",
-  reforma: "Reforma",
-  impermeabilizacao: "Impermeabilização",
-  outro: "Outro",
-};
+const SERVICE_LABEL = SERVICE_CATEGORY_LABEL;
 
 const PAYMENT_TONE = { pago: "success", pendente: "warning", estornado: "neutral" } as const;
-const PAYMENT_LABEL = { pago: "Pago", pendente: "Pendente", estornado: "Estornado" } as const;const APPOINTMENT_LABEL = { coleta: "Coleta", servico: "Serviço", entrega: "Entrega" } as const;
-const APPOINTMENT_ICON = { coleta: Package, servico: Sofa, entrega: Truck } as const;
+const PAYMENT_LABEL = { pago: "Pago", pendente: "Pendente", estornado: "Estornado" } as const;const APPOINTMENT_LABEL = { coleta: "Coleta", servico: "Serviço", entrega: "Entrega", manutencao: "Manutenção preventiva" } as const;
+const APPOINTMENT_ICON = { coleta: Package, servico: Sofa, entrega: Truck, manutencao: Wind } as const;
 
 const AUDIT_LABEL: Record<string, string> = {
   "work_order.created": "OS criada",
@@ -260,7 +259,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 
   if (!detail) notFound();
 
-  const { order, customer, quote, photos, payments, appointments, assignee, audit, display } = detail;
+  const { order, customer, quote, photos, payments, appointments, assignee, equipment, audit, display } = detail;
   const stock = await getStock(user.tenantId);
   const movements = stock.movements.filter((movement) => movement.workOrderId === order.id);
   const stockUnit = new Map(stock.items.map((item) => [item.id, item.unit]));
@@ -273,6 +272,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 
   const numberLabel = workOrderNumberLabel(order.number);
   const isReforma = order.items.some((item) => item.services.includes("reforma"));
+  const isClimatizacao = order.items.some(
+    (item) => lineForServices(item.services, item.line) === "climatizacao",
+  );
   const piecesLabel = order.items.map((item) => item.piece).join(" · ");
   const services = [...new Set(order.items.flatMap((item) => item.services))];
   const progress = productionProgress(order.items);
@@ -316,7 +318,31 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const minStageIndex = Math.min(...order.items.map((item) => STAGE_INDEX[item.stage]));
 
   let trailSteps: TrailStep[] = [];
-  if (isReforma) {
+  if (isClimatizacao) {
+    const currentIndex = delivered
+      ? 4
+      : order.status === "pronta"
+        ? 4
+        : order.status === "em_manutencao"
+          ? stageDate.get("teste")
+            ? 3
+            : 2
+          : order.status === "aprovada"
+            ? 1
+            : 0;
+    const base = [
+      { label: "Confirmado", at: stageDate.get("recebido") },
+      { label: "A caminho", at: scheduledService?.startsAt },
+      { label: "Em execução", at: stageDate.get("diagnostico") ?? stageDate.get("execucao") },
+      { label: "Teste e liberação", at: stageDate.get("teste") },
+      { label: "Finalizado", at: delivered ? order.deliveredAt : stageDate.get("entrega") },
+    ];
+    trailSteps = base.map((step, index) => {
+      if (delivered) return { ...step, state: "done" } satisfies TrailStep;
+      const state: TrailState = index < currentIndex ? "done" : index === currentIndex ? "current" : "pending";
+      return { ...step, state } satisfies TrailStep;
+    });
+  } else if (isReforma) {
     const currentByStage = [0, 1, 2, 4, 5];
     const currentIndex = delivered ? 7 : order.status === "pronta" ? 6 : (currentByStage[minStageIndex] ?? 0);
     const base = [
@@ -362,8 +388,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const realPhotos = photos.filter((photo) => !photo.key.startsWith("seed/"));
   const realBefore = realPhotos.find((photo) => photo.kind === "antes");
   const realAfter = realPhotos.find((photo) => photo.kind === "depois");
-  const demoBefore = isReforma ? "/demo/reforma-antes.jpg" : "/demo/antes-sofa.jpg";
-  const demoAfter = isReforma ? "/demo/reforma-depois.jpg" : "/demo/depois-sofa.jpg";
+  const demoBefore = isClimatizacao ? "/landing/header-sujo.jpg" : isReforma ? "/demo/reforma-antes.jpg" : "/demo/antes-sofa.jpg";
+  const demoAfter = isClimatizacao ? "/landing/header-limpo.jpg" : isReforma ? "/demo/reforma-depois.jpg" : "/demo/depois-sofa.jpg";
 
   const timeline = [
     ...order.items.flatMap((item) =>
@@ -408,15 +434,15 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-title font-extrabold text-fg">Ordem de serviço #{order.number}</h1>
-              {isReforma ? <span className="text-title font-extrabold text-fg-soft">· Reforma</span> : null}
+              {isClimatizacao ? <span className="text-title font-extrabold text-fg-soft">· Climatização</span> : isReforma ? <span className="text-title font-extrabold text-fg-soft">· Reforma</span> : null}
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <Badge tone="accent" dot={false}>
-                <Sofa className="size-3" aria-hidden="true" />
-                Estofado
+                {isClimatizacao ? <Wind className="size-3" aria-hidden="true" /> : <Sofa className="size-3" aria-hidden="true" />}
+                {isClimatizacao ? "Ar-condicionado" : "Estofado"}
               </Badge>
               <Badge tone="neutral" dot={false}>
-                {isReforma ? "Reforma (estofaria)" : "Higienização"}
+                {isClimatizacao ? "Manutenção" : isReforma ? "Reforma (estofaria)" : "Higienização"}
               </Badge>
             </div>
           </div>
@@ -480,7 +506,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         </div>
         <div className="xl:px-4">
           <p className="flex items-center gap-1.5 text-caption text-fg-muted">
-            <Sofa className="size-3.5" aria-hidden="true" /> Móvel
+            {isClimatizacao ? <Wind className="size-3.5" aria-hidden="true" /> : <Sofa className="size-3.5" aria-hidden="true" />} {isClimatizacao ? "Equipamento" : "Móvel"}
           </p>
           <p className="mt-0.5 truncate text-body font-semibold text-fg" title={piecesLabel}>
             {piecesLabel}
@@ -509,18 +535,20 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-heading font-bold text-fg">
-              {isReforma ? "Trilha da reforma" : "Acompanhamento do atendimento"}
+              {isClimatizacao ? "Acompanhamento da visita" : isReforma ? "Trilha da reforma" : "Acompanhamento do atendimento"}
             </h2>
             <p className="text-caption text-fg-soft">
-              {isReforma
-                ? "Etapas de oficina. O status macro acompanha a peça mais atrasada."
-                : "Do agendamento à finalização. A equipe avança a etapa no checklist abaixo."}
+              {isClimatizacao
+                ? "Diagnóstico, execução e teste. A OS só fica pronta com o checklist concluído."
+                : isReforma
+                  ? "Etapas de oficina. O status macro acompanha a peça mais atrasada."
+                  : "Do agendamento à finalização. A equipe avança a etapa no checklist abaixo."}
             </p>
           </div>
           <span className="text-caption font-semibold text-fg-soft tabular">{progress}% concluído</span>
         </div>
         <div className="mt-4">
-          <TrailStepper steps={trailSteps} label={isReforma ? "Etapas da reforma" : "Etapas do atendimento"} />
+          <TrailStepper steps={trailSteps} label={isClimatizacao ? "Etapas da visita técnica" : isReforma ? "Etapas da reforma" : "Etapas do atendimento"} />
         </div>
       </Card>
 
@@ -545,7 +573,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             <div className="flex flex-wrap items-start justify-between gap-2">
               <h2 className="flex items-center gap-2 text-heading font-bold text-fg">
                 <ClipboardIcon />
-                {isReforma ? "Escopo aprovado" : "Checklist do atendimento"}
+                {isClimatizacao ? "Checklist técnico" : isReforma ? "Escopo aprovado" : "Checklist do atendimento"}
               </h2>
               {order.status === "cancelada" ? (
                 <Badge tone="neutral" dot>
@@ -564,7 +592,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 
             <div className="mt-3 flex flex-col gap-4">
               {order.items.map((item) => {
-                const sequence = stageSequenceFor(item.services);
+                const sequence = stageSequenceFor(item.services, item.line);
+                const unit = equipment.find((entry) => entry.id === item.equipmentId);
                 return (
                   <div key={item.id} className="rounded-field border border-border p-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -578,6 +607,14 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                           ))}
                           <span className="text-caption font-semibold text-fg-soft tabular">{formatBRL(item.priceCents)}</span>
                         </p>
+                        {unit ? (
+                          <p className="mt-1 flex flex-wrap items-center gap-1 text-caption text-fg-soft">
+                            <Wind className="size-3.5" aria-hidden="true" />
+                            {unit.brand} {unit.model}
+                            {unit.environment ? ` · ${unit.environment}` : ""}
+                            {unit.serial ? ` · ${unit.serial}` : ""}
+                          </p>
+                        ) : null}
                       </div>
                       <span className="text-caption text-fg-muted tabular">
                         Etapa {sequence.indexOf(item.stage) + 1} de {sequence.length}
@@ -585,8 +622,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 
                     <ul className="mt-2 flex flex-col gap-0.5">
                       {sequence.map((step) => {
-                        const stepIndex = STAGE_INDEX[step];
-                        const itemIndex = STAGE_INDEX[item.stage];
+                        const stepIndex = sequence.indexOf(step);
+                        const itemIndex = sequence.indexOf(item.stage);
                         const state: TrailState =
                           item.stage === "entrega"
                             ? "done"
@@ -616,6 +653,16 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                         );
                       })}
                     </ul>
+
+                    {lineForServices(item.services, item.line) === "climatizacao" ? (
+                      <AcChecklist
+                        orderId={order.id}
+                        itemId={item.id}
+                        checklist={item.checklist}
+                        measurements={item.measurements}
+                        disabled={order.status === "cancelada" || !canTransition}
+                      />
+                    ) : null}
                   </div>
                 );
               })}
@@ -651,7 +698,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             ) : null}
           </Card>
 
-          {isReforma || movements.length > 0 ? (
+          {isClimatizacao || isReforma || movements.length > 0 ? (
             <Card className="p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-heading font-bold text-fg">
@@ -772,7 +819,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             </div>
             {!realBefore || !realAfter ? (
               <p className="mt-2 text-caption text-fg-muted">
-                {isReforma ? "Fotos de demonstração da reforma." : "Fotos de demonstração da higienização."} As imagens
+                {isClimatizacao ? "Fotos de demonstração da climatização." : isReforma ? "Fotos de demonstração da reforma." : "Fotos de demonstração da higienização."} As imagens
                 reais aparecem quando a equipe anexa antes e depois.
               </p>
             ) : null}
@@ -1106,10 +1153,10 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 : order.status === "cancelada"
                   ? "OS cancelada — somente leitura."
                   : order.status === "pronta"
-                    ? "Peças prontas. Registre a entrega quando o cliente receber."
+                    ? isClimatizacao ? "Equipamentos prontos. Registre a entrega quando o cliente receber." : "Peças prontas. Registre a entrega quando o cliente receber."
                     : order.status === "orcada"
                       ? "Aprove a OS para iniciar a produção."
-                      : "Finalize o atendimento quando todas as peças concluírem a produção."}
+                      : isClimatizacao ? "Finalize a visita quando todos os equipamentos concluírem o checklist." : "Finalize o atendimento quando todas as peças concluírem a produção."}
             </p>
             <p className="text-caption text-fg-soft">
               {numberLabel} · {customer.name} · {formatBRL(order.totalCents)}
@@ -1132,7 +1179,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 }
 
 function stepEditable(status: string, canTransition: boolean) {
-  return canTransition && ["aprovada", "em_lavagem", "em_reforma"].includes(status);
+  return canTransition && ["aprovada", "em_lavagem", "em_reforma", "em_manutencao"].includes(status);
 }
 
 function ClipboardIcon() {

@@ -16,15 +16,11 @@ import { PageHeader, Divider } from "@/components/ui/page-header";
 import { QuoteStatusBadge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/states";
 import { QuoteActions, PublicLinkField } from "@/components/feature/quotes/quote-actions";
+import { SERVICE_CATEGORY_LABEL } from "@/domain/services";
 
 export const metadata: Metadata = { title: "Orçamento" };
 
-const CATEGORY_LABEL: Record<ServiceCategory, string> = {
-  lavagem: "Higienização / lavagem",
-  reforma: "Reforma",
-  impermeabilizacao: "Impermeabilização",
-  outro: "Outro",
-};
+const CATEGORY_LABEL = SERVICE_CATEGORY_LABEL;
 
 const PHOTO_KIND_LABEL: Record<PhotoKind, string> = {
   antes: "Antes",

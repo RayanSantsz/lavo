@@ -3,12 +3,19 @@ import { computeQuoteTotals } from "@/domain/quote";
 import type {
   Address,
   Appointment,
+  ChecklistEntry,
+  ContractInvoice,
   DatabaseShape,
+  Equipment,
+  MaintenanceContract,
+  MaintenanceContractEquipment,
+  MaintenanceVisit,
   Payment,
   Photo,
   Quote,
   QuoteStatus,
   ServiceCatalogItem,
+  Site,
   StockItem,
   StockMovement,
   Expense,
@@ -19,7 +26,9 @@ import type {
   Customer,
   AuditLog,
 } from "@/domain/entities";
+import { checklistForServices } from "@/domain/checklists";
 import type { WorkOrderStage } from "@/domain/work-order/status";
+import { stageSequenceFor } from "@/domain/work-order/status";
 import { hashPassword } from "@/server/auth/password";
 
 export const DEMO_EMAIL = "marcos@lavo.com.br";
@@ -69,8 +78,9 @@ function item(
   stage: WorkOrderStage,
   by: string,
   stageOffset: number,
+  extras: Partial<Pick<WorkOrderItem, "equipmentId" | "checklist" | "line" | "measurements">> = {},
 ): WorkOrderItem {
-  const stages = ["recebido", "higienizacao", "reforma", "secagem", "entrega"] as const;
+  const stages = stageSequenceFor(services);
   const currentIndex = stages.indexOf(stage);
   const history = stages.slice(0, currentIndex + 1).map((entry, index) => ({
     stage: entry,
@@ -84,7 +94,14 @@ function item(
     stage,
     priceCents,
     stageHistory: history.length ? history : [{ stage: "recebido", at: at(stageOffset, 9), by }],
+    ...extras,
   };
+}
+
+function seedChecklist(services: string[], doneKeys: string[] = []): ChecklistEntry[] {
+  return checklistForServices(services).map((entry) =>
+    doneKeys.includes(entry.key) ? { ...entry, done: true } : entry,
+  );
 }
 
 export function createSeedDatabase(): DatabaseShape {
@@ -300,18 +317,26 @@ export function createSeedDatabase(): DatabaseShape {
   }));
 
   const catalogSeed: Array<Omit<ServiceCatalogItem, "id" | "tenantId" | "createdAt">> = [
-    { name: "Higienização de sofá 2 lugares", category: "lavagem", basePriceCents: 18000, unit: "peça", estimatedMinutes: 90, active: true },
-    { name: "Higienização de sofá 3 lugares", category: "lavagem", basePriceCents: 32000, unit: "peça", estimatedMinutes: 120, active: true },
-    { name: "Higienização de sofá 4 lugares", category: "lavagem", basePriceCents: 30000, unit: "peça", estimatedMinutes: 150, active: true },
-    { name: "Higienização de poltrona", category: "lavagem", basePriceCents: 12000, unit: "peça", estimatedMinutes: 60, active: true },
-    { name: "Higienização de colchão solteiro", category: "lavagem", basePriceCents: 15000, unit: "peça", estimatedMinutes: 70, active: true },
-    { name: "Higienização de colchão casal", category: "lavagem", basePriceCents: 16000, unit: "peça", estimatedMinutes: 90, active: true },
-    { name: "Higienização de colchão king", category: "lavagem", basePriceCents: 28000, unit: "peça", estimatedMinutes: 110, active: true },
-    { name: "Impermeabilização de sofá 3 lugares", category: "impermeabilizacao", basePriceCents: 18000, unit: "peça", estimatedMinutes: 40, active: true },
-    { name: "Reforma de espuma de sofá", category: "reforma", basePriceCents: 45000, unit: "peça", estimatedMinutes: 240, active: true },
-    { name: "Troca de tecido de poltrona", category: "reforma", basePriceCents: 38000, unit: "peça", estimatedMinutes: 180, active: true },
-    { name: "Higienização de cadeiras (jogo de 6)", category: "lavagem", basePriceCents: 24000, unit: "jogo", estimatedMinutes: 120, active: true },
-    { name: "Higienização de tapete", category: "lavagem", basePriceCents: 16000, unit: "m²", estimatedMinutes: 60, active: true },
+    { name: "Higienização de sofá 2 lugares", line: "estofados", category: "lavagem", basePriceCents: 18000, unit: "peça", estimatedMinutes: 90, active: true },
+    { name: "Higienização de sofá 3 lugares", line: "estofados", category: "lavagem", basePriceCents: 32000, unit: "peça", estimatedMinutes: 120, active: true },
+    { name: "Higienização de sofá 4 lugares", line: "estofados", category: "lavagem", basePriceCents: 30000, unit: "peça", estimatedMinutes: 150, active: true },
+    { name: "Higienização de poltrona", line: "estofados", category: "lavagem", basePriceCents: 12000, unit: "peça", estimatedMinutes: 60, active: true },
+    { name: "Higienização de colchão solteiro", line: "estofados", category: "lavagem", basePriceCents: 15000, unit: "peça", estimatedMinutes: 70, active: true },
+    { name: "Higienização de colchão casal", line: "estofados", category: "lavagem", basePriceCents: 16000, unit: "peça", estimatedMinutes: 90, active: true },
+    { name: "Higienização de colchão king", line: "estofados", category: "lavagem", basePriceCents: 28000, unit: "peça", estimatedMinutes: 110, active: true },
+    { name: "Impermeabilização de sofá 3 lugares", line: "estofados", category: "impermeabilizacao", basePriceCents: 18000, unit: "peça", estimatedMinutes: 40, active: true },
+    { name: "Reforma de espuma de sofá", line: "estofados", category: "reforma", basePriceCents: 45000, unit: "peça", estimatedMinutes: 240, active: true },
+    { name: "Troca de tecido de poltrona", line: "estofados", category: "reforma", basePriceCents: 38000, unit: "peça", estimatedMinutes: 180, active: true },
+    { name: "Higienização de cadeiras (jogo de 6)", line: "estofados", category: "lavagem", basePriceCents: 24000, unit: "jogo", estimatedMinutes: 120, active: true },
+    { name: "Higienização de tapete", line: "estofados", category: "lavagem", basePriceCents: 16000, unit: "m²", estimatedMinutes: 60, active: true },
+    { name: "Diagnóstico técnico de ar-condicionado", line: "climatizacao", category: "diagnostico_ar", basePriceCents: 12000, unit: "equipamento", estimatedMinutes: 45, active: true },
+    { name: "Higienização de split hi-wall", line: "climatizacao", category: "higienizacao_ar", basePriceCents: 22000, unit: "equipamento", estimatedMinutes: 90, active: true },
+    { name: "Higienização de split piso-teto", line: "climatizacao", category: "higienizacao_ar", basePriceCents: 26000, unit: "equipamento", estimatedMinutes: 120, active: true },
+    { name: "Higienização de cassete", line: "climatizacao", category: "higienizacao_ar", basePriceCents: 35000, unit: "equipamento", estimatedMinutes: 150, active: true },
+    { name: "Manutenção preventiva de split", line: "climatizacao", category: "manutencao_ar", basePriceCents: 18000, unit: "equipamento", estimatedMinutes: 60, active: true },
+    { name: "Recarga de gás R32", line: "climatizacao", category: "recarga_gas", basePriceCents: 28000, unit: "equipamento", estimatedMinutes: 90, active: true },
+    { name: "Reparo de placa eletrônica", line: "climatizacao", category: "reparo_ar", basePriceCents: 45000, unit: "equipamento", estimatedMinutes: 120, active: true },
+    { name: "Instalação de split hi-wall", line: "climatizacao", category: "instalacao_ar", basePriceCents: 40000, unit: "equipamento", estimatedMinutes: 180, active: true },
   ];
 
   const catalog: ServiceCatalogItem[] = catalogSeed.map((entry, index) => ({
@@ -457,14 +482,37 @@ export function createSeedDatabase(): DatabaseShape {
       sentOffset: -2,
       approvedOffset: -1,
     }),
+    makeQuote({
+      customerIndex: 11,
+      status: "enviado",
+      lines: [
+        { serviceId: "svc_14", quantity: 2, description: "Higienização dos splits do estúdio" },
+        { serviceId: "svc_17", quantity: 2, description: "Preventiva dos splits do estúdio" },
+      ],
+      createdOffset: -1,
+      validOffset: 7,
+      sentOffset: -1,
+    }),
   ];
 
   let orderNumber = 2100;
   const makeOrder = (input: {
     customerIndex: number;
     quoteId?: string;
+    line?: WorkOrder["line"];
+    siteId?: string;
+    contractId?: string;
     status: WorkOrder["status"];
-    items: Array<{ piece: string; services: WorkOrderItem["services"]; price: number; stage: WorkOrderStage }>;
+    items: Array<{
+      piece: string;
+      services: WorkOrderItem["services"];
+      price: number;
+      stage: WorkOrderStage;
+      line?: WorkOrderItem["line"];
+      equipmentId?: string;
+      checklist?: WorkOrderItem["checklist"];
+      measurements?: WorkOrderItem["measurements"];
+    }>;
     deadlineOffset: number;
     createdOffset: number;
     scheduledOffset?: number;
@@ -478,7 +526,12 @@ export function createSeedDatabase(): DatabaseShape {
     orderNumber += 1;
     const target = customer(input.customerIndex);
     const items = input.items.map((entry) =>
-      item(entry.piece, entry.services, entry.price, entry.stage, input.assigneeId ?? technician, input.createdOffset),
+      item(entry.piece, entry.services, entry.price, entry.stage, input.assigneeId ?? technician, input.createdOffset, {
+        equipmentId: entry.equipmentId,
+        checklist: entry.checklist,
+        line: entry.line ?? input.line,
+        measurements: entry.measurements,
+      }),
     );
     const totalCents = items.reduce((sum, entry) => sum + entry.priceCents, 0);
     const order: WorkOrder = {
@@ -487,6 +540,9 @@ export function createSeedDatabase(): DatabaseShape {
       number: orderNumber,
       customerId: target.id,
       quoteId: input.quoteId,
+      line: input.line,
+      siteId: input.siteId,
+      contractId: input.contractId,
       status: input.status,
       items,
       deadline: endOfDay(input.deadlineOffset),
@@ -683,6 +739,89 @@ export function createSeedDatabase(): DatabaseShape {
     }),
   ];
 
+  const acBuffetOrder = makeOrder({
+    customerIndex: 3,
+    line: "climatizacao",
+    siteId: "site_04",
+    contractId: "ctr_01",
+    status: "em_manutencao",
+    items: [
+      {
+        piece: "Cassete 36.000 — Salão principal",
+        services: ["higienizacao_ar", "manutencao_ar"],
+        price: 53000,
+        stage: "execucao",
+        equipmentId: "eqp_02",
+        checklist: seedChecklist(
+          ["higienizacao_ar", "manutencao_ar"],
+          ["ambiente-protegido", "energia-desligada", "filtros", "evaporador", "pressoes", "limpeza"],
+        ),
+      },
+      {
+        piece: "Cassete 36.000 — Salão lateral",
+        services: ["higienizacao_ar", "manutencao_ar"],
+        price: 53000,
+        stage: "execucao",
+        equipmentId: "eqp_03",
+        checklist: seedChecklist(["higienizacao_ar", "manutencao_ar"], ["ambiente-protegido", "energia-desligada", "filtros"]),
+      },
+      {
+        piece: "Split 24.000 — Cozinha",
+        services: ["higienizacao_ar", "manutencao_ar"],
+        price: 40000,
+        stage: "teste",
+        equipmentId: "eqp_04",
+        checklist: seedChecklist(["higienizacao_ar", "manutencao_ar"], [
+          "ambiente-protegido",
+          "energia-desligada",
+          "filtros",
+          "evaporador",
+          "condensador",
+          "bandeja-dreno",
+          "turbina",
+          "remontagem",
+          "teste-vazao",
+          "pressoes",
+          "corrente",
+          "limpeza",
+        ]),
+      },
+    ],
+    deadlineOffset: 0,
+    createdOffset: -2,
+    scheduledOffset: 0,
+    scheduledHour: 9,
+    assigneeId: technician,
+    notes: "Preventiva do contrato CT-0001. Cliente pediu acesso pela portaria lateral.",
+    paid: { method: "pix", status: "pendente", offset: 0 },
+  });
+
+  const acCamilaOrder = makeOrder({
+    customerIndex: 8,
+    line: "climatizacao",
+    siteId: "site_09",
+    status: "em_manutencao",
+    items: [
+      {
+        piece: "Split 12.000 — Quarto",
+        services: ["diagnostico_ar", "reparo_ar", "recarga_gas"],
+        price: 85000,
+        stage: "diagnostico",
+        equipmentId: "eqp_07",
+        checklist: seedChecklist(["diagnostico_ar", "reparo_ar", "recarga_gas"], ["avaliacao", "falha"]),
+      },
+    ],
+    deadlineOffset: 2,
+    createdOffset: -1,
+    scheduledOffset: 1,
+    scheduledHour: 14,
+    assigneeId: technician,
+    notes: "Cliente relatou pouca refrigeração e ruído no ventilador.",
+    paid: { method: "pix", status: "pendente", offset: 2 },
+  });
+
+  workOrders.push(acBuffetOrder, acCamilaOrder);
+
   // Histórico de faturamento do mês corrente (alimenta painel e financeiro).
   const monthRevenue = [3200, 2800, 2400, 1830, 1240, 820, 780, 780, 650, 420, 1650, 2070];
   monthRevenue.forEach((price, index) => {
@@ -783,8 +922,7 @@ export function createSeedDatabase(): DatabaseShape {
 
   const appointments: Appointment[] = [
     appointment("os_2101", "servico", 0, 15, 17, technician, "Sofá 3 lugares + impermeabilização"),
-    appointment("os_2103", "entrega", 0, 12, 13, technicianBruno),
-    appointment("os_2107", "servico", 0, 8, 11, technicianDiego, "Lavagem + reforma"),
+    appointment("os_2103", "entrega", 0, 12, 13, technicianBruno),    appointment("os_2107", "servico", 0, 8, 11, technicianDiego, "Lavagem + reforma"),
     appointment("os_2112", "servico", 0, 17, 19, technician),
     appointment("os_2104", "coleta", 1, 9, 10, attendant),
     appointment("os_2109", "coleta", 2, 13, 14, technicianBruno),
@@ -793,15 +931,22 @@ export function createSeedDatabase(): DatabaseShape {
     appointment("os_2105", "entrega", 1, 11, 12, technicianDiego),
     appointment("os_2107", "entrega", 2, 9, 10, technician),
     appointment("os_2109", "servico", 3, 14, 17, technicianBruno),
+    appointment(acBuffetOrder.id, "manutencao", 0, 9, 12, technician, "Preventiva do contrato CT-0001"),
+    appointment(acCamilaOrder.id, "servico", 1, 14, 16, technician, "Diagnóstico e reparo do split"),
   ];
 
-  const stockSeed: Array<Pick<StockItem, "name" | "unit" | "balance" | "minimum" | "costCents">> = [
-    { name: "Detergente neutro concentrado", unit: "L", balance: 18.5, minimum: 10, costCents: 1890 },
-    { name: "Impermeabilizante têxtil", unit: "L", balance: 4.2, minimum: 6, costCents: 8900 },
-    { name: "Espuma D33", unit: "m²", balance: 22, minimum: 12, costCents: 4200 },
-    { name: "Tecido suede linho", unit: "m", balance: 9, minimum: 5, costCents: 6400 },
-    { name: "Álcool isopropílico", unit: "L", balance: 12, minimum: 8, costCents: 2200 },
-    { name: "Sacos plásticos para transporte", unit: "un", balance: 140, minimum: 80, costCents: 90 },
+  const stockSeed: Array<Pick<StockItem, "name" | "category" | "unit" | "balance" | "minimum" | "costCents">> = [
+    { name: "Detergente neutro concentrado", category: "insumo", unit: "L", balance: 18.5, minimum: 10, costCents: 1890 },
+    { name: "Impermeabilizante têxtil", category: "insumo", unit: "L", balance: 4.2, minimum: 6, costCents: 8900 },
+    { name: "Espuma D33", category: "insumo", unit: "m²", balance: 22, minimum: 12, costCents: 4200 },
+    { name: "Tecido suede linho", category: "insumo", unit: "m", balance: 9, minimum: 5, costCents: 6400 },
+    { name: "Álcool isopropílico", category: "insumo", unit: "L", balance: 12, minimum: 8, costCents: 2200 },
+    { name: "Sacos plásticos para transporte", category: "insumo", unit: "un", balance: 140, minimum: 80, costCents: 90 },
+    { name: "Gás R32", category: "gas", unit: "kg", balance: 6.5, minimum: 3, costCents: 8900 },
+    { name: "Gás R410A", category: "gas", unit: "kg", balance: 2.8, minimum: 3, costCents: 11200 },
+    { name: "Filtro de tela para split", category: "peca", unit: "un", balance: 18, minimum: 10, costCents: 3500 },
+    { name: "Capacitor de partida", category: "peca", unit: "un", balance: 7, minimum: 4, costCents: 4200 },
+    { name: "Fita PVC para tubulação", category: "insumo", unit: "un", balance: 24, minimum: 12, costCents: 1200 },
   ];
 
   const stockItems: StockItem[] = stockSeed.map((entry, index) => ({
@@ -928,8 +1073,426 @@ export function createSeedDatabase(): DatabaseShape {
     },
   ];
 
+  const sites: Site[] = [
+    ...customers.flatMap((entry, index) =>
+      entry.address
+        ? [
+            {
+              id: `site_${String(index + 1).padStart(2, "0")}`,
+              tenantId,
+              customerId: entry.id,
+              label: index === 3 ? "Salão principal" : index === 11 ? "Estúdio" : "Endereço principal",
+              address: { ...entry.address },
+              accessNotes:
+                index === 3
+                  ? "Entrada de serviço pela portaria lateral. Avisar na recepção."
+                  : index === 11
+                    ? "Retirar e devolver pela portaria de serviço."
+                    : undefined,
+              isPrimary: true,
+              createdAt: entry.createdAt,
+              updatedAt: entry.updatedAt,
+            } satisfies Site,
+          ]
+        : [],
+    ),
+    ...customerB.flatMap((entry, index) =>
+      entry.address
+        ? [
+            {
+              id: `site_b${String(index + 1).padStart(2, "0")}`,
+              tenantId: tenantB,
+              customerId: entry.id,
+              label: "Endereço principal",
+              address: { ...entry.address },
+              isPrimary: true,
+              createdAt: entry.createdAt,
+              updatedAt: entry.updatedAt,
+            } satisfies Site,
+          ]
+        : [],
+    ),
+  ];
+
+  const equipment: Equipment[] = [
+    {
+      id: "eqp_01",
+      tenantId,
+      customerId: customers[0]!.id,
+      siteId: "site_01",
+      type: "split_hi_wall",
+      brand: "LG",
+      model: "Dual Inverter 12.000",
+      serial: "LG12-A1-2022",
+      btu: 12000,
+      voltage: "220V",
+      environment: "Sala de estar",
+      installedAt: at(-520),
+      warrantyUntil: at(210),
+      status: "ativo",
+      tag: "EQ-0001",
+      notes: "Limpeza a cada seis meses.",
+      createdAt: at(-520),
+      updatedAt: at(-10),
+      createdBy: owner,
+    },
+    {
+      id: "eqp_02",
+      tenantId,
+      customerId: customers[3]!.id,
+      siteId: "site_04",
+      type: "cassete",
+      brand: "Samsung",
+      model: "Cassete 36.000",
+      serial: "SM36-SALAO-01",
+      btu: 36000,
+      voltage: "220V",
+      environment: "Salão principal",
+      installedAt: at(-800),
+      status: "ativo",
+      tag: "EQ-0002",
+      notes: "Unidade 1 do salão. Contrato mensal com PMOC.",
+      createdAt: at(-800),
+      updatedAt: at(-5),
+      createdBy: owner,
+    },
+    {
+      id: "eqp_03",
+      tenantId,
+      customerId: customers[3]!.id,
+      siteId: "site_04",
+      type: "cassete",
+      brand: "Samsung",
+      model: "Cassete 36.000",
+      serial: "SM36-SALAO-02",
+      btu: 36000,
+      voltage: "220V",
+      environment: "Salão lateral",
+      installedAt: at(-800),
+      status: "ativo",
+      tag: "EQ-0003",
+      notes: "Unidade 2 do salão. Contrato mensal com PMOC.",
+      createdAt: at(-800),
+      updatedAt: at(-5),
+      createdBy: owner,
+    },
+    {
+      id: "eqp_04",
+      tenantId,
+      customerId: customers[3]!.id,
+      siteId: "site_04",
+      type: "split_hi_wall",
+      brand: "Daikin",
+      model: "EcoSwing 24.000",
+      serial: "DK24-COZ-01",
+      btu: 24000,
+      voltage: "220V",
+      environment: "Cozinha industrial",
+      installedAt: at(-600),
+      status: "ativo",
+      tag: "EQ-0004",
+      notes: "Ambiente com gordura: limpeza a cada três meses.",
+      createdAt: at(-600),
+      updatedAt: at(-5),
+      createdBy: owner,
+    },
+    {
+      id: "eqp_05",
+      tenantId,
+      customerId: customers[11]!.id,
+      siteId: "site_12",
+      type: "split_hi_wall",
+      brand: "Midea",
+      model: "Xtreme Save 24.000",
+      serial: "MD24-EST-01",
+      btu: 24000,
+      voltage: "220V",
+      environment: "Estúdio — sala 1",
+      installedAt: at(-300),
+      warrantyUntil: at(65),
+      status: "ativo",
+      tag: "EQ-0005",
+      createdAt: at(-300),
+      updatedAt: at(-5),
+      createdBy: owner,
+    },
+    {
+      id: "eqp_06",
+      tenantId,
+      customerId: customers[11]!.id,
+      siteId: "site_12",
+      type: "split_hi_wall",
+      brand: "Midea",
+      model: "Xtreme Save 24.000",
+      serial: "MD24-EST-02",
+      btu: 24000,
+      voltage: "220V",
+      environment: "Estúdio — sala 2",
+      installedAt: at(-300),
+      warrantyUntil: at(65),
+      status: "ativo",
+      tag: "EQ-0006",
+      createdAt: at(-300),
+      updatedAt: at(-5),
+      createdBy: owner,
+    },
+    {
+      id: "eqp_07",
+      tenantId,
+      customerId: customers[8]!.id,
+      siteId: "site_09",
+      type: "split_hi_wall",
+      brand: "Elgin",
+      model: "Eco Life 12.000",
+      serial: "EL12-QUARTO-01",
+      btu: 12000,
+      voltage: "220V",
+      environment: "Quarto",
+      installedAt: at(-400),
+      status: "manutencao",
+      tag: "EQ-0007",
+      notes: "Apresenta ruído no ventilador e baixa refrigeração.",
+      createdAt: at(-400),
+      updatedAt: at(-1),
+      createdBy: owner,
+    },
+    {
+      id: "eqp_08",
+      tenantId,
+      customerId: customers[2]!.id,
+      siteId: "site_03",
+      type: "split_hi_wall",
+      brand: "Gree",
+      model: "G-Top 9.000",
+      serial: "GR09-IMBUI-01",
+      btu: 9000,
+      voltage: "220V",
+      environment: "Quarto de hóspedes",
+      installedAt: at(-260),
+      status: "ativo",
+      tag: "EQ-0008",
+      createdAt: at(-260),
+      updatedAt: at(-20),
+      createdBy: owner,
+    },
+    {
+      id: "eqp_b01",
+      tenantId: tenantB,
+      customerId: customerB[0]!.id,
+      siteId: "site_b01",
+      type: "janela",
+      brand: "Consul",
+      model: "Janela 10.000",
+      serial: "CS10-CAMPINAS-01",
+      btu: 10000,
+      voltage: "220V",
+      environment: "Sala",
+      installedAt: at(-700),
+      status: "ativo",
+      tag: "EQ-B01",
+      createdAt: at(-700),
+      updatedAt: at(-30),
+      createdBy: ownerB,
+    },
+  ];
+
+  const maintenanceContracts: MaintenanceContract[] = [
+    {
+      id: "ctr_01",
+      tenantId,
+      customerId: customers[3]!.id,
+      siteId: "site_04",
+      code: "CT-0001",
+      status: "ativa",
+      frequency: "mensal",
+      billingMode: "mensal",
+      startDate: at(-120),
+      endDate: at(240),
+      monthlyValueCents: 89000,
+      nextVisitAt: at(0, 9),
+      assigneeId: technician,
+      pmocEnabled: true,
+      technicalResponsibleName: "Rafael Nunes",
+      technicalResponsibleDocument: "CREA-BA 123456",
+      artNumber: "ART-2026-0001",
+      notes: "Preventiva mensal das três unidades do buffet. Relatório PMOC até o 5º dia útil.",
+      createdAt: at(-120),
+      updatedAt: at(-2),
+      createdBy: owner,
+    },
+    {
+      id: "ctr_02",
+      tenantId,
+      customerId: customers[11]!.id,
+      siteId: "site_12",
+      code: "CT-0002",
+      status: "ativa",
+      frequency: "semestral",
+      billingMode: "por_visita",
+      startDate: at(-90),
+      endDate: at(275),
+      perVisitValueCents: 45000,
+      nextVisitAt: at(20, 9),
+      assigneeId: technician,
+      pmocEnabled: false,
+      notes: "Preventiva semestral dos dois splits do estúdio.",
+      createdAt: at(-90),
+      updatedAt: at(-4),
+      createdBy: owner,
+    },
+    {
+      id: "ctr_03",
+      tenantId,
+      customerId: customers[8]!.id,
+      siteId: "site_09",
+      code: "CT-0003",
+      status: "ativa",
+      frequency: "anual",
+      billingMode: "anual",
+      startDate: at(-30),
+      endDate: at(335),
+      monthlyValueCents: 15900,
+      nextVisitAt: at(45, 9),
+      assigneeId: technician,
+      pmocEnabled: false,
+      notes: "Plano anual de higienização do split do quarto.",
+      createdAt: at(-30),
+      updatedAt: at(-3),
+      createdBy: owner,
+    },
+  ];
+
+  const maintenanceContractEquipment: MaintenanceContractEquipment[] = [
+    ["ctr_01", "eqp_02"],
+    ["ctr_01", "eqp_03"],
+    ["ctr_01", "eqp_04"],
+    ["ctr_02", "eqp_05"],
+    ["ctr_02", "eqp_06"],
+    ["ctr_03", "eqp_07"],
+  ].map(([contractId, equipmentId]) => ({
+    tenantId,
+    contractId: contractId!,
+    equipmentId: equipmentId!,
+    createdAt: at(-30),
+  }));
+
+  const maintenanceVisits: MaintenanceVisit[] = [
+    {
+      id: "mvi_01",
+      tenantId,
+      contractId: "ctr_01",
+      periodKey: at(-60).slice(0, 7),
+      dueDate: at(-60),
+      status: "concluida",
+      completedAt: at(-58),
+      createdAt: at(-90),
+    },
+    {
+      id: "mvi_02",
+      tenantId,
+      contractId: "ctr_01",
+      periodKey: at(-30).slice(0, 7),
+      dueDate: at(-30),
+      status: "concluida",
+      completedAt: at(-29),
+      createdAt: at(-60),
+    },
+    {
+      id: "mvi_03",
+      tenantId,
+      contractId: "ctr_01",
+      periodKey: at(0).slice(0, 7),
+      dueDate: at(0),
+      status: "agendada",
+      workOrderId: acBuffetOrder.id,
+      createdAt: at(-10),
+    },
+    {
+      id: "mvi_04",
+      tenantId,
+      contractId: "ctr_01",
+      periodKey: at(30).slice(0, 7),
+      dueDate: at(30),
+      status: "prevista",
+      createdAt: at(-10),
+    },
+    {
+      id: "mvi_05",
+      tenantId,
+      contractId: "ctr_02",
+      periodKey: at(20).slice(0, 7),
+      dueDate: at(20),
+      status: "prevista",
+      createdAt: at(-10),
+    },
+    {
+      id: "mvi_06",
+      tenantId,
+      contractId: "ctr_03",
+      periodKey: at(45).slice(0, 7),
+      dueDate: at(45),
+      status: "prevista",
+      createdAt: at(-10),
+    },
+  ];
+
+  const contractInvoices: ContractInvoice[] = [
+    {
+      id: "cinv_01",
+      tenantId,
+      contractId: "ctr_01",
+      periodKey: at(-60).slice(0, 7),
+      amountCents: 89000,
+      dueDate: at(-55),
+      status: "paga",
+      paidAt: at(-54),
+      createdAt: at(-60),
+    },
+    {
+      id: "cinv_02",
+      tenantId,
+      contractId: "ctr_01",
+      periodKey: at(-30).slice(0, 7),
+      amountCents: 89000,
+      dueDate: at(-25),
+      status: "paga",
+      paidAt: at(-24),
+      createdAt: at(-30),
+    },
+    {
+      id: "cinv_03",
+      tenantId,
+      contractId: "ctr_01",
+      periodKey: at(0).slice(0, 7),
+      amountCents: 89000,
+      dueDate: at(5),
+      status: "aberta",
+      createdAt: at(0),
+    },
+    {
+      id: "cinv_04",
+      tenantId,
+      contractId: "ctr_02",
+      periodKey: at(20).slice(0, 7),
+      amountCents: 45000,
+      dueDate: at(25),
+      status: "aberta",
+      createdAt: at(-2),
+    },
+    {
+      id: "cinv_05",
+      tenantId,
+      contractId: "ctr_03",
+      periodKey: at(45).slice(0, 7),
+      amountCents: 15900,
+      dueDate: at(50),
+      status: "aberta",
+      createdAt: at(-2),
+    },
+  ];
+
   return {
-    version: 1,
+    version: 2,
     seededAt: new Date().toISOString(),
     tenants: [
       {
@@ -939,6 +1502,10 @@ export function createSeedDatabase(): DatabaseShape {
         phone: "+5571998120044",
         email: "contato@lavoservicos.com.br",
         plan: "profissional",
+        segments: ["estofados", "climatizacao"],
+        technicalResponsibleName: "Rafael Nunes",
+        technicalResponsibleDocument: "CREA-BA 123456",
+        artNumber: "ART-2026-0001",
         createdAt: at(-420),
       },
       {
@@ -948,14 +1515,21 @@ export function createSeedDatabase(): DatabaseShape {
         phone: "+5511976543210",
         email: "contato@higienizamais.com.br",
         plan: "essencial",
+        segments: ["estofados"],
         createdAt: at(-300),
       },
     ],
     users,
     customers: [...customers, ...customerB],
+    sites,
+    equipment,
     catalog,
     quotes,
     workOrders: [...workOrders, ...workOrdersB],
+    maintenanceContracts,
+    maintenanceContractEquipment,
+    maintenanceVisits,
+    contractInvoices,
     photos,
     payments,
     appointments,

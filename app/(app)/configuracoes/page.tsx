@@ -7,9 +7,10 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableWrap, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { NewCatalogItemDialog, TenantSettingsForm } from "@/components/feature/settings/settings-forms";
+import { AddAcCatalogButton, NewCatalogItemDialog, SegmentSettingsForm, TenantSettingsForm } from "@/components/feature/settings/settings-forms";
 import { formatBRL } from "@/lib/format";
 import { ROLE_LABEL } from "@/domain/permissions";
+import { SERVICE_CATEGORY_LABEL, SERVICE_LINE_LABEL } from "@/domain/services";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -63,6 +64,13 @@ export default async function SettingsPage() {
           </Card>
 
           <Card className="p-5 sm:p-6">
+            <CardHeader icon={Building2} title="Linhas de serviço" description="O que a operação atende" />
+            <div className="mt-4">
+              <SegmentSettingsForm segments={settings.tenant.segments ?? ["estofados"]} />
+            </div>
+          </Card>
+
+          <Card className="p-5 sm:p-6">
             <CardHeader icon={Users} title="Equipe" description={`${settings.users.length} usuários ativos`} />
             <ul className="mt-3 flex flex-col divide-y divide-border">
               {settings.users.map((member) => (
@@ -89,13 +97,17 @@ export default async function SettingsPage() {
             title="Catálogo de serviços"
             description={`${settings.catalog.length} serviços ativos`}
           />
-          <NewCatalogItemDialog />
+          <div className="flex flex-wrap gap-2">
+            <AddAcCatalogButton />
+            <NewCatalogItemDialog />
+          </div>
         </div>
         <TableWrap className="rounded-none border-x-0 border-b-0">
           <Table caption="Catálogo de serviços">
             <THead>
               <TR>
                 <TH>Serviço</TH>
+                <TH>Linha</TH>
                 <TH>Categoria</TH>
                 <TH>Unidade</TH>
                 <TH align="right">Tempo</TH>
@@ -106,7 +118,8 @@ export default async function SettingsPage() {
               {settings.catalog.map((item) => (
                 <TR key={item.id} interactive>
                   <TD className="font-medium text-fg">{item.name}</TD>
-                  <TD className="capitalize">{item.category}</TD>
+                  <TD>{SERVICE_LINE_LABEL[item.line ?? "estofados"]}</TD>
+                  <TD>{SERVICE_CATEGORY_LABEL[item.category]}</TD>
                   <TD>{item.unit}</TD>
                   <TD align="right" className="tabular">
                     {item.estimatedMinutes} min

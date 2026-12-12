@@ -24,6 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       user={{ name: user.name, email: user.email, role: user.role }}
       tenantName={billing.tenant.name}
       planLabel={`Plano ${billing.plan.name}`}
+      segments={dashboard.segments}
       usage={{
         workOrders: billing.usage.workOrders,
         limit: billing.plan.limits.workOrdersPerMonth,

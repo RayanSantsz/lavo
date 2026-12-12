@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, HelpCircle, LogOut, Settings, CreditCard } from "lucide-react";
-import type { Role } from "@/domain/entities";
+import type { Role, ServiceLine } from "@/domain/entities";
 import { Avatar } from "@/components/ui/avatar";
 import { LogoMark } from "@/components/ui/logo";
 import { NavIcon } from "@/components/ui/nav-icon";
@@ -19,6 +19,7 @@ interface SidebarProps {
   user: { name: string; email: string; role: Role };
   tenantName: string;
   planLabel: string;
+  segments?: ServiceLine[];
   usage?: { workOrders: number; limit: number };
   onNavigate?: () => void;
   className?: string;
@@ -27,9 +28,9 @@ interface SidebarProps {
 /** Ordem visual da galeria de telas: operação primeiro, conta no fim. */
 const ORDER = ["home", "schedule", "customers", "quotes", "orders", "deliveries", "finance", "stock", "reports"] as const;
 
-export function SidebarNav({ user, tenantName, onNavigate, className }: SidebarProps) {
+export function SidebarNav({ user, tenantName, segments, onNavigate, className }: SidebarProps) {
   const pathname = usePathname();
-  const groups = navGroupsForRole(user.role);
+  const groups = navGroupsForRole(user.role, segments);
   const items = groups.flatMap((group) => group.items);
   const ordered = [...ORDER.filter((key) => items.includes(key)), ...items.filter((key) => !ORDER.includes(key as (typeof ORDER)[number]))];
   const account = ordered.filter((key) => key === "settings" || key === "billing") as NavKey[];

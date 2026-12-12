@@ -11,13 +11,9 @@ import { QuoteStatusBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { ApprovalForm } from "@/components/feature/quotes/approval-form";
+import { SERVICE_CATEGORY_LABEL } from "@/domain/services";
 
-const CATEGORY_LABEL: Record<ServiceCategory, string> = {
-  lavagem: "Higienização / lavagem",
-  reforma: "Reforma",
-  impermeabilizacao: "Impermeabilização",
-  outro: "Outro",
-};
+const CATEGORY_LABEL = SERVICE_CATEGORY_LABEL;
 
 function companyWhatsApp(phone: string) {
   const digits = onlyDigits(phone);

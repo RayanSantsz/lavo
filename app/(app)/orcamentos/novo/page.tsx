@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Lock, UserPlus, Users } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
-import { getCatalog, getCustomerOptions } from "@/server/data/queries";
+import { getCatalog, getCustomerOptions, getTenant } from "@/server/data/queries";
 import { can, ROLE_LABEL } from "@/domain/permissions";
 import { LinkButton } from "@/components/ui/link-button";
 import { EmptyState } from "@/components/ui/states";
 import { QuoteEditor } from "@/components/feature/quotes/quote-editor";
+import type { ServiceLine } from "@/domain/entities";
 
 export const metadata: Metadata = { title: "Novo orçamento" };
 
@@ -32,8 +33,13 @@ function QuotePageHeader({ title, description }: { title: string; description?: 
   );
 }
 
-export default async function NewQuotePage() {
+export default async function NewQuotePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ linha?: string }>;
+}) {
   const user = await requireUser();
+  const params = await searchParams;
   const canWrite = can(user.role, "quotes:write");
 
   if (!canWrite) {
@@ -54,7 +60,14 @@ export default async function NewQuotePage() {
     );
   }
 
-  const [customers, catalog] = await Promise.all([getCustomerOptions(user.tenantId), getCatalog(user.tenantId)]);
+  const [customers, catalog, tenant] = await Promise.all([
+    getCustomerOptions(user.tenantId),
+    getCatalog(user.tenantId),
+    getTenant(user.tenantId),
+  ]);
+  const enabledLines: ServiceLine[] =
+    tenant?.segments && tenant.segments.length > 0 ? tenant.segments : ["estofados"];
+  const defaultLine: ServiceLine = params.linha === "climatizacao" && enabledLines.includes("climatizacao") ? "climatizacao" : "estofados";
 
   if (customers.length === 0) {
     return (
@@ -95,6 +108,8 @@ export default async function NewQuotePage() {
           address: customer.address,
         }))}
         catalog={catalog}
+        enabledLines={[...enabledLines]}
+        defaultLine={defaultLine}
       />
     </div>
   );

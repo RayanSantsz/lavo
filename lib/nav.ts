@@ -1,4 +1,5 @@
 import type { Role } from "@/domain/entities";
+import type { ServiceLine } from "@/domain/entities";
 import { visibleNavFor } from "@/domain/permissions";
 import { messages, navItems, type NavKey } from "@/messages/pt-BR";
 
@@ -8,13 +9,17 @@ export interface NavGroup {
 }
 
 export const NAV_GROUPS: NavGroup[] = [
-  { label: messages.nav.operation, items: ["home", "customers", "quotes", "orders", "schedule", "deliveries"] },
-  { label: messages.nav.management, items: ["stock", "finance", "reports"] },
+  {
+    label: messages.nav.operation,
+    items: ["home", "customers", "quotes", "orders", "schedule", "equipment", "deliveries"],
+  },
+  { label: messages.nav.management, items: ["contracts", "stock", "finance", "reports"] },
   { label: messages.nav.account, items: ["settings", "billing"] },
 ];
 
-export function navGroupsForRole(role: Role): NavGroup[] {
+export function navGroupsForRole(role: Role, segments?: ServiceLine[]): NavGroup[] {
   const visible = visibleNavFor(role);
+  const climatizacao = segments?.includes("climatizacao") ?? true;
   return NAV_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter((key) => {
@@ -23,6 +28,8 @@ export function navGroupsForRole(role: Role): NavGroup[] {
       if (key === "reports") return visible.reports;
       if (key === "settings") return visible.settings;
       if (key === "billing") return visible.billing;
+      if (key === "equipment") return visible.equipment && climatizacao;
+      if (key === "contracts") return visible.contracts && climatizacao;
       return true;
     }),
   })).filter((group) => group.items.length > 0);

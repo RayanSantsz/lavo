@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ChevronRight, Package, Sofa, Truck, Users, Utensils } from "lucide-react";
+import { AlertTriangle, ChevronRight, Package, Sofa, Truck, Users, Utensils, Wind } from "lucide-react";
 import type { ScheduleItem } from "@/server/data/queries";
 import { formatDate, formatDayMonth, formatTime, formatWeekday, TIME_ZONE } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -20,13 +20,14 @@ const ROW_HEIGHT = 62;
 const BODY_HEIGHT = (END_HOUR - START_HOUR) * ROW_HEIGHT;
 const HOURS = Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, index) => START_HOUR + index);
 
-const TYPE_ICON = { coleta: Package, servico: Sofa, entrega: Truck } as const;
+const TYPE_ICON = { coleta: Package, servico: Sofa, entrega: Truck, manutencao: Wind } as const;
 
 const TONE = {
   orcada: "border-border bg-surface-sunken text-fg",
   aprovada: "border-accent/40 bg-accent-soft text-fg",
   em_lavagem: "border-info/40 bg-tone-info text-fg",
   em_reforma: "border-warning/40 bg-tone-warning text-fg",
+  em_manutencao: "border-warning/40 bg-tone-warning text-fg",
   pronta: "border-success/40 bg-tone-success text-fg",
   entregue: "border-border bg-surface-sunken text-fg",
   cancelada: "border-border bg-surface-sunken text-fg-muted",

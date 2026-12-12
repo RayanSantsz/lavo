@@ -19,7 +19,8 @@ import {
   findActiveOrderForQuote,
   nextQuoteNumber,
 } from "@/server/services/work-orders";
-import type { Quote, QuoteItem, QuoteTravel } from "@/domain/entities";
+import type { Quote, QuoteItem, QuoteTravel, ServiceCategory } from "@/domain/entities";
+import { serviceLineForCategory } from "@/domain/services";
 
 export interface QuoteActionState {
   error?: string;
@@ -29,7 +30,9 @@ export interface QuoteActionState {
 export interface QuoteItemPayload {
   description: string;
   serviceId?: string;
-  category: "lavagem" | "reforma" | "impermeabilizacao" | "outro";
+  category: ServiceCategory;
+  line?: "estofados" | "climatizacao";
+  equipmentId?: string;
   quantity: number;
   unitPriceCents: number;
 }
@@ -133,6 +136,8 @@ export async function saveQuoteAction(_prev: QuoteActionState, formData: FormDat
 
   const parsed = quoteSchema.safeParse({
     customerId: String(formData.get("customerId") ?? "").trim(),
+    line: String(formData.get("line") ?? "").trim() || undefined,
+    siteId: String(formData.get("siteId") ?? "").trim() || undefined,
     validUntil: String(formData.get("validUntil") ?? "").trim(),
     discountCents: String(formData.get("discountCents") ?? "0").trim() || "0",
     notes: String(formData.get("notes") ?? "").trim() || undefined,
@@ -165,6 +170,26 @@ export async function saveQuoteAction(_prev: QuoteActionState, formData: FormDat
       if (!customer) {
         return { error: "Cliente não encontrado. Selecione outro cliente." };
       }
+      const site = parsed.data.siteId
+        ? db.sites.find(
+            (entry) =>
+              entry.tenantId === user.tenantId &&
+              entry.id === parsed.data.siteId &&
+              entry.customerId === customer.id &&
+              !entry.deletedAt,
+          )
+        : undefined;
+      if (parsed.data.siteId && !site) {
+        return { error: "Local de atendimento não encontrado para este cliente." };
+      }
+      const equipmentIds = new Set(
+        db.equipment
+          .filter(
+            (entry) =>
+              entry.tenantId === user.tenantId && entry.customerId === customer.id && !entry.deletedAt,
+          )
+          .map((entry) => entry.id),
+      );
 
       const items: QuoteItem[] = parsed.data.items.map((item) => ({
         id: randomUUID(),
@@ -174,7 +199,9 @@ export async function saveQuoteAction(_prev: QuoteActionState, formData: FormDat
           item.serviceId && db.catalog.some((entry) => entry.tenantId === user.tenantId && entry.id === item.serviceId)
             ? item.serviceId
             : undefined,
+        line: item.line ?? serviceLineForCategory(item.category),
         category: item.category,
+        equipmentId: item.equipmentId && equipmentIds.has(item.equipmentId) ? item.equipmentId : undefined,
         quantity: item.quantity,
         unitPriceCents: item.unitPriceCents,
       }));
@@ -204,6 +231,8 @@ export async function saveQuoteAction(_prev: QuoteActionState, formData: FormDat
         };
 
         existing.customerId = parsed.data.customerId;
+        existing.line = parsed.data.line ?? items[0]?.line;
+        existing.siteId = site?.id;
         existing.validUntil = validUntil.toISOString();
         existing.items = items;
         existing.discountCents = totals.discountCents;
@@ -262,6 +291,8 @@ export async function saveQuoteAction(_prev: QuoteActionState, formData: FormDat
         tenantId: user.tenantId,
         number: nextQuoteNumber(db, user.tenantId),
         customerId: parsed.data.customerId,
+        line: parsed.data.line ?? items[0]?.line,
+        siteId: site?.id,
         status: intent === "enviar" ? "enviado" : "rascunho",
         items,
         discountCents: totals.discountCents,

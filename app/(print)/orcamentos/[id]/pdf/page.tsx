@@ -14,18 +14,14 @@ import { LinkButton } from "@/components/ui/link-button";
 import { EmptyState } from "@/components/ui/states";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { PrintQuoteButton } from "@/components/feature/quotes/quote-actions";
+import { SERVICE_CATEGORY_LABEL } from "@/domain/services";
 
 export const metadata: Metadata = {
   title: "Orçamento para impressão",
   robots: { index: false, follow: false },
 };
 
-const CATEGORY_LABEL: Record<ServiceCategory, string> = {
-  lavagem: "Higienização / lavagem",
-  reforma: "Reforma",
-  impermeabilizacao: "Impermeabilização",
-  outro: "Outro",
-};
+const CATEGORY_LABEL = SERVICE_CATEGORY_LABEL;
 
 export default async function QuotePdfPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();

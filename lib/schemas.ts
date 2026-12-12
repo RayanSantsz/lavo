@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SERVICE_CATEGORIES } from "@/domain/entities";
 import { isValidCep, isValidDocument, isValidPhoneBR } from "@/lib/validators";
 
 export const signInSchema = z.object({
@@ -9,6 +10,7 @@ export const signInSchema = z.object({
 export const signUpSchema = z.object({
   name: z.string().trim().min(3, "Informe seu nome completo."),
   company: z.string().trim().min(3, "Informe o nome da empresa."),
+  segment: z.enum(["estofados", "climatizacao", "ambos"]).optional().default("estofados"),
   email: z.email("Informe um e-mail válido."),
   phone: z.string().trim().min(10, "Informe o DDD e 9 dígitos."),
   password: z.string().min(8, "Use pelo menos 8 caracteres."),
@@ -51,13 +53,17 @@ export const customerSchema = z.object({
 export const quoteItemSchema = z.object({
   description: z.string().trim().min(2, "Descreva o item."),
   serviceId: z.string().optional(),
-  category: z.enum(["lavagem", "reforma", "impermeabilizacao", "outro"]),
+  line: z.enum(["estofados", "climatizacao"]).optional(),
+  category: z.enum(SERVICE_CATEGORIES),
+  equipmentId: z.string().optional(),
   quantity: z.coerce.number().int().min(1, "Mínimo de 1.").max(999),
   unitPriceCents: z.coerce.number().int().min(1, "Informe um valor."),
 });
 
 export const quoteSchema = z.object({
   customerId: z.string().min(1, "Selecione o cliente."),
+  line: z.enum(["estofados", "climatizacao"]).optional(),
+  siteId: z.string().optional(),
   validUntil: z.string().min(1, "Informe a validade."),
   discountCents: z.coerce.number().int().min(0).default(0),
   notes: z.string().trim().max(1000).optional(),
@@ -66,6 +72,8 @@ export const quoteSchema = z.object({
 
 export const workOrderSchema = z.object({
   customerId: z.string().min(1, "Selecione o cliente."),
+  line: z.enum(["estofados", "climatizacao"]).optional(),
+  siteId: z.string().optional(),
   deadline: z.string().min(1, "Informe o prazo."),
   scheduledAt: z.string().optional(),
   notes: z.string().trim().max(1000).optional(),
@@ -73,7 +81,9 @@ export const workOrderSchema = z.object({
     .array(
       z.object({
         piece: z.string().trim().min(2, "Descreva a peça."),
-        services: z.array(z.enum(["lavagem", "reforma", "impermeabilizacao", "outro"])).min(1, "Escolha um serviço."),
+        line: z.enum(["estofados", "climatizacao"]).optional(),
+        services: z.enum(SERVICE_CATEGORIES).array().min(1, "Escolha um serviço."),
+        equipmentId: z.string().optional(),
         priceCents: z.coerce.number().int().min(1, "Informe o valor."),
       }),
     )
@@ -168,6 +178,59 @@ export const stockMovementFormSchema = z
     }
   });
 
+export const equipmentSchema = z.object({
+  customerId: z.string().min(1, "Selecione o cliente."),
+  siteId: z.string().min(1, "Selecione o local de atendimento."),
+  type: z.enum(["split_hi_wall", "split_piso_teto", "cassete", "janela", "multi_split", "portatil", "outro"]),
+  brand: z.string().trim().min(1, "Informe a marca.").max(80),
+  model: z.string().trim().min(1, "Informe o modelo.").max(120),
+  serial: z.string().trim().max(120).optional(),
+  btu: z.coerce.number().int().min(1000, "Informe a capacidade em BTUs.").max(200000),
+  voltage: z.string().trim().max(20).optional(),
+  environment: z.string().trim().max(120).optional(),
+  indoorUnit: z.string().trim().max(120).optional(),
+  outdoorUnit: z.string().trim().max(120).optional(),
+  installedAt: z.string().trim().optional(),
+  warrantyUntil: z.string().trim().optional(),
+  status: z.enum(["ativo", "manutencao", "inativo"]).default("ativo"),
+  tag: z.string().trim().max(40).optional(),
+  notes: z.string().trim().max(1000).optional(),
+});
+
+export const maintenanceContractSchema = z.object({
+  customerId: z.string().min(1, "Selecione o cliente."),
+  siteId: z.string().min(1, "Selecione o local."),
+  frequency: z.enum(["mensal", "bimestral", "trimestral", "semestral", "anual"]),
+  billingMode: z.enum(["mensal", "por_visita", "anual"]),
+  startDate: z.string().min(1, "Informe o início."),
+  endDate: z.string().trim().optional(),
+  monthlyValueCents: z.coerce.number().int().min(0).default(0),
+  perVisitValueCents: z.coerce.number().int().min(0).default(0),
+  assigneeId: z.string().optional(),
+  pmocEnabled: z.preprocess(
+    (value) => (typeof value === "string" ? value === "on" || value === "true" || value === "1" : value),
+    z.boolean(),
+  ).default(false),
+  technicalResponsibleName: z.string().trim().max(120).optional(),
+  technicalResponsibleDocument: z.string().trim().max(60).optional(),
+  artNumber: z.string().trim().max(60).optional(),
+  notes: z.string().trim().max(1000).optional(),
+  equipmentIds: z.array(z.string()).min(1, "Selecione pelo menos um equipamento."),
+});
+
+export const checklistSchema = z.object({
+  checklist: z.array(
+    z.object({
+      key: z.string().min(1),
+      label: z.string().min(1),
+      done: z.boolean(),
+      note: z.string().trim().max(300).optional(),
+      value: z.string().trim().max(60).optional(),
+    }),
+  ),
+  measurements: z.record(z.string(), z.string().trim().max(60)).optional(),
+});
+
 export const tenantSettingsSchema = z.object({
   name: z.string().trim().min(3, "Informe o nome da empresa."),
   document: z
@@ -184,7 +247,8 @@ export const tenantSettingsSchema = z.object({
 
 export const catalogItemSchema = z.object({
   name: z.string().trim().min(3, "Informe o nome do serviço.").max(120, "Máximo de 120 caracteres."),
-  category: z.enum(["lavagem", "reforma", "impermeabilizacao", "outro"]),
+  category: z.enum(SERVICE_CATEGORIES),
+  line: z.enum(["estofados", "climatizacao"]).optional(),
   basePriceCents: z.coerce.number().int().min(1, "Informe um valor maior que zero."),
   unit: z.string().trim().min(1, "Informe a unidade (peça, m², jogo...).").max(20),
   estimatedMinutes: z.coerce.number().int().min(1, "Informe a duração em minutos.").max(1440, "Máximo de 1440 minutos."),

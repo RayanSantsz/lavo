@@ -35,9 +35,10 @@ const item = (stage: StageAwareItem["stage"], services: string[] = ["lavagem"]):
 describe("transições de status da OS", () => {
   const expected: Record<WorkOrderStatus, WorkOrderStatus[]> = {
     orcada: ["aprovada", "cancelada"],
-    aprovada: ["em_lavagem", "em_reforma", "cancelada"],
+    aprovada: ["em_lavagem", "em_reforma", "em_manutencao", "cancelada"],
     em_lavagem: ["em_reforma", "pronta", "cancelada"],
     em_reforma: ["em_lavagem", "pronta", "cancelada"],
+    em_manutencao: ["pronta", "cancelada"],
     pronta: ["entregue"],
     entregue: [],
     cancelada: [],
@@ -76,6 +77,7 @@ describe("transições de status da OS", () => {
   it("não permite pular de orçada direto para produção", () => {
     expect(canTransition("orcada", "em_lavagem")).toBe(false);
     expect(canTransition("orcada", "em_reforma")).toBe(false);
+    expect(canTransition("orcada", "em_manutencao")).toBe(false);
     expect(canTransition("orcada", "pronta")).toBe(false);
     expect(canTransition("orcada", "entregue")).toBe(false);
   });
@@ -86,6 +88,7 @@ describe("transições de status da OS", () => {
       "aprovada",
       "em_lavagem",
       "em_reforma",
+      "em_manutencao",
     ]);
     expect(canCancel("pronta")).toBe(false);
     expect(canCancel("entregue")).toBe(false);
@@ -98,10 +101,12 @@ describe("transições de status da OS", () => {
       "aprovada",
       "em_lavagem",
       "em_reforma",
+      "em_manutencao",
     ]);
     expect(WORK_ORDER_STATUSES.filter((status) => isProductionStatus(status))).toEqual([
       "em_lavagem",
       "em_reforma",
+      "em_manutencao",
     ]);
   });
 });
@@ -112,6 +117,7 @@ describe("Atrasada é derivada do prazo", () => {
     expect(isOverdue(PAST, "aprovada", NOW)).toBe(true);
     expect(isOverdue(PAST, "em_lavagem", NOW)).toBe(true);
     expect(isOverdue(PAST, "em_reforma", NOW)).toBe(true);
+    expect(isOverdue(PAST, "em_manutencao", NOW)).toBe(true);
   });
 
   it("nunca marca pronta, entregue ou cancelada como atrasada", () => {
@@ -173,6 +179,43 @@ describe("sequência de etapas por item", () => {
   it("serviço 'outro' não cria ramo de produção", () => {
     expect(stageSequenceFor(["outro"])).toEqual(["recebido", "secagem", "entrega"]);
     expect(stageSequenceFor([])).toEqual(["recebido", "secagem", "entrega"]);
+  });
+
+  it("higienização de ar segue execução, teste e entrega", () => {
+    expect(stageSequenceFor(["higienizacao_ar"])).toEqual(["recebido", "execucao", "teste", "entrega"]);
+    expect(stageSequenceFor(["manutencao_ar"])).toEqual(["recebido", "execucao", "teste", "entrega"]);
+  });
+
+  it("diagnóstico de ar passa por diagnóstico antes da execução", () => {
+    expect(stageSequenceFor(["diagnostico_ar"])).toEqual(["recebido", "diagnostico", "entrega"]);
+    expect(stageSequenceFor(["reparo_ar", "recarga_gas"])).toEqual([
+      "recebido",
+      "diagnostico",
+      "execucao",
+      "teste",
+      "entrega",
+    ]);
+  });
+
+  it("instalação de ar passa por diagnóstico, execução e teste", () => {
+    expect(stageSequenceFor(["instalacao_ar"])).toEqual([
+      "recebido",
+      "diagnostico",
+      "execucao",
+      "teste",
+      "entrega",
+    ]);
+  });
+
+  it("linha explícita de climatização vale mesmo para 'outro'", () => {
+    expect(stageSequenceFor(["outro"], "climatizacao")).toEqual(["recebido", "execucao", "teste", "entrega"]);
+  });
+
+  it("nextStageForItem avança a sequência de climatização", () => {
+    expect(nextStageForItem(item("recebido", ["higienizacao_ar"]))).toBe("execucao");
+    expect(nextStageForItem(item("execucao", ["higienizacao_ar"]))).toBe("teste");
+    expect(nextStageForItem(item("teste", ["higienizacao_ar"]))).toBe("entrega");
+    expect(nextStageForItem(item("diagnostico", ["diagnostico_ar"]))).toBe("entrega");
   });
 
   it("nextStageForItem avança na sequência do próprio item", () => {
@@ -260,6 +303,21 @@ describe("computeMacroStatus", () => {
       "em_lavagem",
     );
   });
+
+  it("climatização em execução vira em_manutencao", () => {
+    expect(computeMacroStatus([item("execucao", ["higienizacao_ar"])], "aprovada")).toBe("em_manutencao");
+    expect(computeMacroStatus([item("diagnostico", ["reparo_ar"])], "aprovada")).toBe("em_manutencao");
+    expect(computeMacroStatus([item("teste", ["manutencao_ar"])], "aprovada")).toBe("em_manutencao");
+  });
+
+  it("climatização concluída vira pronta", () => {
+    expect(computeMacroStatus([item("entrega", ["higienizacao_ar"])], "em_manutencao")).toBe("pronta");
+  });
+
+  it("climatização ainda no recebido mantém o fallback", () => {
+    expect(computeMacroStatus([item("recebido", ["higienizacao_ar"])], "orcada")).toBe("orcada");
+    expect(computeMacroStatus([item("recebido", ["higienizacao_ar"])], "aprovada")).toBe("aprovada");
+  });
 });
 
 describe("progresso e texto de etapas", () => {
@@ -277,6 +335,21 @@ describe("progresso e texto de etapas", () => {
     expect(productionProgress([item("secagem"), item("reforma", ["reforma"])])).toBe(60);
   });
 
+  it("progresso de climatização usa a sequência do equipamento", () => {
+    expect(productionProgress([item("recebido", ["higienizacao_ar"])])).toBe(25);
+    expect(productionProgress([item("execucao", ["higienizacao_ar"])])).toBe(50);
+    expect(productionProgress([item("teste", ["higienizacao_ar"])])).toBe(75);
+    expect(productionProgress([item("entrega", ["higienizacao_ar"])])).toBe(100);
+    expect(productionProgress([item("diagnostico", ["reparo_ar"])])).toBe(40);
+  });
+
+  it("stagesText descreve a etapa de climatização", () => {
+    expect(stagesText([item("recebido", ["higienizacao_ar"])])).toBe("Etapa 1 de 4: Recebido");
+    expect(stagesText([item("execucao", ["higienizacao_ar"])])).toBe("Etapa 2 de 4: Execução");
+    expect(stagesText([item("teste", ["higienizacao_ar"])])).toBe("Etapa 3 de 4: Teste e liberação");
+    expect(stagesText([item("entrega", ["higienizacao_ar"])])).toBe("Etapa 4 de 4: Entrega");
+  });
+
   it("stagesText descreve a etapa mais atrasada", () => {
     expect(stagesText([])).toBe("Sem etapas registradas");
     expect(stagesText([item("recebido")])).toBe("Etapa 1 de 5: Recebido");
@@ -289,7 +362,16 @@ describe("progresso e texto de etapas", () => {
 
 describe("configuração de status e etapas", () => {
   it("ordem das etapas e índices são consistentes", () => {
-    expect(WORK_ORDER_STAGES).toEqual(["recebido", "higienizacao", "reforma", "secagem", "entrega"]);
+    expect(WORK_ORDER_STAGES).toEqual([
+      "recebido",
+      "higienizacao",
+      "reforma",
+      "secagem",
+      "entrega",
+      "diagnostico",
+      "execucao",
+      "teste",
+    ]);
     WORK_ORDER_STAGES.forEach((stage, index) => {
       expect(STAGE_INDEX[stage]).toBe(index);
       expect(STAGE_CONFIG[stage].label.length).toBeGreaterThan(0);
@@ -297,7 +379,7 @@ describe("configuração de status e etapas", () => {
   });
 
   it("todo status exibido tem rótulo e tom", () => {
-    for (const status of ["orcada", "aprovada", "em_lavagem", "em_reforma", "pronta", "entregue", "cancelada", "atrasada"] as const) {
+    for (const status of ["orcada", "aprovada", "em_lavagem", "em_reforma", "em_manutencao", "pronta", "entregue", "cancelada", "atrasada"] as const) {
       expect(STATUS_CONFIG[status].label.length).toBeGreaterThan(0);
       expect(STATUS_CONFIG[status].tone.length).toBeGreaterThan(0);
     }

@@ -4,9 +4,11 @@ import Link from "next/link";
 import {
   ArrowRight,
   BarChart3,
+  CalendarClock,
   CalendarDays,
   ChevronRight,
   CreditCard,
+  FileCheck2,
   FileText,
   ImageIcon,
   ListChecks,
@@ -14,6 +16,7 @@ import {
   Package,
   Phone,
   Wallet,
+  Wind,
 } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
 import { getDashboard } from "@/server/data/queries";
@@ -23,7 +26,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { Table, TableWrap, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { LinkButton } from "@/components/ui/link-button";
-import { formatBRL, formatTime, firstName, greeting, TIME_ZONE } from "@/lib/format";
+import { formatBRL, formatDate, formatTime, firstName, greeting, TIME_ZONE } from "@/lib/format";
 import { demoAvatar, DEMO_PHOTOS } from "@/lib/demo-assets";
 import type { ScheduleItem } from "@/server/data/queries";
 
@@ -183,6 +186,82 @@ export default async function DashboardPage() {
           </Card>
         </div>
       </section>
+
+      {data.segments.includes("climatizacao") ? (
+        <section aria-labelledby="visao-climatizacao">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="visao-climatizacao" className="text-title font-extrabold tracking-[-0.02em] text-fg">Climatização</h2>
+            <Link href="/contratos" className="inline-flex items-center gap-1 text-body font-semibold text-accent hover:underline">
+              Ver contratos <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Card className="p-5">
+              <div className="flex items-start gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-field bg-surface-sunken text-accent"><Wind className="size-5" strokeWidth={1.8} aria-hidden="true" /></span>
+                <div>
+                  <p className="text-body text-fg-soft">Equipamentos</p>
+                  <p className="mt-0.5 text-display leading-tight tabular">{String(data.equipmentCount).padStart(2, "0")}</p>
+                </div>
+              </div>
+            </Card>
+            <Card className="p-5">
+              <div className="flex items-start gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-field bg-surface-sunken text-accent"><FileCheck2 className="size-5" strokeWidth={1.8} aria-hidden="true" /></span>
+                <div>
+                  <p className="text-body text-fg-soft">Contratos ativos</p>
+                  <p className="mt-0.5 text-display leading-tight tabular">{String(data.activeContracts).padStart(2, "0")}</p>
+                </div>
+              </div>
+            </Card>
+            <Card className="p-5">
+              <div className="flex items-start gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-field bg-surface-sunken text-accent"><CalendarClock className="size-5" strokeWidth={1.8} aria-hidden="true" /></span>
+                <div>
+                  <p className="text-body text-fg-soft">Preventivas em 30 dias</p>
+                  <p className="mt-0.5 text-display leading-tight tabular">{String(data.preventivesDue).padStart(2, "0")}</p>
+                </div>
+              </div>
+            </Card>
+            <Card className="p-5">
+              <div className="flex items-start gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-field bg-tone-danger text-danger"><CalendarClock className="size-5" strokeWidth={1.8} aria-hidden="true" /></span>
+                <div>
+                  <p className="text-body text-fg-soft">Preventivas atrasadas</p>
+                  <p className="mt-0.5 text-display leading-tight tabular">{String(data.preventivesOverdue).padStart(2, "0")}</p>
+                </div>
+              </div>
+            </Card>
+          </div>
+
+          {data.upcomingMaintenance.length > 0 ? (
+            <Card className="mt-4 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-subtitle font-bold text-fg">Próximas visitas preventivas</h3>
+                <Link href="/contratos" className="text-caption font-semibold text-accent hover:underline">Ver todos</Link>
+              </div>
+              <ul className="mt-3 divide-y divide-border">
+                {data.upcomingMaintenance.slice(0, 4).map((visit) => (
+                  <li key={visit.id}>
+                    <Link href={visit.orderId ? `/ordens/${visit.orderId}` : `/contratos/${visit.contractId}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                      <span className="min-w-0">
+                        <span className="block truncate text-body font-semibold text-fg">{visit.customerName} · {visit.contractCode}</span>
+                        <span className="block text-caption text-fg-soft">{visit.siteLabel} · {visit.equipmentCount} equipamento(s)</span>
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <Badge tone={visit.status === "atrasada" ? "danger" : visit.status === "agendada" ? "info" : "neutral"} dot={false}>
+                          {visit.status === "atrasada" ? "Atrasada" : visit.status === "agendada" ? "Agendada" : "Prevista"}
+                        </Badge>
+                        <span className="text-caption font-semibold text-fg tabular">{formatDate(visit.dueDate)}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+        </section>
+      ) : null}
 
       <div className="grid gap-5 xl:grid-cols-[1.62fr_1fr]">
         <div className="flex min-w-0 flex-col gap-5">

@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { readDb, mutateDb } from "@/server/db/store";
 import { createSession, destroySession } from "@/server/auth/session";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
+import { catalogTemplateFor } from "@/domain/catalog-templates";
+import type { ServiceLine } from "@/domain/entities";
 import { demoLoginEnabled } from "@/server/auth/demo";
 import { createRateLimiter, getClientIp } from "@/server/auth/rate-limit";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/server/db/seed";
@@ -131,6 +133,7 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
   const parsed = signUpSchema.safeParse({
     name: String(formData.get("name") ?? ""),
     company: String(formData.get("company") ?? ""),
+    segment: String(formData.get("segment") ?? "estofados"),
     email: String(formData.get("email") ?? ""),
     phone: String(formData.get("phone") ?? ""),
     password: String(formData.get("password") ?? ""),
@@ -160,6 +163,8 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
   const userId = `usr_${randomUUID()}`;
   const now = new Date().toISOString();
   const passwordHash = hashPassword(parsed.data.password);
+  const segments: ServiceLine[] =
+    parsed.data.segment === "ambos" ? ["estofados", "climatizacao"] : [parsed.data.segment];
 
   await mutateDb((db) => {
     db.tenants.push({
@@ -169,6 +174,7 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
       phone: normalizePhoneE164(parsed.data.phone),
       email,
       plan: "essencial",
+      segments,
       createdAt: now,
     });
     db.users.push({
@@ -192,23 +198,16 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
       provider: "manual",
       invoices: [],
     });
-    const catalog = [
-      ["Higienização de sofá 2 lugares", "lavagem", 18000, "peça", 90],
-      ["Higienização de sofá 3 lugares", "lavagem", 24000, "peça", 120],
-      ["Higienização de poltrona", "lavagem", 12000, "peça", 60],
-      ["Higienização de colchão casal", "lavagem", 22000, "peça", 90],
-      ["Impermeabilização de sofá", "impermeabilizacao", 9000, "peça", 40],
-      ["Reforma de espuma", "reforma", 45000, "peça", 240],
-    ] as const;
-    for (const [name, category, price, unit, minutes] of catalog) {
+    for (const template of catalogTemplateFor(segments)) {
       db.catalog.push({
         id: `svc_${randomUUID()}`,
         tenantId,
-        name,
-        category,
-        basePriceCents: price,
-        unit,
-        estimatedMinutes: minutes,
+        line: template.line,
+        name: template.name,
+        category: template.category,
+        basePriceCents: template.basePriceCents,
+        unit: template.unit,
+        estimatedMinutes: template.estimatedMinutes,
         active: true,
         createdAt: now,
       });

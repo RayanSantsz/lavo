@@ -19,7 +19,7 @@ import { addDays, dateKey, formatBRL } from "@/lib/format";
 import { formatQuantidade } from "@/lib/masks";
 import { quoteSchema } from "@/lib/schemas";
 import { computeQuoteTotals, itemSubtotal, travelTotalCents } from "@/domain/quote";
-import type { Address, ServiceCatalogItem, ServiceCategory } from "@/domain/entities";
+import type { Address, ServiceCatalogItem, ServiceCategory, ServiceLine } from "@/domain/entities";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Divider } from "@/components/ui/page-header";
@@ -60,10 +60,10 @@ const VALIDITY_OPTIONS = [
 const DEFAULT_RATE_CENTS = 150;
 const ROUND_TRIP = true;
 
-function emptyItem(): QuoteItemFormInput {
+function emptyItem(line: ServiceLine = "estofados"): QuoteItemFormInput {
   return {
     description: "",
-    category: "lavagem" as ServiceCategory,
+    category: (line === "climatizacao" ? "higienizacao_ar" : "lavagem") as ServiceCategory,
     quantity: 1,
     unitPriceCents: 0,
   };
@@ -92,15 +92,22 @@ function InfoHint({ text }: { text: string }) {
 export function QuoteEditor({
   customers,
   catalog,
+  enabledLines = ["estofados", "climatizacao"],
+  defaultLine = "estofados",
 }: {
   customers: QuoteCustomerOption[];
   catalog: ServiceCatalogItem[];
+  enabledLines?: ServiceLine[];
+  defaultLine?: ServiceLine;
 }) {
   const { toast } = useToast();
   const intentRef = useRef<Intent>("salvar");
   const [serverState, formAction, actionPending] = useActionState<QuoteActionState, FormData>(saveQuoteAction, {});
   const [isSubmitting, startTransition] = useTransition();
 
+  const [line, setLine] = useState<ServiceLine>(
+    enabledLines.length === 1 ? enabledLines[0]! : enabledLines.includes(defaultLine) ? defaultLine : "estofados",
+  );
   const [validityDays, setValidityDays] = useState<number>(7);
   const [notesOpen, setNotesOpen] = useState(false);
   const [activeIntent, setActiveIntent] = useState<Intent | null>(null);
@@ -116,11 +123,11 @@ export function QuoteEditor({
       validUntil: dateKey(addDays(new Date(), 7)),
       discountCents: 0,
       notes: "",
-      items: [emptyItem()],
+      items: [emptyItem(line)],
     },
   });
 
-  const { fields, append, insert, remove } = useFieldArray({ control: form.control, name: "items" });
+  const { fields, append, insert, remove, replace } = useFieldArray({ control: form.control, name: "items" });
   const watchedItems = useWatch({ control: form.control, name: "items" });
   const watchedDiscount = useWatch({ control: form.control, name: "discountCents" });
   const watchedCustomerId = useWatch({ control: form.control, name: "customerId" });
@@ -213,6 +220,7 @@ export function QuoteEditor({
     if (pending) return;
     const formData = new FormData();
     formData.set("customerId", values.customerId);
+    formData.set("line", line);
     formData.set("validUntil", values.validUntil);
     formData.set("discountCents", String(Math.max(0, Math.round(values.discountCents ?? 0))));
     formData.set("notes", values.notes?.trim() ?? "");
@@ -223,6 +231,7 @@ export function QuoteEditor({
           description: item.description.trim(),
           ...(item.serviceId ? { serviceId: item.serviceId } : {}),
           category: item.category,
+          line,
           quantity: Math.max(1, Math.round(item.quantity)),
           unitPriceCents: Math.max(0, Math.round(item.unitPriceCents)),
         })),
@@ -263,6 +272,34 @@ export function QuoteEditor({
           Revise os campos destacados antes de salvar.
         </p>
       ) : null}
+
+      <Card as="div" className="p-5 sm:p-6">
+        <h2 className="text-subtitle font-semibold text-fg">Linha de serviço</h2>
+        <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Linha de serviço">
+          {enabledLines.map((option) => (
+            <label
+              key={option}
+              className={
+                line === option
+                  ? "flex min-h-11 cursor-pointer items-center gap-2 rounded-pill border border-accent bg-accent-soft px-4 text-body font-medium text-accent"
+                  : "flex min-h-11 cursor-pointer items-center gap-2 rounded-pill border border-control-border bg-surface px-4 text-body font-medium text-fg-soft"
+              }
+            >
+              <input
+                type="radio"
+                name="quote-line"
+                className="sr-only"
+                checked={line === option}
+                onChange={() => {
+                  setLine(option);
+                  replace([emptyItem(option)]);
+                }}
+              />
+              {option === "climatizacao" ? "Ar-condicionado" : "Estofados"}
+            </label>
+          ))}
+        </div>
+      </Card>
 
       <div className="flex flex-col gap-5 desk:flex-row desk:items-start">
         <div className="flex min-w-0 flex-col gap-5 desk:flex-1">
@@ -315,13 +352,15 @@ export function QuoteEditor({
 
           <Card className="p-5 sm:p-6">
             <h2 className="text-heading font-bold text-fg">Serviços do orçamento</h2>
-            <p className="mt-0.5 text-body text-fg-soft">Itens de limpeza e proteção de estofados</p>
+            <p className="mt-0.5 text-body text-fg-soft">
+              {line === "climatizacao" ? "Higienização, manutenção e reparo de ar-condicionado" : "Itens de limpeza e proteção de estofados"}
+            </p>
 
             <div className="mt-4 flex flex-col gap-4 xl:flex-row">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/demo/catalogo-sofa.jpg"
-                alt="Sofá claro higienizado em uma sala de estar"
+                src={line === "climatizacao" ? "/landing/header-limpo.jpg" : "/demo/catalogo-sofa.jpg"}
+                alt={line === "climatizacao" ? "Sala com sofá e ar-condicionado limpos" : "Sofá claro higienizado em uma sala de estar"}
                 className="h-40 w-full shrink-0 rounded-card object-cover xl:h-48 xl:w-48"
               />
 
@@ -366,6 +405,7 @@ export function QuoteEditor({
                                 index={index}
                                 description={typeof item.description === "string" ? item.description : ""}
                                 category={item.category}
+                                categories={line === "climatizacao" ? ["diagnostico_ar", "higienizacao_ar", "manutencao_ar", "reparo_ar", "recarga_gas", "instalacao_ar"] : ["lavagem", "reforma", "impermeabilizacao", "outro"]}
                                 quantity={Number(item.quantity) || 1}
                                 unitPriceCents={Number(item.unitPriceCents) || 0}
                                 subtotalCents={subtotalCents}
@@ -398,7 +438,9 @@ export function QuoteEditor({
                       {catalog.length === 0 ? (
                         <DropdownItem disabled>Nenhum serviço cadastrado</DropdownItem>
                       ) : (
-                        catalog.map((entry) => (
+                        catalog
+                          .filter((entry) => (entry.line ?? (entry.category.endsWith("_ar") || entry.category === "recarga_gas" ? "climatizacao" : "estofados")) === line)
+                          .map((entry) => (
                           <DropdownItem key={entry.id} onSelect={() => addCatalogItem(entry)}>
                             <span className="block truncate">{entry.name}</span>
                             <span className="block text-caption text-fg-muted tabular">
@@ -408,7 +450,7 @@ export function QuoteEditor({
                         ))
                       )}
                       <DropdownSeparator />
-                      <DropdownItem onSelect={() => append(emptyItem())}>Item em branco</DropdownItem>
+                      <DropdownItem onSelect={() => append(emptyItem(line))}>Item em branco</DropdownItem>
                     </DropdownContent>
                   </Dropdown>
 

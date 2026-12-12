@@ -10,8 +10,10 @@ import { hashPassword } from "@/server/auth/password";
 import { normalizePhoneE164 } from "@/lib/validators";
 import { formatDocument, onlyDigits } from "@/lib/masks";
 import { planFor } from "@/domain/plans";
+import { serviceLineForCategory } from "@/domain/services";
+import { AC_CATALOG_TEMPLATE } from "@/domain/catalog-templates";
 import { recordAudit } from "@/server/services/audit";
-import type { PlanCode, ServiceCatalogItem, User } from "@/domain/entities";
+import type { PlanCode, ServiceCatalogItem, ServiceLine, User } from "@/domain/entities";
 
 export interface SettingsActionState {
   error?: string;
@@ -130,6 +132,7 @@ export async function createCatalogItemAction(
         id: `svc_${randomUUID()}`,
         tenantId: user.tenantId,
         name: parsed.data.name,
+        line: parsed.data.line ?? serviceLineForCategory(parsed.data.category),
         category: parsed.data.category,
         basePriceCents: parsed.data.basePriceCents,
         unit: parsed.data.unit,
@@ -315,3 +318,114 @@ export async function changePlanAction(
 
   return {};
 }
+
+export async function updateSegmentsAction(
+  _prev: SettingsActionState,
+  formData: FormData,
+): Promise<SettingsActionState> {
+  const user = await requireActionUser();
+  assertCan(user.role, "settings:write");
+
+  const allowed: ServiceLine[] = ["estofados", "climatizacao"];
+  const segments = formData
+    .getAll("segments")
+    .map(String)
+    .filter((value): value is ServiceLine => allowed.includes(value as ServiceLine));
+  if (segments.length === 0) {
+    return { error: "Habilite pelo menos uma linha de serviço." };
+  }
+
+  const nowIso = new Date().toISOString();
+  let outcome: { error?: string };
+  try {
+    outcome = await mutateDb<{ error?: string }>((db) => {
+      const tenant = db.tenants.find((entry) => entry.id === user.tenantId);
+      if (!tenant) return { error: "Empresa não encontrada." };
+      const before = { segments: tenant.segments ?? ["estofados"] };
+      tenant.segments = segments;
+      recordAudit(
+        db,
+        {
+          tenantId: user.tenantId,
+          actorId: user.id,
+          action: "tenant.segments_updated",
+          entity: "Tenant",
+          entityId: tenant.id,
+          before,
+          after: { segments },
+        },
+        nowIso,
+      );
+      return {};
+    });
+  } catch (error) {
+    console.error("[settings:segments]", error);
+    return { error: "Não foi possível salvar as linhas de serviço." };
+  }
+
+  if (outcome.error) return { error: outcome.error };
+  revalidatePath("/configuracoes");
+  revalidatePath("/");
+  revalidatePath("/equipamentos");
+  revalidatePath("/contratos");
+  return { ok: true };
+}
+
+export async function addAcCatalogTemplateAction(): Promise<{ error?: string; added?: number }> {
+  const user = await requireActionUser();
+  assertCan(user.role, "settings:write");
+  const nowIso = new Date().toISOString();
+  let outcome: { error?: string; added?: number };
+  try {
+    outcome = await mutateDb<{ error?: string; added?: number }>((db) => {
+      const existing = new Set(
+        db.catalog
+          .filter((entry) => entry.tenantId === user.tenantId)
+          .map((entry) => entry.name.toLowerCase()),
+      );
+      let added = 0;
+      for (const template of AC_CATALOG_TEMPLATE) {
+        if (existing.has(template.name.toLowerCase())) continue;
+        db.catalog.push({
+          id: `svc_${randomUUID()}`,
+          tenantId: user.tenantId,
+          line: template.line,
+          name: template.name,
+          category: template.category,
+          basePriceCents: template.basePriceCents,
+          unit: template.unit,
+          estimatedMinutes: template.estimatedMinutes,
+          active: true,
+          createdAt: nowIso,
+        });
+        added += 1;
+      }
+      const tenant = db.tenants.find((entry) => entry.id === user.tenantId);
+      if (tenant && !tenant.segments?.includes("climatizacao")) {
+        tenant.segments = [...(tenant.segments ?? ["estofados"]), "climatizacao"];
+      }
+      recordAudit(
+        db,
+        {
+          tenantId: user.tenantId,
+          actorId: user.id,
+          action: "catalog.ac_template",
+          entity: "ServiceCatalogItem",
+          entityId: user.tenantId,
+          after: { added },
+        },
+        nowIso,
+      );
+      return { added };
+    });
+  } catch (error) {
+    console.error("[settings:ac-template]", error);
+    return { error: "Não foi possível adicionar o catálogo de climatização." };
+  }
+  if (outcome.error) return { error: outcome.error };
+  revalidatePath("/configuracoes");
+  revalidatePath("/orcamentos/novo");
+  revalidatePath("/ordens/nova");
+  return { added: outcome.added };
+}
+

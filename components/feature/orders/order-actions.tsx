@@ -27,7 +27,9 @@ type NextStatus = "aprovada" | "pronta" | "entregue";
 
 function nextTransition(status: WorkOrderStatus): { next: NextStatus; label: string } | null {
   if (status === "orcada") return { next: "aprovada", label: "Aprovar OS" };
-  if (status === "em_lavagem" || status === "em_reforma") return { next: "pronta", label: "Marcar pronta" };
+  if (status === "em_lavagem" || status === "em_reforma" || status === "em_manutencao") {
+    return { next: "pronta", label: "Marcar pronta" };
+  }
   if (status === "pronta") return { next: "entregue", label: "Registrar entrega" };
   return null;
 }

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ArrowRight, FileText } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
 import { can } from "@/domain/permissions";
-import { getCatalog, getCustomerOptions, getQuoteDetail } from "@/server/data/queries";
+import { getCatalog, getAllSites, getCustomerOptions, getEquipmentOptions, getQuoteDetail, getTenant } from "@/server/data/queries";
+import type { ServiceLine } from "@/domain/entities";
 import { QUOTE_STATUS_CONFIG, effectiveQuoteStatus, quoteNumberLabel } from "@/domain/quote";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
@@ -19,7 +20,7 @@ export const metadata: Metadata = { title: "Nova OS" };
 export default async function NewOrderPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cliente?: string; orcamento?: string }>;
+  searchParams: Promise<{ cliente?: string; orcamento?: string; equipamento?: string; linha?: string }>;
 }) {
   const user = await requireUser();
   const params = await searchParams;
@@ -38,22 +39,32 @@ export default async function NewOrderPage({
     );
   }
 
-  const [customers, catalog, quoteDetail] = await Promise.all([
+  const [customers, catalog, quoteDetail, sites, equipmentOptions, tenant] = await Promise.all([
     getCustomerOptions(user.tenantId),
     getCatalog(user.tenantId),
     params.orcamento ? getQuoteDetail(user.tenantId, params.orcamento) : Promise.resolve(null),
+    getAllSites(user.tenantId),
+    getEquipmentOptions(user.tenantId),
+    getTenant(user.tenantId),
   ]);
 
   const quoteStatus = quoteDetail ? effectiveQuoteStatus(quoteDetail.quote) : null;
   const defaultCustomerId = params.cliente ?? quoteDetail?.customer.id;
   const defaultDeadline = dateKey(addDays(new Date(), 7));
+  const enabledLines: ServiceLine[] =
+    tenant?.segments && tenant.segments.length > 0 ? tenant.segments : ["estofados"];
+  const selectedEquipment = equipmentOptions.find((item) => item.id === params.equipamento);
+  const defaultLine: ServiceLine =
+    params.linha === "climatizacao" || selectedEquipment
+      ? "climatizacao"
+      : quoteDetail?.quote.line ?? "estofados";
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         breadcrumb={[{ label: "Ordens", href: "/ordens" }, { label: "Nova OS" }]}
         title="Nova ordem de serviço"
-        description="Registre as peças, os serviços e o prazo. O endereço da coleta é copiado do cadastro do cliente."
+        description="Registre peças ou equipamentos, serviços e prazo. O endereço é copiado do local de atendimento do cliente."
       />
 
       {params.orcamento && !quoteDetail ? (
@@ -135,8 +146,18 @@ export default async function NewOrderPage({
           category: entry.category,
           basePriceCents: entry.basePriceCents,
         }))}
-        defaultCustomerId={defaultCustomerId}
+        sites={sites.map((site) => ({ id: site.id, customerId: site.customerId, label: site.label, address: site.address }))}
+        equipmentOptions={equipmentOptions.map((item) => ({
+          id: item.id,
+          customerId: item.customerId,
+          siteId: item.siteId,
+          label: item.label,
+        }))}
+        enabledLines={enabledLines}
+        defaultCustomerId={selectedEquipment?.customerId ?? defaultCustomerId}
         defaultDeadline={defaultDeadline}
+        defaultLine={defaultLine}
+        defaultEquipmentId={selectedEquipment?.id}
       />
     </div>
   );

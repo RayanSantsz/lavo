@@ -3,6 +3,7 @@
 import { Copy, Minus, MoreVertical, Plus, Trash2 } from "lucide-react";
 import type { z } from "zod";
 import type { ServiceCategory } from "@/domain/entities";
+import { SERVICE_CATEGORY_LABEL } from "@/domain/services";
 import { quoteSchema } from "@/lib/schemas";
 import { formatCurrencyInput } from "@/lib/masks";
 import { formatBRL } from "@/lib/format";
@@ -23,12 +24,7 @@ export type QuoteFormInput = z.input<typeof quoteSchema>;
 export type QuoteFormValues = z.output<typeof quoteSchema>;
 export type QuoteItemFormInput = QuoteFormInput["items"][number];
 
-export const QUOTE_CATEGORY_LABEL: Record<ServiceCategory, string> = {
-  lavagem: "Higienização / lavagem",
-  reforma: "Reforma",
-  impermeabilizacao: "Impermeabilização",
-  outro: "Outro",
-};
+export const QUOTE_CATEGORY_LABEL = SERVICE_CATEGORY_LABEL;
 
 const CATEGORY_OPTIONS = (Object.keys(QUOTE_CATEGORY_LABEL) as ServiceCategory[]).map((value) => ({
   value,
@@ -103,6 +99,7 @@ export function QuoteItemRow({
   index,
   description,
   category,
+  categories,
   quantity,
   unitPriceCents,
   subtotalCents,
@@ -114,6 +111,7 @@ export function QuoteItemRow({
   index: number;
   description: string;
   category: ServiceCategory;
+  categories?: ServiceCategory[];
   quantity: number;
   unitPriceCents: number;
   subtotalCents: number;
@@ -124,6 +122,9 @@ export function QuoteItemRow({
 }) {
   const position = index + 1;
   const canDecrease = quantity > 1;
+  const categoryOptions = categories
+    ? CATEGORY_OPTIONS.filter((option) => categories.includes(option.value))
+    : CATEGORY_OPTIONS;
 
   return (
     <li className="py-3">
@@ -153,7 +154,7 @@ export function QuoteItemRow({
             </DropdownTrigger>
             <DropdownContent align="end" className="w-60">
               <DropdownLabel>Categoria</DropdownLabel>
-              {CATEGORY_OPTIONS.map((option) => (
+              {categoryOptions.map((option) => (
                 <DropdownCheckItem
                   key={option.value}
                   checked={category === option.value}

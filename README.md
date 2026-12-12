@@ -4,7 +4,7 @@
 
 # Lavô
 
-**Gestão para quem lava, reforma e entrega estofados.**
+**Gestão para quem cuida de estofados e ar-condicionado.**
 
 Do primeiro orçamento ao pagamento final: clientes, agenda, ordens de serviço, fotos, estoque e financeiro em uma única base.
 
@@ -23,12 +23,13 @@ Do primeiro orçamento ao pagamento final: clientes, agenda, ordens de serviço,
 
 ## 📌 Visão geral
 
-O **Lavô** é um SaaS multiempresa (multi-tenant) para empresas de **higienização, lavagem e reforma de estofados**. O produto resolve o problema de operações que ainda vivem em caderno, WhatsApp e planilhas paralelas: cada peça precisa de orçamento, aprovação, agenda, execução, fotos, materiais, entrega e cobrança — e tudo isso precisa continuar na mesma história.
+O **Lavô** é um SaaS multiempresa (multi-tenant) para empresas de **higienização e reforma de estofados** e de **manutenção de ar-condicionado**. O produto resolve o problema de operações que ainda vivem em caderno, WhatsApp e planilhas paralelas: cada peça precisa de orçamento, aprovação, agenda, execução, fotos, materiais, entrega e cobrança — e tudo isso precisa continuar na mesma história.
 
 A plataforma conecta essa jornada em uma base só:
 
 - **Comercial:** clientes, catálogo de serviços, orçamento com deslocamento, desconto, PDF e link público de aprovação.
-- **Operação:** ordens de serviço para higienização e reforma, etapas de oficina, checklist, fotos antes/depois e assinatura.
+- **Operação:** ordens de serviço para higienização/reforma de estofados e para climatização, com etapas, checklist técnico, fotos antes/depois e assinatura.
+- **Climatização:** cadastro de equipamentos por cliente/local, histórico, contratos preventivos, visitas previstas e relatório PMOC.
 - **Agenda:** visão por dia/semana, equipe, janela de atendimento e rota.
 - **Gestão:** estoque com baixa por OS, financeiro, relatórios, margem e ticket médio.
 - **Experiência:** landing pública com direção de arte própria e telas de acesso no mesmo padrão visual.
@@ -47,10 +48,11 @@ A plataforma conecta essa jornada em uma base só:
 | **Painel** | KPIs do dia, faturamento, agenda, pendências e últimas ordens. |
 | **Clientes** | Lista, busca, criação, edição, detalhe, histórico e consentimento LGPD. |
 | **Orçamentos** | Catálogo, deslocamento ida/volta, desconto, validade, PDF e link público de aprovação. |
-| **Ordens de serviço** | Fluxo de higienização e reforma, sete etapas de oficina, fotos e status macro por peça. |
+| **Ordens de serviço** | Fluxo de higienização/reforma e climatização, checklist técnico, fotos e status macro por item. |
+| **Climatização** | Equipamentos por cliente/local, histórico, contratos preventivos, PMOC e geração de visitas. |
 | **Agenda e entregas** | Semana por técnico, janelas de atendimento e fila de entrega com rota. |
 | **Estoque e financeiro** | Saldo, mínimo, consumo por OS, recebíveis, despesas, margem e relatórios. |
-| **Landing** | Página pública em `/site` com hero de pêndulo, galeria horizontal, módulos, planos, histórias e contato. |
+| **Landing** | Página pública em `/site` com hero de pêndulo para estofados e ar-condicionado, galeria, módulos, planos, histórias e contato. |
 | **Acesso** | Login, cadastro e recuperação redesenhados no mesmo padrão da landing. |
 
 ### O que fica para a fase 2
@@ -124,7 +126,7 @@ Navegador
 
 ```text
 app/
-  (app)/                 área autenticada: painel, clientes, orçamentos, ordens, agenda, entregas
+  (app)/                 área autenticada: painel, clientes, orçamentos, ordens, agenda, equipamentos, contratos, entregas
   (auth)/                entrar, cadastro e recuperação
   (print)/               versão para impressão/PDF do orçamento
   orcamento/[token]/     aprovação pública do orçamento (sem sessão)
@@ -139,7 +141,7 @@ domain/                  regras puras: entidades, permissões, planos, OS e orç
 lib/                     formatadores, máscaras, validadores, schemas Zod, i18n e navegação
 messages/                textos de interface em pt-BR
 server/
-  actions/               server actions (auth, clientes, orçamentos, ordens, agenda, financeiro, estoque)
+  actions/               server actions (auth, clientes, orçamentos, ordens, agenda, financeiro, estoque, equipamentos, contratos)
   auth/                  sessão JWT/cookie e hash de senha
   data/queries.ts        consultas com escopo de tenant
   db/store.ts            readDb / mutateDb / resetDb sobre o JSON
@@ -234,11 +236,11 @@ npm run typecheck     # tsc --noEmit
 npm run check:tokens  # guardião do design system
 ```
 
-**Estado atual:** `verify` verde com **229 testes**, `build` de produção concluído e catálogo visual protegido por `check:tokens`. A suíte E2E cobre o fluxo crítico (login, cliente, orçamento, link público, OS e entrega) em desktop e mobile.
+**Estado atual:** `verify` verde com **253 testes**, `build` de produção concluído e catálogo visual protegido por `check:tokens`. A suíte E2E cobre o fluxo crítico (login, cliente, orçamento, link público, OS e entrega) em desktop e mobile.
 
 ### O que é testado
 
-- Regras de orçamento, status de OS, planos, permissões e formatadores.
+- Regras de orçamento, status de OS, contratos preventivos, checklists de climatização, planos, permissões e formatadores.
 - Contratos de contraste e acessibilidade estática.
 - Isolamento entre tenants.
 - Segurança de sessão, senha e controles.
@@ -265,7 +267,7 @@ O projeto é um app Next.js padrão e pode ser publicado na Vercel com o preset 
 
 | Fase | Escopo | Status |
 | :--- | :--- | :--- |
-| **Fase 1** | MVP funcional, landing, autenticação, fluxo comercial e operacional, financeiro e relatórios | ✅ Entregue |
+| **Fase 1** | MVP funcional, landing, autenticação, fluxo comercial e operacional, climatização, financeiro e relatórios | ✅ Entregue |
 | **Fase 2** | PostgreSQL + Prisma + RLS, object storage, integrações de e-mail/cobrança/WhatsApp, observabilidade | 🚧 Planejada |
 | **Fase 3** | Aplicativo de campo offline-first, automações, benchmark e expansão comercial | 🔭 Visão |
 
@@ -310,7 +312,7 @@ O projeto é um app Next.js padrão e pode ser publicado na Vercel com o preset 
 
 <div align="center">
 
-**Lavô** · Feito no Brasil para quem cuida de estofados.
+**Lavô** · Feito no Brasil para quem cuida de estofados e ar-condicionado.
 
 © 2026 Lavô. Todos os direitos reservados.
 

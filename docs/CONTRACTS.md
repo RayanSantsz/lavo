@@ -174,3 +174,23 @@ Formatadores: `lib/format.ts` — `formatBRL(cents,{compact})`, `formatDate`, `f
 `Table*`, `Stepper`, `Modal`, `ConfirmDialog`, `Drawer`, `Dropdown*`, `Toast`, `Tooltip` (pendente),
 `EmptyState`, `ErrorState`, `Skeleton`, `TableSkeleton`, `Avatar`, `Logo`, `ThemeToggle`,
 `SearchForm`, `Pagination`, `NavIcon`.
+
+
+---
+
+## Climatização e contratos
+
+Novas server actions:
+
+- `createEquipmentAction`, `updateEquipmentAction`, `archiveEquipmentAction`
+- `createMaintenanceContractAction`, `updateMaintenanceContractAction`, `endMaintenanceContractAction`
+- `generateMaintenanceVisitAction`
+- `saveChecklistAction`
+
+Novas consultas:
+
+- `listEquipment`, `getEquipmentDetail`, `getEquipmentOptions`, `getAllSites`
+- `listMaintenanceContracts`, `getMaintenanceContractDetail`, `getUpcomingMaintenance`
+- `getStaffOptions`, `getContractOptions`
+
+Regras de contrato: geração de OS idempotente por visita, conclusão ao entregar a OS e criação da próxima visita. Checklist de climatização bloqueia a etapa de entrega enquanto houver item pendente.

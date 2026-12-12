@@ -29,13 +29,13 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             </Link>
 
             <div className="lv-auth__pitch">
-              <p className="lv-eyebrow">Gestão de estofados</p>
+              <p className="lv-eyebrow">Gestão de estofados e climatização</p>
               <p className="lv-auth__display">
-                Seu sofá volta a ser o melhor lugar da casa<span className="lv-dot" />
+                Seu sofá e seu ar voltam a ser o melhor da casa<span className="lv-dot" />
               </p>
               <p>
-                Orçamento, ordem de serviço, agenda, fotos e faturamento em um só lugar. Feito para quem lava, reforma e
-                entrega — no celular, no galpão ou na casa do cliente.
+                Orçamento, ordem de serviço, agenda, fotos e faturamento em um só lugar. Feito para quem lava, reforma,
+                higieniza e mantém ar-condicionado — no celular, no galpão ou na casa do cliente.
               </p>
             </div>
 
@@ -46,7 +46,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               </li>
               <li>
                 <CheckCircle2 size={16} strokeWidth={1.8} aria-hidden="true" />
-                Etapas de lavagem e reforma acompanhadas por peça
+                Etapas de lavagem, reforma e climatização por item
               </li>
               <li>
                 <CheckCircle2 size={16} strokeWidth={1.8} aria-hidden="true" />
@@ -89,7 +89,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <div className="lv-auth__card">{children}</div>
 
           <p className="lv-auth__foot">
-            © {new Date().getFullYear()} Lavô · Feito no Brasil para quem cuida de estofados.
+            © {new Date().getFullYear()} Lavô · Feito no Brasil para quem cuida de estofados e ar-condicionado.
           </p>
         </main>
       </div>

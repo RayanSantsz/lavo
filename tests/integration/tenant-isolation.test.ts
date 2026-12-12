@@ -11,7 +11,11 @@ import {
   getCustomerOptions,
   getQuoteDetail,
   getWorkOrderDetail,
+  getEquipmentDetail,
+  getMaintenanceContractDetail,
   listCustomers,
+  listEquipment,
+  listMaintenanceContracts,
   listQuotes,
   listWorkOrders,
 } from "@/server/data/queries";
@@ -200,3 +204,35 @@ describe("débito conhecido: busca textual sem dígitos devolve tudo", () => {
     expect(result).toHaveLength(0);
   });
 });
+
+describe("climatização entre tenants", () => {
+  it("equipamentos e contratos ficam escopados por tenant", async () => {
+    const [equipmentA, equipmentB, contractsA, contractsB] = await Promise.all([
+      listEquipment(TENANT_A),
+      listEquipment(TENANT_B),
+      listMaintenanceContracts(TENANT_A),
+      listMaintenanceContracts(TENANT_B),
+    ]);
+
+    expect(equipmentA.total).toBe(db.equipment.filter((item) => item.tenantId === TENANT_A).length);
+    expect(equipmentB.total).toBe(db.equipment.filter((item) => item.tenantId === TENANT_B).length);
+    expect(equipmentB.items.map((item) => item.id)).not.toContain("eqp_02");
+    expect(contractsA.total).toBeGreaterThan(0);
+    expect(contractsB.total).toBe(0);
+  });
+
+  it("detalhe de equipamento e contrato não atravessa tenant", async () => {
+    const [equipment, contract, equipmentCross, contractCross] = await Promise.all([
+      getEquipmentDetail(TENANT_A, "eqp_02"),
+      getMaintenanceContractDetail(TENANT_A, "ctr_01"),
+      getEquipmentDetail(TENANT_B, "eqp_02"),
+      getMaintenanceContractDetail(TENANT_B, "ctr_01"),
+    ]);
+
+    expect(equipment?.equipment.id).toBe("eqp_02");
+    expect(contract?.contract.id).toBe("ctr_01");
+    expect(equipmentCross).toBeNull();
+    expect(contractCross).toBeNull();
+  });
+});
+

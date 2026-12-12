@@ -13,6 +13,12 @@ export type Action =
   | "orders:transition"
   | "orders:cancel"
   | "orders:read:own"
+  | "equipment:read"
+  | "equipment:write"
+  | "equipment:delete"
+  | "contracts:read"
+  | "contracts:write"
+  | "maintenance:generate"
   | "schedule:read"
   | "schedule:write"
   | "deliveries:read"
@@ -39,6 +45,12 @@ const OWNER: Action[] = [
   "orders:write",
   "orders:transition",
   "orders:cancel",
+  "equipment:read",
+  "equipment:write",
+  "equipment:delete",
+  "contracts:read",
+  "contracts:write",
+  "maintenance:generate",
   "schedule:read",
   "schedule:write",
   "deliveries:read",
@@ -66,6 +78,11 @@ const ATTENDANT: Action[] = [
   "orders:read",
   "orders:write",
   "orders:transition",
+  "equipment:read",
+  "equipment:write",
+  "contracts:read",
+  "contracts:write",
+  "maintenance:generate",
   "schedule:read",
   "schedule:write",
   "deliveries:read",
@@ -80,6 +97,8 @@ const TECHNICIAN: Action[] = [
   "orders:read",
   "orders:read:own",
   "orders:transition",
+  "equipment:read",
+  "contracts:read",
   "schedule:read",
   "deliveries:read",
   "stock:read",
@@ -113,6 +132,8 @@ export function visibleNavFor(role: Role) {
   return {
     finance: can(role, "finance:read"),
     stock: can(role, "stock:read"),
+    equipment: can(role, "equipment:read"),
+    contracts: can(role, "contracts:read"),
     billing: can(role, "billing:read"),
     settings: can(role, "settings:read"),
     reports: can(role, "reports:read"),

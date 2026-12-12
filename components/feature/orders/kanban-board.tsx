@@ -21,7 +21,7 @@ export function KanbanBoard({
   canTransition: boolean;
 }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
       {columns.map((column) => {
         const config = STATUS_CONFIG[column.status];
         const totalCents = column.items.reduce((sum, order) => sum + order.totalCents, 0);

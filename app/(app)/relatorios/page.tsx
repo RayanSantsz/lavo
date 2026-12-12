@@ -61,7 +61,7 @@ export default async function ReportsPage() {
         </Card>
 
         <Card className="p-5 sm:p-6">
-          <CardHeader icon={Clock} title="Tempo médio por etapa" description="Da higienização à secagem" />
+          <CardHeader icon={Clock} title="Tempo médio por etapa" description="Higienização, reforma e climatização" />
           <ul className="mt-4 flex flex-col divide-y divide-border">
             {report.averageStageHours.map((stage) => (
               <li key={stage.stage} className="flex items-center justify-between gap-3 py-3">

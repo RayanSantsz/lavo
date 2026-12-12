@@ -2,6 +2,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { Customer, DatabaseShape, Quote, WorkOrder, WorkOrderItem } from "@/domain/entities";
 import { computeMacroStatus, type WorkOrderStage } from "@/domain/work-order/status";
+import { checklistForServices } from "@/domain/checklists";
+import { serviceLineForCategory } from "@/domain/services";
 import { itemSubtotal } from "@/domain/quote";
 import { planFor } from "@/domain/plans";
 import { monthKey } from "@/lib/format";
@@ -127,12 +129,17 @@ export function createWorkOrderFromQuote(input: CreateFromQuoteInput): CreateFro
   if (quota.exceeded) return { error: quotaErrorMessage(quota), created: false };
 
   const prices = allocateLinePrices(quote);
+  const line = quote.line ?? quote.items[0]?.line ?? serviceLineForCategory(quote.items[0]?.category ?? "outro");
   const items: WorkOrderItem[] = quote.items.map((item, index) => {
     const stage: WorkOrderStage = "recebido";
+    const itemLine = item.line ?? serviceLineForCategory(item.category);
     return {
       id: randomUUID(),
       piece: item.description,
+      line: itemLine,
       services: [item.category],
+      equipmentId: item.equipmentId,
+      checklist: itemLine === "climatizacao" ? checklistForServices([item.category]) : undefined,
       stage,
       priceCents: prices[index] ?? Math.max(1, itemSubtotal(item)),
       stageHistory: [{ stage, at: now, by: actorId }],
@@ -142,6 +149,7 @@ export function createWorkOrderFromQuote(input: CreateFromQuoteInput): CreateFro
   const totalCents = items.reduce((sum, item) => sum + item.priceCents, 0);
   const travel = quote.travel ? { ...quote.travel } : undefined;
   const travelCents = travel?.totalCents ?? 0;
+  const site = quote.siteId ? db.sites.find((entry) => entry.id === quote.siteId) : undefined;
 
   const order: WorkOrder = {
     id: `os_${randomUUID()}`,
@@ -149,10 +157,12 @@ export function createWorkOrderFromQuote(input: CreateFromQuoteInput): CreateFro
     number: nextWorkOrderNumber(db, tenantId),
     customerId: quote.customerId,
     quoteId: quote.id,
+    line,
+    siteId: site?.id,
     status: "aprovada",
     items,
     deadline: deadlineInDays(7, new Date(now)),
-    address: customer.address ? { ...customer.address } : undefined,
+    address: site?.address ? { ...site.address } : customer.address ? { ...customer.address } : undefined,
     totalCents: totalCents + travelCents,
     travel,
     notes: quote.notes,

@@ -2,7 +2,13 @@ import "server-only";
 import type {
   Address,
   Appointment,
+  ContractInvoice,
   Customer,
+  Equipment,
+  MaintenanceContract,
+  MaintenanceContractEquipment,
+  MaintenanceVisit,
+  MaintenanceVisitStatus,
   Payment,
   Photo,
   Plan,
@@ -10,6 +16,8 @@ import type {
   Quote,
   QuoteStatus,
   ServiceCatalogItem,
+  ServiceLine,
+  Site,
   StockItem,
   StockMovement,
   Subscription,
@@ -23,12 +31,14 @@ import {
   displayStatus,
   isActiveStatus,
   isOverdue,
+  lineForServices,
   productionProgress,
   type WorkOrderDisplayStatus,
   type WorkOrderStage,
   type WorkOrderStatus,
 } from "@/domain/work-order/status";
 import { effectiveQuoteStatus } from "@/domain/quote";
+import { SERVICE_CATEGORY_LABEL } from "@/domain/services";
 import { PLANS, planFor } from "@/domain/plans";
 import { readDb } from "@/server/db/store";
 import { ROLE_LABEL } from "@/domain/permissions";
@@ -300,9 +310,17 @@ export function buildWorkOrderRows(orders: WorkOrder[], tenantId: string): WorkO
       const payments = db.payments.filter((entry) => entry.tenantId === tenantId && entry.workOrderId === order.id);
       const paidCents = payments.filter((entry) => entry.status === "pago").reduce((sum, entry) => sum + entry.amountCents, 0);
       const stages = order.items.map((item) => item.stage);
-      const currentStage = (["recebido", "higienizacao", "reforma", "secagem", "entrega"] as const).find((stage) =>
-        stages.includes(stage),
-      ) ?? "recebido";
+      const isAc = order.items.some((item) => lineForServices(item.services, item.line) === "climatizacao");
+      const currentStage = isAc
+        ? order.items
+            .map((item) => ({
+              stage: item.stage,
+              index: ["recebido", "diagnostico", "execucao", "teste", "entrega"].indexOf(item.stage),
+            }))
+            .sort((a, b) => a.index - b.index)[0]?.stage ?? "recebido"
+        : ((["recebido", "higienizacao", "reforma", "secagem", "entrega"] as const).find((stage) =>
+            stages.includes(stage),
+          ) ?? "recebido");
       return {
         id: order.id,
         number: order.number,
@@ -368,6 +386,7 @@ export async function listWorkOrdersForBoard(tenantId: string, params: { q?: str
     { status: "aprovada", items: [] },
     { status: "em_lavagem", items: [] },
     { status: "em_reforma", items: [] },
+    { status: "em_manutencao", items: [] },
     { status: "pronta", items: [] },
   ];
   for (const item of result.items) {
@@ -385,6 +404,7 @@ export interface WorkOrderDetail {
   payments: Payment[];
   appointments: Appointment[];
   assignee?: User;
+  equipment: Equipment[];
   audit: Array<{ id: string; action: string; createdAt: string; actorName: string }>;
   display: WorkOrderDisplayStatus;
 }
@@ -408,6 +428,11 @@ export async function getWorkOrderDetail(tenantId: string, id: string): Promise<
         .filter((entry) => entry.tenantId === tenantId && entry.workOrderId === order.id)
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
       assignee: db.users.find((user) => user.id === order.assigneeId),
+      equipment: db.equipment.filter(
+        (unit) =>
+          unit.tenantId === tenantId &&
+          order.items.some((item) => item.equipmentId === unit.id),
+      ),
       audit: db.auditLogs
         .filter((log) => log.tenantId === tenantId && log.entityId === order.id)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -473,15 +498,7 @@ export function buildScheduleItems(items: Appointment[], tenantId: string): Sche
         order?.items
           .flatMap((orderItem) => orderItem.services)
           .filter((service, index, list) => list.indexOf(service) === index)
-          .map((service) =>
-            service === "lavagem"
-              ? "Lavagem de sofá"
-              : service === "reforma"
-                ? "Reparo de estofado"
-                : service === "impermeabilizacao"
-                  ? "Impermeabilização"
-                  : "Serviço",
-          )
+          .map((service) => SERVICE_CATEGORY_LABEL[service as keyof typeof SERVICE_CATEGORY_LABEL] ?? "Serviço")
           .join(" e ") ?? "Serviço",
     } satisfies ScheduleItem;
   });
@@ -593,6 +610,13 @@ export interface DashboardData {
   lowStock: StockItem[];
   pendingQuotes: number;
   overduePayments: number;
+  segments: ServiceLine[];
+  equipmentCount: number;
+  activeContracts: number;
+  contractMrrCents: number;
+  preventivesDue: number;
+  preventivesOverdue: number;
+  upcomingMaintenance: UpcomingMaintenance[];
   weekCounts: Array<{ label: string; value: number; today: boolean }>;
   lastUpdatedAt: string;
 }
@@ -634,11 +658,57 @@ export async function getDashboard(tenantId: string): Promise<DashboardData> {
       (appointment) => appointment.tenantId === tenantId && dateKey(appointment.startsAt) === dateKey(now),
     );
 
+    const activeContracts = db.maintenanceContracts.filter(
+      (contract) => contract.tenantId === tenantId && contract.status === "ativa" && !contract.deletedAt,
+    );
+    const equipmentCount = db.equipment.filter(
+      (entry) => entry.tenantId === tenantId && !entry.deletedAt && entry.status !== "inativo",
+    ).length;
+    const contractMrrCents = activeContracts.reduce(
+      (sum, contract) => sum + (contract.billingMode === "mensal" ? (contract.monthlyValueCents ?? 0) : 0),
+      0,
+    );
+    const upcomingMaintenance = db.maintenanceVisits
+      .filter(
+        (visit) =>
+          visit.tenantId === tenantId &&
+          (visit.status === "prevista" || visit.status === "agendada" || visit.status === "atrasada") &&
+          new Date(visit.dueDate).getTime() <= now.getTime() + 30 * 86_400_000,
+      )
+      .map((visit) => {
+        const contract = db.maintenanceContracts.find((entry) => entry.id === visit.contractId);
+        const customer = contract ? findCustomer(db, tenantId, contract.customerId) : undefined;
+        const site = contract
+          ? db.sites.find((entry) => entry.tenantId === tenantId && entry.id === contract.siteId)
+          : undefined;
+        const equipmentCount = contract
+          ? db.maintenanceContractEquipment.filter(
+              (link) => link.tenantId === tenantId && link.contractId === contract.id,
+            ).length
+          : 0;
+        return {
+          id: visit.id,
+          contractId: visit.contractId,
+          contractCode: contract?.code ?? "CT",
+          customerName: customer?.name ?? "Cliente removido",
+          siteLabel: site?.label ?? "Local principal",
+          dueDate: visit.dueDate,
+          status: visit.status,
+          equipmentCount,
+          orderId: visit.workOrderId,
+        } satisfies UpcomingMaintenance;
+      })
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    const preventivesOverdue = upcomingMaintenance.filter(
+      (visit) => new Date(visit.dueDate).getTime() < now.getTime(),
+    ).length;
+
     const statusCounts: Record<WorkOrderStatus, number> = {
       orcada: 0,
       aprovada: 0,
       em_lavagem: 0,
       em_reforma: 0,
+      em_manutencao: 0,
       pronta: 0,
       entregue: 0,
       cancelada: 0,
@@ -683,6 +753,13 @@ export async function getDashboard(tenantId: string): Promise<DashboardData> {
         (payment) =>
           payment.status === "pendente" && new Date(payment.dueDate).getTime() < now.getTime(),
       ).length,
+      segments: db.tenants.find((tenant) => tenant.id === tenantId)?.segments ?? ["estofados"],
+      equipmentCount,
+      activeContracts: activeContracts.length,
+      contractMrrCents,
+      preventivesDue: upcomingMaintenance.length - preventivesOverdue,
+      preventivesOverdue,
+      upcomingMaintenance,
       weekCounts: (() => {
         const short = new Intl.DateTimeFormat("en-US", {
           weekday: "short",
@@ -853,13 +930,7 @@ export async function getReports(tenantId: string) {
       for (const item of order.items) {
         for (const service of item.services) {
           const label =
-            service === "lavagem"
-              ? "Higienização / lavagem"
-              : service === "reforma"
-                ? "Reforma"
-                : service === "impermeabilizacao"
-                  ? "Impermeabilização"
-                  : "Outros";
+            SERVICE_CATEGORY_LABEL[service as keyof typeof SERVICE_CATEGORY_LABEL] ?? "Outros";
           const entry = serviceTotals.get(label) ?? { count: 0, revenueCents: 0 };
           entry.count += 1;
           entry.revenueCents += Math.round(item.priceCents / item.services.length);
@@ -878,7 +949,7 @@ export async function getReports(tenantId: string) {
       averageProductionHours: durations.length
         ? Math.round((durations.reduce((sum, value) => sum + value, 0) / durations.length) * 10) / 10
         : 0,
-      averageStageHours: (["higienizacao", "reforma", "secagem"] as const).map((stage) => {
+      averageStageHours: (["higienizacao", "reforma", "secagem", "diagnostico", "execucao", "teste"] as const).map((stage) => {
         const entry = stageTotals.get(stage);
         return {
           stage,
@@ -932,6 +1003,419 @@ export async function getStock(tenantId: string) {
       lowStockCount: items.filter((item) => item.balance <= item.minimum).length,
     };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Climatização: equipamentos, locais e contratos preventivos
+// ---------------------------------------------------------------------------
+
+export interface SiteOption {
+  id: string;
+  customerId: string;
+  label: string;
+  address: Address;
+  isPrimary: boolean;
+}
+
+export async function getCustomerSites(tenantId: string, customerId: string): Promise<SiteOption[]> {
+  return withDb((db) =>
+    db.sites
+      .filter((site) => site.tenantId === tenantId && site.customerId === customerId && !site.deletedAt)
+      .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.label.localeCompare(b.label))
+      .map((site) => ({
+        id: site.id,
+        customerId: site.customerId,
+        label: site.label,
+        address: site.address,
+        isPrimary: site.isPrimary,
+      })),
+  );
+}
+
+export async function getAllSites(tenantId: string): Promise<SiteOption[]> {
+  return withDb((db) =>
+    db.sites
+      .filter((site) => site.tenantId === tenantId && !site.deletedAt)
+      .sort((a, b) => a.label.localeCompare(b.label))
+      .map((site) => ({
+        id: site.id,
+        customerId: site.customerId,
+        label: site.label,
+        address: site.address,
+        isPrimary: site.isPrimary,
+      })),
+  );
+}
+
+export interface EquipmentRow {
+  id: string;
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  siteId: string;
+  siteLabel: string;
+  type: Equipment["type"];
+  brand: string;
+  model: string;
+  serial?: string;
+  btu: number;
+  environment?: string;
+  status: Equipment["status"];
+  tag?: string;
+  contractCode?: string;
+  lastServiceAt?: string;
+  nextVisitAt?: string;
+}
+
+export async function listEquipment(
+  tenantId: string,
+  params: { q?: string; type?: string; status?: string; customerId?: string; page?: number } = {},
+): Promise<Paginated<EquipmentRow>> {
+  return withDb((db) => {
+    const term = normalizeSearch(params.q ?? "");
+    const contracts = db.maintenanceContracts.filter(
+      (contract) => contract.tenantId === tenantId && contract.status === "ativa" && !contract.deletedAt,
+    );
+    const activeContractIds = new Set(contracts.map((contract) => contract.id));
+    const links = db.maintenanceContractEquipment.filter(
+      (link) => link.tenantId === tenantId && activeContractIds.has(link.contractId),
+    );
+
+    const rows = db.equipment
+      .filter((entry) => entry.tenantId === tenantId && !entry.deletedAt)
+      .filter((entry) => (params.customerId ? entry.customerId === params.customerId : true))
+      .filter((entry) => (params.type && params.type !== "todos" ? entry.type === params.type : true))
+      .filter((entry) => (params.status && params.status !== "todos" ? entry.status === params.status : true))
+      .filter((entry) => {
+        if (!term) return true;
+        const customer = findCustomer(db, tenantId, entry.customerId);
+        const site = db.sites.find((item) => item.id === entry.siteId);
+        const haystack = normalizeSearch(
+          `${customer?.name ?? ""} ${entry.brand} ${entry.model} ${entry.serial ?? ""} ${entry.tag ?? ""} ${entry.environment ?? ""} ${site?.label ?? ""}`,
+        );
+        return haystack.includes(term);
+      })
+      .map((entry) => {
+        const customer = findCustomer(db, tenantId, entry.customerId);
+        const site = db.sites.find((item) => item.id === entry.siteId);
+        const linkedContract = links.find((link) => link.equipmentId === entry.id);
+        const contract = contracts.find((item) => item.id === linkedContract?.contractId);
+        const orders = db.workOrders.filter(
+          (order) => order.tenantId === tenantId && order.items.some((item) => item.equipmentId === entry.id),
+        );
+        const lastOrder = [...orders].sort((a, b) =>
+          (b.deliveredAt ?? b.updatedAt).localeCompare(a.deliveredAt ?? a.updatedAt),
+        )[0];
+        const nextVisit = contract?.nextVisitAt;
+        return {
+          id: entry.id,
+          customerId: entry.customerId,
+          customerName: customer?.name ?? "Cliente removido",
+          customerPhone: customer?.phone ?? "",
+          siteId: entry.siteId,
+          siteLabel: site?.label ?? "Local principal",
+          type: entry.type,
+          brand: entry.brand,
+          model: entry.model,
+          serial: entry.serial,
+          btu: entry.btu,
+          environment: entry.environment,
+          status: entry.status,
+          tag: entry.tag,
+          contractCode: contract?.code,
+          lastServiceAt: lastOrder?.deliveredAt ?? lastOrder?.updatedAt,
+          nextVisitAt: nextVisit,
+        } satisfies EquipmentRow;
+      })
+      .sort((a, b) => a.customerName.localeCompare(b.customerName) || a.model.localeCompare(b.model));
+
+    return paginate(rows, params.page, 24);
+  });
+}
+
+export async function getEquipmentOptions(tenantId: string, customerId?: string) {
+  return withDb((db) =>
+    db.equipment
+      .filter((entry) => entry.tenantId === tenantId && !entry.deletedAt)
+      .filter((entry) => (customerId ? entry.customerId === customerId : true))
+      .sort((a, b) => a.brand.localeCompare(b.brand) || a.model.localeCompare(b.model))
+      .map((entry) => {
+        const site = db.sites.find((item) => item.id === entry.siteId);
+        return {
+          id: entry.id,
+          customerId: entry.customerId,
+          siteId: entry.siteId,
+          type: entry.type,
+          label: `${entry.brand} ${entry.model}${entry.environment ? ` · ${entry.environment}` : ""}${entry.tag ? ` (${entry.tag})` : ""}`,
+          siteLabel: site?.label ?? "Local principal",
+        };
+      }),
+  );
+}
+
+export interface EquipmentDetail {
+  equipment: Equipment;
+  customer: Customer;
+  site?: Site;
+  contracts: MaintenanceContract[];
+  orders: WorkOrderListItem[];
+  photos: Photo[];
+}
+
+export async function getEquipmentDetail(tenantId: string, equipmentId: string): Promise<EquipmentDetail | null> {
+  return withDb((db) => {
+    const equipment = db.equipment.find(
+      (entry) => entry.tenantId === tenantId && entry.id === equipmentId && !entry.deletedAt,
+    );
+    if (!equipment) return null;
+    const customer = findCustomer(db, tenantId, equipment.customerId);
+    if (!customer) return null;
+    const site = db.sites.find((entry) => entry.tenantId === tenantId && entry.id === equipment.siteId);
+    const contractIds = db.maintenanceContractEquipment
+      .filter((link) => link.tenantId === tenantId && link.equipmentId === equipment.id)
+      .map((link) => link.contractId);
+    const contracts = db.maintenanceContracts
+      .filter((contract) => contract.tenantId === tenantId && contractIds.includes(contract.id) && !contract.deletedAt)
+      .map((contract) => {
+        const pending = db.maintenanceVisits
+          .filter(
+            (visit) =>
+              visit.tenantId === tenantId &&
+              visit.contractId === contract.id &&
+              visit.status !== "concluida" &&
+              visit.status !== "cancelada",
+          )
+          .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+        return { ...contract, nextVisitAt: contract.nextVisitAt ?? pending?.dueDate };
+      });
+    const orders = db.workOrders.filter(
+      (order) => order.tenantId === tenantId && order.items.some((item) => item.equipmentId === equipment.id),
+    );
+    const orderIds = new Set(orders.map((order) => order.id));
+    return {
+      equipment,
+      customer,
+      site,
+      contracts,
+      orders: buildWorkOrderRows(orders, tenantId).map((row) => {
+        const source = orders.find((order) => order.id === row.id);
+        const item = source?.items.find((entry) => entry.equipmentId === equipment.id);
+        return item ? { ...row, pieces: [item.piece], piecesLabel: item.piece } : row;
+      }),
+      photos: db.photos.filter(
+        (photo) =>
+          photo.tenantId === tenantId &&
+          (photo.equipmentId === equipment.id || (photo.workOrderId && orderIds.has(photo.workOrderId))),
+      ),
+    };
+  });
+}
+
+export interface ContractRow {
+  id: string;
+  code: string;
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  siteLabel: string;
+  status: MaintenanceContract["status"];
+  frequency: MaintenanceContract["frequency"];
+  billingMode: MaintenanceContract["billingMode"];
+  startDate: string;
+  endDate?: string;
+  monthlyValueCents?: number;
+  perVisitValueCents?: number;
+  equipmentCount: number;
+  nextVisitAt?: string;
+  pmocEnabled: boolean;
+}
+
+export async function listMaintenanceContracts(
+  tenantId: string,
+  params: { q?: string; status?: string; customerId?: string; page?: number } = {},
+): Promise<Paginated<ContractRow>> {
+  return withDb((db) => {
+    const term = normalizeSearch(params.q ?? "");
+    const rows = db.maintenanceContracts
+      .filter((contract) => contract.tenantId === tenantId && !contract.deletedAt)
+      .filter((contract) => (params.customerId ? contract.customerId === params.customerId : true))
+      .filter((contract) =>
+        params.status && params.status !== "todos" ? contract.status === params.status : true,
+      )
+      .filter((contract) => {
+        if (!term) return true;
+        const customer = findCustomer(db, tenantId, contract.customerId);
+        return normalizeSearch(`${contract.code} ${customer?.name ?? ""}`).includes(term);
+      })
+      .map((contract) => {
+        const customer = findCustomer(db, tenantId, contract.customerId);
+        const site = db.sites.find((item) => item.id === contract.siteId);
+        const equipmentCount = db.maintenanceContractEquipment.filter(
+          (link) => link.tenantId === tenantId && link.contractId === contract.id,
+        ).length;
+        const pendingVisit = db.maintenanceVisits
+          .filter(
+            (visit) =>
+              visit.tenantId === tenantId &&
+              visit.contractId === contract.id &&
+              visit.status !== "concluida" &&
+              visit.status !== "cancelada",
+          )
+          .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+        return {
+          id: contract.id,
+          code: contract.code,
+          customerId: contract.customerId,
+          customerName: customer?.name ?? "Cliente removido",
+          customerPhone: customer?.phone ?? "",
+          siteLabel: site?.label ?? "Local principal",
+          status: contract.status,
+          frequency: contract.frequency,
+          billingMode: contract.billingMode,
+          startDate: contract.startDate,
+          endDate: contract.endDate,
+          monthlyValueCents: contract.monthlyValueCents,
+          perVisitValueCents: contract.perVisitValueCents,
+          equipmentCount,
+          nextVisitAt: contract.nextVisitAt ?? pendingVisit?.dueDate,
+          pmocEnabled: contract.pmocEnabled,
+        } satisfies ContractRow;
+      })
+      .sort((a, b) => a.code.localeCompare(b.code));
+    return paginate(rows, params.page, 24);
+  });
+}
+
+export interface MaintenanceVisitRow extends MaintenanceVisit {
+  orderNumber?: number;
+  orderStatus?: WorkOrder["status"];
+}
+
+export interface ContractDetail {
+  contract: MaintenanceContract;
+  customer: Customer;
+  site?: Site;
+  equipment: Equipment[];
+  visits: MaintenanceVisitRow[];
+  invoices: ContractInvoice[];
+  orders: WorkOrderListItem[];
+}
+
+export async function getMaintenanceContractDetail(
+  tenantId: string,
+  contractId: string,
+): Promise<ContractDetail | null> {
+  return withDb((db) => {
+    const contract = db.maintenanceContracts.find(
+      (entry) => entry.tenantId === tenantId && entry.id === contractId && !entry.deletedAt,
+    );
+    if (!contract) return null;
+    const customer = findCustomer(db, tenantId, contract.customerId);
+    if (!customer) return null;
+    const site = db.sites.find((entry) => entry.tenantId === tenantId && entry.id === contract.siteId);
+    const equipmentIds = db.maintenanceContractEquipment
+      .filter((link) => link.tenantId === tenantId && link.contractId === contract.id)
+      .map((link) => link.equipmentId);
+    const equipment = db.equipment.filter(
+      (entry) => entry.tenantId === tenantId && equipmentIds.includes(entry.id) && !entry.deletedAt,
+    );
+    const orders = db.workOrders.filter(
+      (order) => order.tenantId === tenantId && order.contractId === contract.id,
+    );
+    const visits = db.maintenanceVisits
+      .filter((visit) => visit.tenantId === tenantId && visit.contractId === contract.id)
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+      .map((visit) => {
+        const order = visit.workOrderId
+          ? db.workOrders.find((entry) => entry.id === visit.workOrderId)
+          : undefined;
+        return { ...visit, orderNumber: order?.number, orderStatus: order?.status } satisfies MaintenanceVisitRow;
+      });
+    return {
+      contract,
+      customer,
+      site,
+      equipment,
+      visits,
+      invoices: db.contractInvoices
+        .filter((invoice) => invoice.tenantId === tenantId && invoice.contractId === contract.id)
+        .sort((a, b) => b.dueDate.localeCompare(a.dueDate)),
+      orders: buildWorkOrderRows(orders, tenantId),
+    };
+  });
+}
+
+export interface UpcomingMaintenance {
+  id: string;
+  contractId: string;
+  contractCode: string;
+  customerName: string;
+  siteLabel: string;
+  dueDate: string;
+  status: MaintenanceVisitStatus;
+  equipmentCount: number;
+  orderId?: string;
+}
+
+export async function getUpcomingMaintenance(tenantId: string, days = 30): Promise<UpcomingMaintenance[]> {
+  return withDb((db) => {
+    const limit = new Date(Date.now() + days * 86_400_000).toISOString();
+    const visits = db.maintenanceVisits.filter(
+      (visit) =>
+        visit.tenantId === tenantId &&
+        (visit.status === "prevista" || visit.status === "agendada" || visit.status === "atrasada") &&
+        visit.dueDate <= limit,
+    );
+    return visits
+      .map((visit) => {
+        const contract = db.maintenanceContracts.find((entry) => entry.id === visit.contractId);
+        const customer = contract ? findCustomer(db, tenantId, contract.customerId) : undefined;
+        const site = contract
+          ? db.sites.find((entry) => entry.tenantId === tenantId && entry.id === contract.siteId)
+          : undefined;
+        const equipmentCount = contract
+          ? db.maintenanceContractEquipment.filter(
+              (link) => link.tenantId === tenantId && link.contractId === contract.id,
+            ).length
+          : 0;
+        return {
+          id: visit.id,
+          contractId: visit.contractId,
+          contractCode: contract?.code ?? "CT",
+          customerName: customer?.name ?? "Cliente removido",
+          siteLabel: site?.label ?? "Local principal",
+          dueDate: visit.dueDate,
+          status: visit.status,
+          equipmentCount,
+          orderId: visit.workOrderId,
+        } satisfies UpcomingMaintenance;
+      })
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  });
+}
+
+export async function getContractOptions(tenantId: string, customerId?: string) {
+  return withDb((db) =>
+    db.maintenanceContracts
+      .filter((contract) => contract.tenantId === tenantId && !contract.deletedAt)
+      .filter((contract) => (customerId ? contract.customerId === customerId : true))
+      .sort((a, b) => a.code.localeCompare(b.code))
+      .map((contract) => ({
+        id: contract.id,
+        code: contract.code,
+        customerId: contract.customerId,
+        label: `${contract.code} · ${contract.frequency}`,
+      })),
+  );
+}
+
+export async function getStaffOptions(tenantId: string) {
+  return withDb((db) =>
+    db.users
+      .filter((user) => user.tenantId === tenantId && user.active)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((user) => ({ id: user.id, name: user.name, role: user.role })),
+  );
 }
 
 export async function getBilling(tenantId: string) {

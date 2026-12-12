@@ -375,3 +375,23 @@ Regras:
 8. `EXPLAIN (ANALYZE, BUFFERS)` das consultas críticas com volume representativo, para
    confirmar os índices da seção 4 — hoje são justificados por padrão de acesso, não por
    medição.
+
+
+---
+
+## Climatização e contratos (fase 1.1)
+
+Tabelas adicionadas ao modelo de produção:
+
+| Tabela | Função |
+|---|---|
+| `sites` | Local de atendimento do cliente, com endereço e acesso. |
+| `equipment` | Equipamento de ar-condicionado por cliente/local. |
+| `maintenance_contracts` | Contrato preventivo, frequência, valores e PMOC. |
+| `maintenance_contract_equipment` | Equipamentos cobertos pelo contrato. |
+| `maintenance_visits` | Visitas previstas, status e vínculo com OS/agendamento. |
+| `contract_invoices` | Faturas recorrentes do contrato. |
+
+Campos novos em tabelas existentes: `tenants.segments`, `service_catalog.line`, `quotes.line/site_id`, `quote_items.line/equipment_id`, `work_orders.line/site_id/contract_id`, `work_order_items.line/equipment_id/checklist/measurements`, `photos.equipment_id`, `appointments.contract_id`, `stock_items.category`, `stock_movements.equipment_id`.
+
+O runtime da fase 1 continua no repositório JSON; o schema Prisma é o alvo da fase 2.

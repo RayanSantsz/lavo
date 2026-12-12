@@ -10,9 +10,9 @@ import type { PaymentMethod, PaymentStatus } from "@/domain/entities";
 export const messages = {
   app: {
     name: "Lavô",
-    tagline: "Gestão de lavagem e reforma de estofados",
+    tagline: "Gestão de estofados e climatização",
     description:
-      "Do orçamento à entrega: clientes, ordens de serviço, agenda, estoque e faturamento em um só lugar.",
+      "Do orçamento à entrega: estofados e ar-condicionado, clientes, ordens de serviço, agenda, estoque e faturamento em um só lugar.",
   },
   nav: {
     operation: "Operação",
@@ -23,6 +23,8 @@ export const messages = {
     quotes: "Orçamentos",
     orders: "Ordens de serviço",
     schedule: "Agenda",
+    equipment: "Equipamentos",
+    contracts: "Contratos",
     deliveries: "Entregas",
     stock: "Estoque",
     finance: "Financeiro",
@@ -41,6 +43,7 @@ export const messages = {
     aprovada: "Aprovada",
     em_lavagem: "Em lavagem",
     em_reforma: "Em reforma",
+    em_manutencao: "Em manutenção",
     pronta: "Pronta",
     entregue: "Entregue",
     atrasada: "Atrasada",
@@ -52,6 +55,9 @@ export const messages = {
     reforma: "Reforma",
     secagem: "Secagem",
     entrega: "Entrega",
+    diagnostico: "Diagnóstico",
+    execucao: "Execução",
+    teste: "Teste e liberação",
   } satisfies Record<WorkOrderStage, string>,
   quoteStatus: {
     rascunho: "Rascunho",
@@ -191,6 +197,8 @@ export const navItems = {
   quotes: { href: "/orcamentos", label: messages.nav.quotes, icon: "file-text" },
   orders: { href: "/ordens", label: messages.nav.orders, icon: "clipboard-check" },
   schedule: { href: "/agenda", label: messages.nav.schedule, icon: "calendar" },
+  equipment: { href: "/equipamentos", label: messages.nav.equipment, icon: "wind" },
+  contracts: { href: "/contratos", label: messages.nav.contracts, icon: "file-check" },
   deliveries: { href: "/entregas", label: messages.nav.deliveries, icon: "truck" },
   stock: { href: "/estoque", label: messages.nav.stock, icon: "package" },
   finance: { href: "/financeiro", label: messages.nav.finance, icon: "wallet" },

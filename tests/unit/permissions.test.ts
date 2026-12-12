@@ -145,6 +145,8 @@ describe("visibleNavFor", () => {
     expect(visibleNavFor("owner")).toEqual({
       finance: true,
       stock: true,
+      equipment: true,
+      contracts: true,
       billing: true,
       settings: true,
       reports: true,
@@ -155,6 +157,8 @@ describe("visibleNavFor", () => {
     expect(visibleNavFor("manager")).toEqual({
       finance: true,
       stock: true,
+      equipment: true,
+      contracts: true,
       billing: true,
       settings: true,
       reports: true,
@@ -166,6 +170,8 @@ describe("visibleNavFor", () => {
     expect(visibleNavFor("attendant")).toEqual({
       finance: true,
       stock: true,
+      equipment: true,
+      contracts: true,
       billing: false,
       settings: false,
       reports: false,
@@ -176,6 +182,8 @@ describe("visibleNavFor", () => {
     expect(visibleNavFor("technician")).toEqual({
       finance: false,
       stock: true,
+      equipment: true,
+      contracts: true,
       billing: false,
       settings: false,
       reports: false,

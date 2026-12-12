@@ -375,3 +375,26 @@ Pendências e riscos:
 8. Orçamento `aprovado` tem no máximo uma OS ativa.
 9. Pagamento pertence a uma OS do mesmo tenant; `estornado` não conta como receita.
 10. Nenhuma consulta de tela retorna registro de outro tenant (teste com dois tenants do seed).
+
+
+---
+
+## 10. Climatização (ar-condicionado)
+
+A linha `climatizacao` usa o mesmo núcleo de clientes, orçamento, OS, agenda, estoque e financeiro, com regras próprias:
+
+- **Etapas:** `recebido → diagnostico? → execucao → teste → entrega`.
+  - Higienização e preventiva: sem diagnóstico obrigatório.
+  - Reparo, instalação e recarga: passam por diagnóstico.
+  - Somente diagnóstico: `recebido → diagnostico → entrega`.
+- **Status macro:** qualquer item em diagnóstico, execução ou teste vira `em_manutencao`; todos em entrega viram `pronta`.
+- **Checklist:** cada serviço tem template próprio (higienização, preventiva, reparo, instalação) e medições de pressão, corrente, tensão e delta T.
+- **Conclusão:** um item de climatização só avança para `entrega` com o checklist completo.
+- **OS por linha:** uma OS não mistura estofados e climatização.
+
+### Contratos preventivos
+
+- Frequência mensal, bimestral, trimestral, semestral ou anual.
+- O contrato gera visitas previstas; a próxima visita gera uma OS `aprovada` e um agendamento `manutencao` de forma idempotente.
+- Ao entregar a OS, a visita é marcada como concluída e a próxima visita prevista é garantida.
+- Campos de PMOC (responsável técnico, registro e ART) são operacionais; a conformidade legal deve ser validada por responsável habilitado.

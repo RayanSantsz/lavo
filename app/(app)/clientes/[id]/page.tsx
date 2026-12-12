@@ -25,10 +25,11 @@ import {
   Truck,
   Users,
   Wallet,
+  Wind,
 } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
 import { can } from "@/domain/permissions";
-import { getCustomerDetail, getWorkOrderDetail } from "@/server/data/queries";
+import { getCustomerDetail, getTenant, getWorkOrderDetail, listEquipment, listMaintenanceContracts } from "@/server/data/queries";
 import { isActiveStatus } from "@/domain/work-order/status";
 import { quoteNumberLabel, workOrderNumberLabel } from "@/domain/quote";
 import { Card } from "@/components/ui/card";
@@ -74,6 +75,13 @@ export default async function CustomerDetailPage({
   if (!detail) notFound();
 
   const { customer, orders, quotes } = detail;
+  const [equipmentPage, contractPage, tenant] = await Promise.all([
+    listEquipment(user.tenantId, { customerId: customer.id }),
+    listMaintenanceContracts(user.tenantId, { customerId: customer.id }),
+    getTenant(user.tenantId),
+  ]);
+  const showClimatizacao = (tenant?.segments ?? ["estofados"]).includes("climatizacao");
+  const activeContracts = contractPage.items.filter((contract) => contract.status === "ativa");
   const canWrite = can(user.role, "customers:write");
   const canDelete = can(user.role, "customers:delete");
   const canQuote = can(user.role, "quotes:write");
@@ -393,6 +401,35 @@ export default async function CustomerDetailPage({
                   ) : null}
                 </div>
               </Card>
+
+              {showClimatizacao ? (
+                <Card className="p-4">
+                  <h2 className="flex items-center gap-2 text-heading font-bold text-fg">
+                    <Wind className="size-4 text-fg-soft" strokeWidth={1.8} aria-hidden="true" />
+                    Climatização
+                  </h2>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <div className="rounded-field border border-border p-3">
+                      <p className="text-caption text-fg-muted">Equipamentos</p>
+                      <p className="text-title font-extrabold text-fg tabular">{equipmentPage.total}</p>
+                    </div>
+                    <div className="rounded-field border border-border p-3">
+                      <p className="text-caption text-fg-muted">Contratos ativos</p>
+                      <p className="text-title font-extrabold text-fg tabular">{activeContracts.length}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Link href={`/equipamentos?q=${encodeURIComponent(customer.name)}`} className="inline-flex min-h-9 items-center gap-1 text-caption font-semibold text-accent hover:underline">
+                      Ver equipamentos <ArrowRight className="size-3.5" aria-hidden="true" />
+                    </Link>
+                    {canWrite ? (
+                      <Link href={`/contratos/novo`} className="inline-flex min-h-9 items-center gap-1 text-caption font-semibold text-accent hover:underline">
+                        Novo contrato <Plus className="size-3.5" aria-hidden="true" />
+                      </Link>
+                    ) : null}
+                  </div>
+                </Card>
+              ) : null}
             </div>
 
             <div className="flex flex-col gap-4 lg:col-start-3 lg:row-span-2 lg:row-start-1">

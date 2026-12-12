@@ -188,6 +188,15 @@ export function SignUpForm() {
           required
           error={state.fieldErrors?.company?.[0]}
         />
+        <div className="lv-field">
+          <label htmlFor="segment">O que a empresa atende</label>
+          <select id="segment" name="segment" defaultValue="estofados">
+            <option value="estofados">Estofados</option>
+            <option value="climatizacao">Ar-condicionado</option>
+            <option value="ambos">Estofados e ar-condicionado</option>
+          </select>
+          <p className="lv-auth__hint">Você pode ajustar isso depois nas configurações.</p>
+        </div>
         <div className="lv-auth__row">
           <Field
             label="E-mail"

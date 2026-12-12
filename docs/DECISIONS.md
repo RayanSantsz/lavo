@@ -493,3 +493,18 @@ dívidas registradas.
 ## Changelog
 
 - `1.0.0` — 10/12/2026 — Versão inicial: 15 ADRs, suposições e revisão de lacunas.
+
+
+---
+
+## ADR-012 — Segunda linha de serviço sem duplicar o produto
+
+**Contexto.** O Lavô nasceu para estofados. A demanda por higienização e manutenção de ar-condicionado compartilha o mesmo funil comercial e a mesma operação de campo, mas tem equipamentos, checklists e recorrência próprios.
+
+**Decisão.** Adicionar a dimensão `ServiceLine` (`estofados` | `climatizacao`) ao catálogo, orçamento, OS e itens. As etapas e status são estendidos de forma aditiva; a OS não mistura linhas. Contratos preventivos e visitas entram como módulo separado.
+
+**Alternativas.** (A) Produto separado — duplicaria autenticação, clientes e financeiro. (B) Reutilizar categorias de estofados para AC — esconderia o domínio e quebraria relatórios.
+
+**Consequências.** O tenant pode habilitar uma ou duas linhas; a navegação e o dashboard se adaptam. O fluxo de estofados permanece compatível. A fase 2 precisa migrar o runtime JSON para PostgreSQL/Prisma antes de contratos em produção, pois são dados de longa duração.
+
+**Custo de reversão.** Médio: remover a linha exige migração de dados e ajuste de relatórios, mas não altera o núcleo de clientes/OS.

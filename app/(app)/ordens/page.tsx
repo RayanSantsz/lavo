@@ -26,13 +26,14 @@ const STATUS_FILTERS: Array<{ value: string; label: string }> = [
   { value: "aprovada", label: STATUS_CONFIG.aprovada.label },
   { value: "em_lavagem", label: STATUS_CONFIG.em_lavagem.label },
   { value: "em_reforma", label: STATUS_CONFIG.em_reforma.label },
+  { value: "em_manutencao", label: STATUS_CONFIG.em_manutencao.label },
   { value: "pronta", label: STATUS_CONFIG.pronta.label },
   { value: "atrasada", label: STATUS_CONFIG.atrasada.label },
   { value: "entregue", label: STATUS_CONFIG.entregue.label },
   { value: "cancelada", label: STATUS_CONFIG.cancelada.label },
 ];
 
-const COLUMN_STATUSES: WorkOrderStatus[] = ["aprovada", "em_lavagem", "em_reforma", "pronta"];
+const COLUMN_STATUSES: WorkOrderStatus[] = ["aprovada", "em_lavagem", "em_reforma", "em_manutencao", "pronta"];
 
 export default async function OrdersPage({ searchParams }: OrdersPageProps) {
   const user = await requireUser();
@@ -86,7 +87,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
       <PageHeader
         eyebrow="Produção"
         title="Ordens de serviço"
-        description="Acompanhe cada peça da coleta à entrega. O status de atraso é calculado pelo prazo, sem ajuste manual."
+        description="Acompanhe peças e equipamentos da abertura à entrega. O status de atraso é calculado pelo prazo, sem ajuste manual."
         actions={
           <>
             {canReadAll ? (
@@ -166,7 +167,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
         <p className="text-caption text-fg-muted tabular" aria-live="polite">
           {view === "lista"
             ? `${listData?.total ?? 0} ${(listData?.total ?? 0) === 1 ? "ordem" : "ordens"}${isFiltered ? " com os filtros atuais" : ""}.`
-            : `${boardTotal} ${boardTotal === 1 ? "ordem" : "ordens"} no quadro${q ? " para a busca atual" : ""} · colunas Aprovada, Lavagem, Reforma e Pronta.`}
+            : `${boardTotal} ${boardTotal === 1 ? "ordem" : "ordens"} no quadro${q ? " para a busca atual" : ""} · colunas Aprovada, Lavagem, Reforma, Manutenção e Pronta.`}
         </p>
       </section>
 

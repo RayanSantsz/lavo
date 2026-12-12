@@ -14,7 +14,7 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   title: {
-    default: "Lavô — Gestão de lavagem e reforma de estofados",
+    default: "Lavô — Gestão de estofados e climatização",
     template: "%s · Lavô",
   },
   description: messages.app.description,

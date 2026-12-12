@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Save, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,11 +8,13 @@ import { Modal } from "@/components/ui/modal";
 import { TextField } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import {
+  addAcCatalogTemplateAction,
   createCatalogItemAction,
+  updateSegmentsAction,
   updateTenantAction,
   type SettingsActionState,
 } from "@/server/actions/settings";
-import type { Tenant } from "@/domain/entities";
+import type { ServiceLine, Tenant } from "@/domain/entities";
 import { formatCurrencyInput, formatPhoneBR, parseCurrencyToCents } from "@/lib/masks";
 
 const initial: SettingsActionState = {};
@@ -150,3 +152,60 @@ export function NewCatalogItemDialog() {
     </Modal>
   );
 }
+
+export function SegmentSettingsForm({ segments }: { segments: ServiceLine[] }) {
+  const [state, formAction, pending] = useActionState(updateSegmentsAction, initial);
+  const { toast } = useToast();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (state.ok) {
+      toast({ title: "Linhas de serviço atualizadas" });
+      router.refresh();
+    } else if (state.error) {
+      toast({ title: "Não foi possível salvar", description: state.error, tone: "error" });
+    }
+  }, [state, router, toast]);
+
+  return (
+    <form action={formAction} className="flex flex-col gap-3">
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-field border border-border px-3 text-body text-fg">
+        <input type="checkbox" name="segments" value="estofados" defaultChecked={segments.includes("estofados")} className="size-4 accent-[var(--accent)]" />
+        <span><span className="block font-semibold">Estofados</span><span className="block text-caption text-fg-soft">Higienização, reforma e impermeabilização</span></span>
+      </label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-field border border-border px-3 text-body text-fg">
+        <input type="checkbox" name="segments" value="climatizacao" defaultChecked={segments.includes("climatizacao")} className="size-4 accent-[var(--accent)]" />
+        <span><span className="block font-semibold">Ar-condicionado</span><span className="block text-caption text-fg-soft">Equipamentos, manutenção e contratos preventivos</span></span>
+      </label>
+      {state.error ? <p role="alert" className="text-caption text-danger">{state.error}</p> : null}
+      <Button type="submit" variant="secondary" size="sm" loading={pending} icon={!pending ? <Save className="size-4" aria-hidden="true" /> : undefined}>
+        Salvar linhas
+      </Button>
+    </form>
+  );
+}
+
+export function AddAcCatalogButton() {
+  const [pending, startTransition] = useTransition();
+  const { toast } = useToast();
+  const router = useRouter();
+
+  function add() {
+    startTransition(async () => {
+      const result = await addAcCatalogTemplateAction();
+      if (result.error) {
+        toast({ title: "Não foi possível adicionar", description: result.error, tone: "error" });
+        return;
+      }
+      toast({ title: "Catálogo de climatização pronto", description: `${result.added ?? 0} serviço(s) adicionado(s).` });
+      router.refresh();
+    });
+  }
+
+  return (
+    <Button variant="secondary" size="sm" loading={pending} onClick={add} icon={!pending ? <Sparkles className="size-4" aria-hidden="true" /> : undefined}>
+      Catálogo de climatização
+    </Button>
+  );
+}
+

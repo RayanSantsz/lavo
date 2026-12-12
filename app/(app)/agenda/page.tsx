@@ -36,8 +36,8 @@ export const metadata: Metadata = { title: "Agenda e rotas" };
 
 const DAY_MS = 86_400_000;
 const WEEKDAY_INDEX: Record<string, number> = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
-const TYPE_LABEL = { coleta: "Coleta", servico: "Serviço", entrega: "Entrega" } as const;
-const TYPE_TONE = { coleta: "info", servico: "accent", entrega: "success" } as const;
+const TYPE_LABEL = { coleta: "Coleta", servico: "Serviço", entrega: "Entrega", manutencao: "Manutenção" } as const;
+const TYPE_TONE = { coleta: "info", servico: "accent", entrega: "success", manutencao: "warning" } as const;
 
 function parseAnchor(value?: string) {
   if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {

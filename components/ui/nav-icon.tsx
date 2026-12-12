@@ -3,6 +3,7 @@ import {
   Calendar,
   ClipboardCheck,
   CreditCard,
+  FileCheck2,
   FileText,
   Home,
   Package,
@@ -10,6 +11,7 @@ import {
   Truck,
   Users,
   Wallet,
+  Wind,
   type LucideIcon,
 } from "lucide-react";
 
@@ -25,6 +27,8 @@ export const navIconMap = {
   "bar-chart-3": BarChart3,
   settings: Settings,
   "credit-card": CreditCard,
+  wind: Wind,
+  "file-check": FileCheck2,
 } satisfies Record<string, LucideIcon>;
 
 export type NavIconName = keyof typeof navIconMap;

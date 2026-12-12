@@ -4,7 +4,22 @@ export type UUID = string;
 
 export type Role = "owner" | "manager" | "attendant" | "technician";
 
-export type ServiceCategory = "lavagem" | "reforma" | "impermeabilizacao" | "outro";
+export type ServiceLine = "estofados" | "climatizacao";
+
+export const SERVICE_CATEGORIES = [
+  "lavagem",
+  "reforma",
+  "impermeabilizacao",
+  "outro",
+  "diagnostico_ar",
+  "higienizacao_ar",
+  "manutencao_ar",
+  "reparo_ar",
+  "recarga_gas",
+  "instalacao_ar",
+] as const;
+
+export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
 
 export interface Tenant {
   id: UUID;
@@ -14,6 +29,11 @@ export interface Tenant {
   email: string;
   plan: PlanCode;
   logoUrl?: string;
+  /** Linhas de serviço habilitadas para o tenant. Padrão: apenas estofados. */
+  segments?: ServiceLine[];
+  technicalResponsibleName?: string;
+  technicalResponsibleDocument?: string;
+  artNumber?: string;
   createdAt: string;
 }
 
@@ -39,6 +59,121 @@ export interface Address {
   state: string;
   latitude?: number;
   longitude?: number;
+}
+
+/** Local de atendimento: permite vários imóveis/locais por cliente. */
+export interface Site {
+  id: UUID;
+  tenantId: UUID;
+  customerId: UUID;
+  label: string;
+  address: Address;
+  accessNotes?: string;
+  isPrimary: boolean;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string | null;
+}
+
+export type EquipmentType =
+  | "split_hi_wall"
+  | "split_piso_teto"
+  | "cassete"
+  | "janela"
+  | "multi_split"
+  | "portatil"
+  | "outro";
+
+export type EquipmentStatus = "ativo" | "manutencao" | "inativo";
+
+export interface Equipment {
+  id: UUID;
+  tenantId: UUID;
+  customerId: UUID;
+  siteId: UUID;
+  type: EquipmentType;
+  brand: string;
+  model: string;
+  serial?: string;
+  btu: number;
+  voltage?: string;
+  environment?: string;
+  indoorUnit?: string;
+  outdoorUnit?: string;
+  installedAt?: string;
+  warrantyUntil?: string;
+  status: EquipmentStatus;
+  notes?: string;
+  tag?: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string | null;
+  createdBy: UUID;
+}
+
+export type MaintenanceFrequency = "mensal" | "bimestral" | "trimestral" | "semestral" | "anual";
+export type MaintenanceContractStatus = "ativa" | "suspensa" | "encerrada";
+export type MaintenanceBillingMode = "mensal" | "por_visita" | "anual";
+export type MaintenanceVisitStatus = "prevista" | "agendada" | "concluida" | "atrasada" | "cancelada";
+
+export interface MaintenanceContract {
+  id: UUID;
+  tenantId: UUID;
+  customerId: UUID;
+  siteId: UUID;
+  /** Código legível do contrato (CT-0001). */
+  code: string;
+  status: MaintenanceContractStatus;
+  frequency: MaintenanceFrequency;
+  billingMode: MaintenanceBillingMode;
+  startDate: string;
+  endDate?: string;
+  monthlyValueCents?: number;
+  perVisitValueCents?: number;
+  nextVisitAt?: string;
+  assigneeId?: UUID;
+  pmocEnabled: boolean;
+  technicalResponsibleName?: string;
+  technicalResponsibleDocument?: string;
+  artNumber?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string | null;
+  createdBy: UUID;
+}
+
+export interface MaintenanceContractEquipment {
+  tenantId: UUID;
+  contractId: UUID;
+  equipmentId: UUID;
+  createdAt: string;
+}
+
+export interface MaintenanceVisit {
+  id: UUID;
+  tenantId: UUID;
+  contractId: UUID;
+  /** Competência da visita (AAAA-MM). */
+  periodKey: string;
+  dueDate: string;
+  status: MaintenanceVisitStatus;
+  workOrderId?: UUID;
+  appointmentId?: UUID;
+  completedAt?: string;
+  createdAt: string;
+}
+
+export interface ContractInvoice {
+  id: UUID;
+  tenantId: UUID;
+  contractId: UUID;
+  periodKey: string;
+  amountCents: number;
+  dueDate: string;
+  status: "aberta" | "paga" | "vencida";
+  paidAt?: string;
+  createdAt: string;
 }
 
 export interface Customer {
@@ -67,6 +202,7 @@ export interface ServiceCatalogItem {
   id: UUID;
   tenantId: UUID;
   name: string;
+  line?: ServiceLine;
   category: ServiceCategory;
   basePriceCents: number;
   unit: string;
@@ -81,7 +217,9 @@ export interface QuoteItem {
   id: UUID;
   description: string;
   serviceId?: UUID;
+  line?: ServiceLine;
   category: ServiceCategory;
+  equipmentId?: UUID;
   quantity: number;
   unitPriceCents: number;
 }
@@ -101,6 +239,8 @@ export interface Quote {
   tenantId: UUID;
   number: number;
   customerId: UUID;
+  line?: ServiceLine;
+  siteId?: UUID;
   status: QuoteStatus;
   items: QuoteItem[];
   discountCents: number;
@@ -116,10 +256,22 @@ export interface Quote {
   createdBy: UUID;
 }
 
+export interface ChecklistEntry {
+  key: string;
+  label: string;
+  done: boolean;
+  note?: string;
+  value?: string;
+}
+
 export interface WorkOrderItem {
   id: UUID;
   piece: string;
+  line?: ServiceLine;
   services: ServiceCategory[];
+  equipmentId?: UUID;
+  checklist?: ChecklistEntry[];
+  measurements?: Record<string, string>;
   stage: WorkOrderStage;
   priceCents: number;
   assigneeId?: UUID;
@@ -132,6 +284,9 @@ export interface WorkOrder {
   number: number;
   customerId: UUID;
   quoteId?: UUID;
+  line?: ServiceLine;
+  siteId?: UUID;
+  contractId?: UUID;
   status: WorkOrderStatus;
   items: WorkOrderItem[];
   deadline: string;
@@ -159,6 +314,7 @@ export interface Photo {
   tenantId: UUID;
   workOrderId?: UUID;
   quoteId?: UUID;
+  equipmentId?: UUID;
   kind: PhotoKind;
   key: string;
   contentType: string;
@@ -186,10 +342,11 @@ export interface Appointment {
   id: UUID;
   tenantId: UUID;
   workOrderId: UUID;
-  type: "coleta" | "servico" | "entrega";
+  type: "coleta" | "servico" | "entrega" | "manutencao";
   startsAt: string;
   endsAt: string;
   assigneeId?: UUID;
+  contractId?: UUID;
   notes?: string;
   createdAt: string;
 }
@@ -198,6 +355,7 @@ export interface StockItem {
   id: UUID;
   tenantId: UUID;
   name: string;
+  category?: "insumo" | "peca" | "gas" | "epi" | "outro";
   unit: string;
   balance: number;
   minimum: number;
@@ -214,6 +372,7 @@ export interface StockMovement {
   quantity: number;
   reason?: string;
   workOrderId?: UUID;
+  equipmentId?: UUID;
   createdAt: string;
   createdBy: UUID;
 }
@@ -224,7 +383,7 @@ export interface Plan {
   code: PlanCode;
   name: string;
   priceCents: number;
-  limits: { users: number; workOrdersPerMonth: number; storageGb: number };
+  limits: { users: number; workOrdersPerMonth: number; storageGb: number; equipment: number; contracts: number };
   features: string[];
 }
 
@@ -269,9 +428,15 @@ export interface DatabaseShape {
   tenants: Tenant[];
   users: User[];
   customers: Customer[];
+  sites: Site[];
+  equipment: Equipment[];
   catalog: ServiceCatalogItem[];
   quotes: Quote[];
   workOrders: WorkOrder[];
+  maintenanceContracts: MaintenanceContract[];
+  maintenanceContractEquipment: MaintenanceContractEquipment[];
+  maintenanceVisits: MaintenanceVisit[];
+  contractInvoices: ContractInvoice[];
   photos: Photo[];
   payments: Payment[];
   appointments: Appointment[];

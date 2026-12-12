@@ -4,7 +4,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import type { Role } from "@/domain/entities";
+import type { Role, ServiceLine } from "@/domain/entities";
 import { SidebarNav } from "@/components/feature/shell/sidebar-nav";
 import { MobileNav } from "@/components/feature/shell/mobile-nav";
 import { Topbar, type ShellAlert } from "@/components/feature/shell/topbar";
@@ -13,12 +13,13 @@ interface AppShellProps {
   user: { name: string; email: string; role: Role };
   tenantName: string;
   planLabel: string;
+  segments?: ServiceLine[];
   usage?: { workOrders: number; limit: number };
   alerts?: ShellAlert[];
   children: ReactNode;
 }
 
-export function AppShell({ user, tenantName, planLabel, usage, alerts = [], children }: AppShellProps) {
+export function AppShell({ user, tenantName, planLabel, segments, usage, alerts = [], children }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
   const isDashboard = pathname === "/";
@@ -26,7 +27,7 @@ export function AppShell({ user, tenantName, planLabel, usage, alerts = [], chil
   return (
     <div className="min-h-dvh bg-canvas">
       <aside className="fixed inset-y-0 left-0 hidden w-[236px] desk:block">
-        <SidebarNav user={user} tenantName={tenantName} planLabel={planLabel} usage={usage} />
+        <SidebarNav user={user} tenantName={tenantName} planLabel={planLabel} segments={segments} usage={usage} />
       </aside>
 
       <DialogPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>
@@ -50,6 +51,7 @@ export function AppShell({ user, tenantName, planLabel, usage, alerts = [], chil
               user={user}
               tenantName={tenantName}
               planLabel={planLabel}
+              segments={segments}
               usage={usage}
               onNavigate={() => setMenuOpen(false)}
             />
