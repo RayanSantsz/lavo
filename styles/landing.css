@@ -3604,7 +3604,7 @@
     height: min(64vh, 470px);
     min-height: 0;
     flex: none;
-    transform: translate(-50%, -50%) translateX(var(--mx, 0%)) translateY(var(--my, 0px)) rotate(var(--mr, 0deg)) scale(var(--ms, 1)) !important;
+    transform: translate(-50%, -50%) translateX(calc(var(--mx, 0%) * 5.2)) translateY(var(--my, 0px)) scale(var(--ms, 1)) !important;
     opacity: var(--mo, 1) !important;
     scroll-snap-align: none;
   }
