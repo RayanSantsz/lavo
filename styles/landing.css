@@ -3650,3 +3650,51 @@
     transition: opacity 0.25s var(--ease);
   }
 }
+
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 900px) and (min-height: 700px) {
+  .lv-method {
+    min-height: 300vh;
+    padding: 0;
+  }
+
+  .lv-method__stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    padding: 82px 0 24px;
+  }
+
+  .lv-method__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 2vh;
+  }
+
+  .lv-method__grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .lv-ring {
+    width: min(40vw, 180px);
+  }
+
+  .lv-steps {
+    gap: 8px;
+  }
+
+  .lv-step h3 {
+    font-size: clamp(1.4rem, 5.4vw, 2rem);
+  }
+
+  .lv-step p {
+    font-size: 0.82rem;
+  }
+}
