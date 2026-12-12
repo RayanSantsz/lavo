@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CheckCircle2,
   CreditCard,
+  FileCheck2,
   Filter,
   Info,
   Receipt,
@@ -135,6 +136,52 @@ export default async function FinancePage({
               </Card>
             ))}
           </section>
+
+          <Card className="p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <CardHeader
+                icon={FileCheck2}
+                title="Contratos preventivos"
+                description="Receita recorrente e faturas do contrato"
+              />
+              <Link href="/contratos" className="text-caption font-semibold text-accent hover:underline">Ver contratos</Link>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-field bg-surface-sunken p-3">
+                <p className="text-caption text-fg-soft">Receita recorrente</p>
+                <p className="text-title font-extrabold text-fg tabular">{formatBRL(finance.contractMrrCents, { compact: true })}</p>
+                <p className="text-caption text-fg-muted">equivalente mensal</p>
+              </div>
+              <div className="rounded-field bg-surface-sunken p-3">
+                <p className="text-caption text-fg-soft">Contratos a receber</p>
+                <p className="text-title font-extrabold text-fg tabular">{formatBRL(finance.contractReceivableCents, { compact: true })}</p>
+                <p className="text-caption text-fg-muted">faturas abertas</p>
+              </div>
+              <div className="rounded-field bg-surface-sunken p-3">
+                <p className="text-caption text-fg-soft">Faturas abertas</p>
+                <p className="text-title font-extrabold text-fg tabular">{finance.contractInvoices.filter((invoice) => invoice.status !== "paga").length}</p>
+                <p className="text-caption text-fg-muted">no contrato</p>
+              </div>
+            </div>
+            {finance.contractInvoices.length > 0 ? (
+              <ul className="mt-3 divide-y divide-border">
+                {finance.contractInvoices.slice(0, 4).map((invoice) => (
+                  <li key={invoice.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                    <Link href={`/contratos/${invoice.contractId}`} className="min-w-0">
+                      <span className="block text-body font-semibold text-fg">{invoice.contractCode} · {invoice.customerName}</span>
+                      <span className="block text-caption text-fg-soft">competência {invoice.periodKey} · vence {formatDate(invoice.dueDate)}</span>
+                    </Link>
+                    <span className="flex items-center gap-2">
+                      <span className="text-body font-semibold text-fg tabular">{formatBRL(invoice.amountCents)}</span>
+                      <Badge tone={invoice.status === "paga" ? "success" : invoice.status === "vencida" ? "danger" : "warning"} dot={false}>
+                        {invoice.status === "paga" ? "Paga" : invoice.status === "vencida" ? "Vencida" : "Aberta"}
+                      </Badge>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Card>
 
           <div className="grid gap-5 xl:grid-cols-[1.65fr_1fr]">
             <div className="flex min-w-0 flex-col gap-5">

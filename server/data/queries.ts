@@ -39,6 +39,7 @@ import {
 } from "@/domain/work-order/status";
 import { effectiveQuoteStatus } from "@/domain/quote";
 import { SERVICE_CATEGORY_LABEL } from "@/domain/services";
+import { contractMonthlyCents } from "@/domain/contracts";
 import { PLANS, planFor } from "@/domain/plans";
 import { readDb } from "@/server/db/store";
 import { ROLE_LABEL } from "@/domain/permissions";
@@ -867,9 +868,48 @@ export async function getFinance(tenantId: string) {
       };
     });
 
+    const contractRows = db.contractInvoices
+      .filter((invoice) => invoice.tenantId === tenantId)
+      .map((invoice) => {
+        const contract = db.maintenanceContracts.find((entry) => entry.id === invoice.contractId);
+        const customer = contract ? findCustomer(db, tenantId, contract.customerId) : undefined;
+        return {
+          id: invoice.id,
+          contractId: invoice.contractId,
+          contractCode: contract?.code ?? "CT",
+          customerName: customer?.name ?? "Cliente removido",
+          periodKey: invoice.periodKey,
+          amountCents: invoice.amountCents,
+          dueDate: invoice.dueDate,
+          status: invoice.status,
+          paidAt: invoice.paidAt,
+        };
+      })
+      .sort((a, b) => b.dueDate.localeCompare(a.dueDate));
+    const activeContracts = db.maintenanceContracts.filter(
+      (contract) => contract.tenantId === tenantId && contract.status === "ativa" && !contract.deletedAt,
+    );
+    const contractMrrCents = activeContracts.reduce(
+      (sum, contract) =>
+        sum +
+        contractMonthlyCents({
+          billingMode: contract.billingMode,
+          monthlyValueCents: contract.monthlyValueCents,
+          perVisitValueCents: contract.perVisitValueCents,
+          frequency: contract.frequency,
+        }),
+      0,
+    );
+    const contractReceivableCents = contractRows
+      .filter((invoice) => invoice.status !== "paga")
+      .reduce((sum, invoice) => sum + invoice.amountCents, 0);
+
     return {
       receivedThisMonthCents,
       receivableCents: receivable.reduce((sum, row) => sum + row.amountCents, 0),
+      contractMrrCents,
+      contractReceivableCents,
+      contractInvoices: contractRows,
       expensesThisMonthCents,
       marginPercent:
         receivedThisMonthCents > 0
