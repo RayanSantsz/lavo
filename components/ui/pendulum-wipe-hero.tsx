@@ -228,7 +228,7 @@ const css =
   ".pwh-tool svg{width:18px;height:18px;flex:none}" +
   ".pwh-menu{display:none}" +
   ".pwh-face--dark .pwh-head{text-shadow:0 2px 28px rgba(0,0,0,.5)}" +
-  ".pwh-head{position:absolute;left:var(--pwh-g);right:var(--pwh-g);top:42%;transform:translateY(-50%);z-index:2;margin:0;text-align:center;white-space:pre-line;font-family:var(--font-baloo),'Arial Black',Impact,sans-serif;font-weight:800;line-height:.9;letter-spacing:-.02em;pointer-events:none;user-select:none;-webkit-user-select:none}" +
+  ".pwh-head{position:absolute;left:var(--pwh-g);right:var(--pwh-g);top:42%;transform:translateY(-50%);z-index:2;margin:0;text-align:center;white-space:pre-line;font-family:'PwhDisplay','Arial Black',Impact,sans-serif;font-weight:900;line-height:.9;letter-spacing:-.01em;pointer-events:none;user-select:none;-webkit-user-select:none}" +
   ".pwh-line{display:block}" +
   ".pwh-foot{position:absolute;left:var(--pwh-g);right:var(--pwh-g);bottom:var(--pwh-g);z-index:2;display:flex;flex-direction:column;align-items:center;gap:18px}" +
   ".pwh-tagline{margin:0;font-size:15px;line-height:1.4;text-align:center;opacity:.86;max-width:36em}" +
@@ -373,7 +373,7 @@ export function PendulumWipeHero({
       const g = Math.max(16, Math.min(48, w * 0.034))
       const ctx = document.createElement("canvas").getContext("2d")
       if (!ctx) return
-      ctx.font = "800 100px 'Baloo 2', 'Arial Black', sans-serif"
+      ctx.font = "900 100px PwhDisplay, 'Arial Black', sans-serif"
       const avail = w - 2 * g - 8
       const sizeOf = (t: string) => {
         const ls = lines(t)
@@ -403,7 +403,7 @@ export function PendulumWipeHero({
     measure()
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
     if (fonts) {
-      Promise.all([fonts.load("800 100px 'Baloo 2'"), fonts.load("600 16px 'Onest'")])
+      Promise.all([fonts.load("900 100px PwhDisplay"), fonts.load("600 16px 'Onest'")])
         .then(measure)
         .catch(() => {})
     }
@@ -414,21 +414,6 @@ export function PendulumWipeHero({
       ro.disconnect()
     }
   }, [questions, answers])
-
-  // Keep the copy moving even when the swing is clamped on small screens.
-  React.useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    const timer = window.setInterval(() => {
-      const st = live.current
-      const next = {
-        L: (st.faces.L + 1) % Math.max(1, answers.length),
-        R: (st.faces.R + 1) % Math.max(1, questions.length),
-      }
-      st.faces = next
-      setFaces({ ...next })
-    }, 4800)
-    return () => window.clearInterval(timer)
-  }, [answers.length, questions.length])
 
   // The loop.
   React.useEffect(() => {
@@ -473,8 +458,7 @@ export function PendulumWipeHero({
       const cx = w / 2
       const cy = h * 0.42
       const zone = spanOf(p, cx - f.w / 2, cy - f.h / 2, cx + f.w / 2, cy + f.h / 2)
-      const maxAmp = Math.asin(Math.max(0.08, (w / 2 - cs / 2 - 12) / Math.max(1, L)))
-      const copyAmp = Math.min(maxAmp, Math.max(-zone[0], zone[1]) + 0.06)
+      const copyAmp = Math.max(-zone[0], zone[1]) + 0.06
       const idle = now - st.lastUser > 3200 && !st.drag
       let torque = 0
       if (!st.reduced && !st.drag && st.autoplay && idle && t > 1.6) torque = pumpTorque(s, Math.min(1.05, copyAmp + 0.03))
@@ -749,7 +733,7 @@ export function PendulumWipeHero({
             </button>
           </div>
         </header>
-        <h1 key={idx} className="pwh-head" style={{ fontSize: fs ? fs.toFixed(2) + "px" : "11cqw", visibility: fit ? "visible" : "hidden" }}>
+        <h1 className="pwh-head" style={{ fontSize: fs ? fs.toFixed(2) + "px" : "11cqw", visibility: fit ? "visible" : "hidden" }}>
           {lines(list[idx] ?? "").map((l, i) => (
             // The entrance runs on the lines, never on the h1, so its end state
             // can't wipe the h1's translateY(-50%) centring.
