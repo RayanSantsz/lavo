@@ -228,7 +228,7 @@ const css =
   ".pwh-tool svg{width:18px;height:18px;flex:none}" +
   ".pwh-menu{display:none}" +
   ".pwh-face--dark .pwh-head{text-shadow:0 2px 28px rgba(0,0,0,.5)}" +
-  ".pwh-head{position:absolute;left:var(--pwh-g);right:var(--pwh-g);top:42%;transform:translateY(-50%);z-index:2;margin:0;text-align:center;white-space:pre-line;font-family:'PwhDisplay','Arial Black',Impact,sans-serif;font-weight:900;line-height:.9;letter-spacing:-.01em;pointer-events:none;user-select:none;-webkit-user-select:none}" +
+  ".pwh-head{position:absolute;left:var(--pwh-g);right:var(--pwh-g);top:42%;transform:translateY(-50%);z-index:2;margin:0;text-align:center;white-space:pre-line;font-family:var(--font-baloo),'Arial Black',Impact,sans-serif;font-weight:800;line-height:.9;letter-spacing:-.02em;pointer-events:none;user-select:none;-webkit-user-select:none}" +
   ".pwh-line{display:block}" +
   ".pwh-foot{position:absolute;left:var(--pwh-g);right:var(--pwh-g);bottom:var(--pwh-g);z-index:2;display:flex;flex-direction:column;align-items:center;gap:18px}" +
   ".pwh-tagline{margin:0;font-size:15px;line-height:1.4;text-align:center;opacity:.86;max-width:36em}" +
@@ -373,7 +373,7 @@ export function PendulumWipeHero({
       const g = Math.max(16, Math.min(48, w * 0.034))
       const ctx = document.createElement("canvas").getContext("2d")
       if (!ctx) return
-      ctx.font = "900 100px PwhDisplay, 'Arial Black', sans-serif"
+      ctx.font = "800 100px 'Baloo 2', 'Arial Black', sans-serif"
       const avail = w - 2 * g - 8
       const sizeOf = (t: string) => {
         const ls = lines(t)
@@ -403,7 +403,7 @@ export function PendulumWipeHero({
     measure()
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
     if (fonts) {
-      Promise.all([fonts.load("900 100px PwhDisplay"), fonts.load("600 16px 'Onest'")])
+      Promise.all([fonts.load("800 100px 'Baloo 2'"), fonts.load("600 16px 'Onest'")])
         .then(measure)
         .catch(() => {})
     }

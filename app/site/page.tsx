@@ -84,7 +84,7 @@ const MODULES = [
     icon: Users,
     title: "Clientes",
     img: "/landing/ph-clientes.jpg",
-    alt: "Família reunida na sala de casa, cliente do serviço de estofados",
+    alt: "Sala de estar com sofá, mesa lateral e caderno de atendimento",
     text: "Histórico, endereço, preferências e consentimento no mesmo cadastro.",
     tags: ["PF e PJ", "CEP", "LGPD"],
   },
@@ -92,7 +92,7 @@ const MODULES = [
     icon: FileText,
     title: "Orçamentos",
     img: "/landing/ph-orcamentos.jpg",
-    alt: "Rolos de tecido para escolha e orçamento de estofados",
+    alt: "Amostras de tecido, rolos, prancheta e trena sobre a bancada",
     text: "Preço por peça, deslocamento, desconto e aprovação por link.",
     tags: ["Catálogo", "WhatsApp", "Validade"],
   },
@@ -100,7 +100,7 @@ const MODULES = [
     icon: ClipboardCheck,
     title: "Ordens",
     img: "/landing/ph-ordens.jpg",
-    alt: "Equipe trabalhando na produção de estofados",
+    alt: "Cadeira em reforma na oficina de estofados",
     text: "Etapas, fotos, materiais e status macro calculado por item.",
     tags: ["Lavagem", "Reforma", "Checklist"],
   },
@@ -108,7 +108,7 @@ const MODULES = [
     icon: CalendarDays,
     title: "Agenda",
     img: "/landing/ph-agenda.jpg",
-    alt: "Equipe de limpeza planejando a agenda do dia",
+    alt: "Agenda aberta com mapa de rota, chaves, celular e escova sobre a mesa",
     text: "Semana por equipe, janelas de atendimento e rotas sem sobreposição.",
     tags: ["Técnicos", "Rotas", "Conflitos"],
   },
@@ -116,7 +116,7 @@ const MODULES = [
     icon: Package,
     title: "Estoque",
     img: "/landing/ph-estoque.jpg",
-    alt: "Rolos de linha e insumos no estoque",
+    alt: "Prateleira com tecidos, espumas, frascos e ferramentas",
     text: "Saldo, mínimo e consumo vinculado a cada ordem de serviço.",
     tags: ["Insumos", "Baixa", "Alerta"],
   },
@@ -124,7 +124,7 @@ const MODULES = [
     icon: Wallet,
     title: "Financeiro",
     img: "/landing/ph-financeiro.jpg",
-    alt: "Mesa de trabalho com notas e calculadora para fechar o mês",
+    alt: "Mesa com calculadora, papéis, moedas e caderno para fechar o mês",
     text: "Recebíveis, despesas, ticket médio e margem estimada por serviço.",
     tags: ["PIX", "A receber", "Margem"],
   },
@@ -739,7 +739,7 @@ export default function LandingPage() {
         <div className="lv-wrap">
           <div className="lv-footer__top">
             <p className="lv-footer__bye">
-              Até<span className="lv-footer__period" aria-hidden="true" />
+              Lavô<span className="lv-footer__period" aria-hidden="true" />
             </p>
             <a className="lv-link lv-footer__cta" href="/cadastro" style={{ color: "var(--mint)" }}>
               Começar grátis <ArrowUpRight size={15} aria-hidden="true" />
