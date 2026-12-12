@@ -307,7 +307,11 @@ export default function LandingPage() {
       <main>
         {/* ------------------------------------------------------------ hero */}
         <section id="topo" className="lv-hero-wipe">
-          <PendulumWipeHero beforeImage="/landing/sofa-sujo.jpg" afterImage="/landing/sofa.jpg" />
+          <PendulumWipeHero
+            beforeImage="/landing/header-sujo.jpg"
+            afterImage="/landing/header-limpo.jpg"
+            tagline="Higienização de estofados e manutenção de ar-condicionado, com o sistema que organiza do orçamento à entrega."
+          />
         </section>
 
         {/* ------------------------------------------------------- manifesto */}
