@@ -7,7 +7,7 @@
 | Item | Valor |
 | --- | --- |
 | RPO (perda máxima) | 24 h; o dump roda às 02:30 e, se o PC estiver desligado, na próxima inicialização |
-| RTO (tempo de volta) | 6,1 s medido no ensaio de 13/12/2026 (banco de ~31 KB; cresce com o uso) |
+| RTO (tempo de volta) | 0,7 s no último ensaio; 6,1 s no pior (banco de ~31 KB; cresce com o uso) |
 | Frequência | diária, tarefa `Lavo Backup Diario` |
 | Retenção | 30 dumps diários + o primeiro de cada mês por 12 meses |
 | Cifra | AES-256-GCM; a chave não fica junto do dump no OneDrive |
@@ -98,6 +98,26 @@ alter table public.lavo_state enable row level security;
 
 > Depois da migração relacional (0002), o restore muda: aplique a 0002 em um banco vazio para criar tabelas, donos e grants; depois restaure **somente os dados** com `pg_restore --data-only`. Restaurar o dump inteiro por cima de um schema já migrado pode duplicar DDL.
 
+## Staging da Fase 6
+
+O staging não fica no Supabase: o plano Free já tem dois projetos e um terceiro não é necessário. Tudo roda no cluster local, descartável.
+
+| Alvo | Para quê | Estado em 13/12/2026 |
+| --- | --- | --- |
+| schema `lavo_stage` | harness isolado da 0002, com dois tenants de teste | 39/39 checagens aprovadas |
+| banco `lavo_staging` | 0002 + `lavo_state` real para o importador | 24 tabelas, 46 FKs, portão aprovado |
+
+```powershell
+# harness isolado (recria o schema e roda as asserções de RLS)
+$env:LAVO_STAGE_DATABASE_URL="postgresql://postgres@127.0.0.1:55432/postgres"
+$env:LAVO_STAGE_SSL="disable"
+node scripts/stage-relacional.mjs --reset
+```
+
+O `lavo_staging` já está com a 0002 aplicada. Se rodar `npm run db:staging`, ele volta ao dump e **perde** a 0002: reaplique com `psql -f prisma/migrations/0002_relacional/migration.sql` antes de importar. O portão `npm run db:staging:check` confere 24 tabelas, RLS + FORCE, policies por comando e zero grants para `anon`/`authenticated`.
+
+**Nada da 0002 foi aplicado no Supabase publicado.** Os papéis `lavo_migrator` e `lavo_auth` já existem lá (NOLOGIN, BYPASSRLS), mas as tabelas de negócio só entram depois do importador, do teste A/B e da janela.
+
 ## Antes do cutover relacional
 
 1. Rode `npm run db:dump` com o sistema congelado.
@@ -117,6 +137,6 @@ alter table public.lavo_state enable row level security;
 
 ## Evidências
 
-- `D:\Lavo-backups\drills\drill-2026-12-13T22-50-53-723Z.md`: restore OK, SHA-256 igual, RTO 6,1 s.
+- `D:\Lavo-backups\drills\drill-2026-12-13T23-23-03-017Z.md`: restore OK, SHA-256 igual, RTO 0,7 s.
 - Tarefa `Lavo Backup Diario`: última execução 13/12/2026 19:46, resultado 0, próxima 14/12/2026 02:30.
-- Primeiro backup automático espelhado: `lavo-2026-12-13T22-46-50-601Z.dump.enc` (31 KB) em `D:\Lavo-backups` e no OneDrive.
+- Backup automático espelhado mais recente: `lavo-2026-12-13T23-22-44-044Z.dump.enc` (31 KB) em `D:\Lavo-backups` e no OneDrive.

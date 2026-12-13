@@ -16,7 +16,7 @@
 | Verificação | Comando | Resultado |
 | :--- | :--- | :--- |
 | Instalação limpa | `npm ci` | 529 pacotes, 0 vulnerabilidades |
-| Qualidade | `npm run verify` | 19 arquivos, **263 testes verdes**, lint/tipos/tokens OK |
+| Qualidade | `npm run verify` | 21 arquivos, **308 testes verdes**, lint/tipos/tokens OK |
 | Build | `npm run build` | concluído |
 | Saúde | `GET /api/health` | HTTP 200, `status: ok` |
 | Banco | `npm run db:check` | **Postgres OK** — `lavo_state/main` existe |
@@ -161,7 +161,16 @@ final estão nas restrições da chave e configurar
   incluindo leitura por tenant, insert cruzado negado, FK composta, login,
   token público, snapshot e signup.
 - `tests/unit/migration-sql.test.ts`: 25 testes estáticos de cobertura/segurança.
-- `verify` passou a **288 testes**.
+- `scripts/import-jsonb.mjs`: importador idempotente do jsonb para as 24 tabelas
+  de negócio + espelho, com checksum canônico por tenant.
+- **Gate do importador (staging local, 26/26 checagens):**
+  - backup real: 11 tenants, 556 linhas, 11/11 checksums iguais
+    (agregado `12e36362…f2e`);
+  - segunda execução: contagens e checksums idênticos;
+  - A/B como `lavo_app`: 0 linhas sem GUC, A não vê B, insert cruzado `42501`;
+  - espelho com 13 tenants; truncar → restaurar do espelho → 13/13 checksums
+    iguais (agregado `a81678e6…1ca`).
+- `verify` passou a **308 testes**.
 - **Nada foi aplicado no Supabase.** A execução depende de staging com role
   admin (criar `lavo_migrator`/`lavo_auth`), plano com backup e janela aprovada.
 
