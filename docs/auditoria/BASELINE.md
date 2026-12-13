@@ -106,7 +106,10 @@ Relatório completo: [`QA-EXECUCAO.md`](./QA-EXECUCAO.md).
 `LAVO_DB_PROVIDER=file` e `LAVO_DATA_DIR=.data/e2e`. O comando apaga o seed
 antes de subir, então cada execução começa do zero e **não toca no Supabase**.
 
-- `npm run test:e2e`: **10/10 testes verdes** (desktop + mobile) em 1 minuto.
+- `npm run test:e2e`: **14/14 testes verdes** (desktop + mobile) em 1,2 min.
+- Cobre o fluxo crítico completo (cliente → orçamento → aprovação → OS →
+  entrega → conta a receber → baixa), climatização, onboarding, logout e
+  bloqueio do financeiro para técnico.
 - O Postgres de produção manteve os mesmos dados de negócio; a única diferença
   observada foi o `sessionVersion` do usuário demo, causada por logout.
 
