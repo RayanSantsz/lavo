@@ -63,7 +63,7 @@ npm run db:check
 - A tabela `lavo_state` fica com RLS habilitado e sem grants para `anon`/`authenticated`.
   O acesso é somente pelo servidor usando `DATABASE_URL` (role `postgres`/serviço).
 - Nunca exponha `DATABASE_URL` no cliente. Ela não tem prefixo `NEXT_PUBLIC_`.
-- Faça backup/PITR no Supabase e teste a restauração antes de operar contratos reais.
+- Faça backup do banco e teste a restauração antes de operar contratos reais. O plano Free não tem PITR; o dump diário próprio, com cifra e ensaio de restore, está em [BACKUP-RESTORE.md](BACKUP-RESTORE.md).
 - Em produção, use uma senha forte e rotacione se a string vazar.
 
 ## Verificação

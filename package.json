@@ -19,6 +19,11 @@
     "verify": "npm run lint && npm run typecheck && npm run check:tokens && npm run test",
     "db:check": "node scripts/db-check.mjs",
     "db:backup": "node scripts/db-backup.mjs",
+    "db:dump": "node scripts/db-dump.mjs",
+    "db:drill": "node scripts/db-restore-drill.mjs",
+    "db:staging": "node scripts/db-restore-drill.mjs --database lavo_staging",
+    "db:staging:check": "node scripts/db-staging-check.mjs",
+    "db:decrypt": "node scripts/db-decrypt.mjs",
     "qa:telas": "node scripts/qa-screens.mjs"
   },
   "dependencies": {
