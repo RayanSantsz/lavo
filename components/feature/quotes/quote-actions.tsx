@@ -154,7 +154,7 @@ export function QuoteActions({
         ) : null
       ) : null}
 
-      {!isDraft && whatsappHref ? (
+      {canSend && !isDraft && whatsappHref ? (
         <LinkButton
           variant={status === "enviado" ? "primary" : "secondary"}
           href={whatsappHref}

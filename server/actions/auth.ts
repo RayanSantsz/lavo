@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { readDb, mutateDb } from "@/server/db/store";
-import { createSession, destroySession } from "@/server/auth/session";
+import { createSession, destroySession, getSessionUser } from "@/server/auth/session";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { demoLoginEnabled } from "@/server/auth/demo";
 import { createRateLimiter, getClientIp } from "@/server/auth/rate-limit";
@@ -96,6 +96,7 @@ export async function signInAction(_prev: AuthState, formData: FormData): Promis
     name: user.name,
     email: user.email,
     role: user.role,
+    sessionVersion: user.sessionVersion ?? 0,
   });
   redirect("/");
 }
@@ -118,6 +119,7 @@ export async function demoSignInAction(): Promise<void> {
     name: user.name,
     email: user.email,
     role: user.role,
+    sessionVersion: user.sessionVersion ?? 0,
   });
   redirect("/");
 }
@@ -212,13 +214,20 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
     name: parsed.data.name,
     email,
     role: "owner",
+    sessionVersion: 0,
   });
   redirect("/onboarding");
 }
 
 export async function signOutAction(): Promise<void> {
+  const user = await getSessionUser();
+  if (user) {
+    await mutateDb((db) => {
+      const entry = db.users.find((candidate) => candidate.id === user.id);
+      if (entry) entry.sessionVersion = (entry.sessionVersion ?? 0) + 1;
+    });
+  }
   await destroySession();
-  redirect("/entrar");
 }
 
 export async function recoverAction(_prev: AuthState, formData: FormData): Promise<AuthState> {

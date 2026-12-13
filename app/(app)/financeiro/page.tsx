@@ -25,6 +25,8 @@ import { formatBRL, formatDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { CashflowChart } from "@/components/feature/finance/cashflow-chart";
 import { MarkPaidButton } from "@/components/feature/finance/mark-paid-button";
+import { PaymentDialog } from "@/components/feature/finance/payment-dialog";
+import { can } from "@/domain/permissions";
 import { onlyDigits } from "@/lib/masks";
 
 export const metadata: Metadata = { title: "Financeiro" };
@@ -53,6 +55,7 @@ export default async function FinancePage({
   const tab = typeof params.aba === "string" && TABS.some((entry) => entry.id === params.aba) ? params.aba : "visao";
   const q = typeof params.q === "string" ? params.q : "";
   const [finance, stock] = await Promise.all([getFinance(user.tenantId), getStock(user.tenantId)]);
+  const canFinance = can(user.role, "finance:write");
 
   const payments = finance.payments.filter((payment) => {
     if (!q) return true;
@@ -85,15 +88,20 @@ export default async function FinancePage({
     <div className="flex flex-col gap-6 pb-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <h1 className="text-display font-extrabold tracking-[-0.03em] text-fg">Financeiro e materiais</h1>
-        <label className="inline-flex items-center gap-2 rounded-field border border-border bg-surface px-3 py-2 text-body text-fg-soft">
-          <CalendarDays className="size-4" aria-hidden="true" />
-          <span className="sr-only">Período</span>
-          <select className="h-6 cursor-pointer bg-transparent text-body font-medium text-fg focus:outline-none" defaultValue="mes">
-            <option value="mes">Este mês</option>
-            <option value="anterior">Mês anterior</option>
-            <option value="trimestre">Últimos 3 meses</option>
-          </select>
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          {canFinance && finance.paymentOrders.length > 0 ? (
+            <PaymentDialog orders={finance.paymentOrders} />
+          ) : null}
+          <label className="inline-flex items-center gap-2 rounded-field border border-border bg-surface px-3 py-2 text-body text-fg-soft">
+            <CalendarDays className="size-4" aria-hidden="true" />
+            <span className="sr-only">Período</span>
+            <select className="h-6 cursor-pointer bg-transparent text-body font-medium text-fg focus:outline-none" defaultValue="mes">
+              <option value="mes">Este mês</option>
+              <option value="anterior">Mês anterior</option>
+              <option value="trimestre">Últimos 3 meses</option>
+            </select>
+          </label>
+        </div>
       </div>
 
       <nav aria-label="Seções do financeiro" className="flex flex-wrap items-center gap-1">

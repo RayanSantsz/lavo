@@ -12,6 +12,7 @@ import { parseDateOnly } from "@/server/services/dates";
 import type { Payment } from "@/domain/entities";
 
 export interface PaymentActionState {
+  ok?: boolean;
   error?: string;
   fieldErrors?: Record<string, string[]>;
 }
@@ -166,5 +167,5 @@ export async function createPaymentAction(
     revalidatePath("/entregas");
   }
 
-  return {};
+  return { ok: true };
 }

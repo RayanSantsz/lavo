@@ -1,0 +1,124 @@
+# Baseline de produção — execução 13/12/2026
+
+**Branch:** `chore/baseline-producao`
+**Ambiente de verificação:** build de produção local (`next start` na porta 3301)
+**Banco:** Supabase Postgres 17.12 (`lavo_state`, uma linha `jsonb`)
+
+> **Área congelada:** o herói da landing (foto, título, CTA, pêndulo, barra e
+> animação) está congelado por decisão do dono em 13/12/2026 e registrado em
+> `AGENTS.md`. Nenhuma alteração deve ser feita nessa área sem nova referência
+> aprovada.
+
+---
+
+## Fase 0 — Baseline e ambiente
+
+| Verificação | Comando | Resultado |
+| :--- | :--- | :--- |
+| Instalação limpa | `npm ci` | 529 pacotes, 0 vulnerabilidades |
+| Qualidade | `npm run verify` | 18 arquivos, **261 testes verdes**, lint/tipos/tokens OK |
+| Build | `npm run build` | concluído |
+| Saúde | `GET /api/health` | HTTP 200, `status: ok` |
+| Banco | `npm run db:check` | **Postgres OK** — `lavo_state/main` existe |
+| Backup | `npm run db:backup` | `.data/backups/lavo-state-*.json`, 215,7 KB, JSON válido |
+| Segredos | `git ls-files` | apenas `.env.example`; `.env.local` e `.data/` fora do Git |
+
+**Conteúdo do backup:** 11 empresas, 15 usuários, 22 clientes, 34 OS,
+22 pagamentos e 69 registros de auditoria. Um segundo backup foi gerado após
+as verificações (13:33 UTC); a comparação mostrou **nenhuma mudança de dado de
+negócio** — apenas `sessionVersion` do usuário demo (8 → 9, logout).
+
+**Configuração local:** `AUTH_SECRET` e `LAVO_ENABLE_DEMO=1` foram adicionados
+apenas ao `.env.local` (não versionado). A conta demo em `NODE_ENV=production`
+exige `LAVO_ENABLE_DEMO=1`; a variável foi documentada no `.env.example` e deve
+ser desligada no go-live.
+
+---
+
+## Fase 1 — Correções P0/P1
+
+### 1. Herói e header da landing
+
+O build local tinha um layer de conteúdo acima das duas faces do herói, o que
+deixava o header sempre claro. O modelo aprovado (o mesmo do deploy
+`7c1df5d`) tem o header **dentro de cada face**, alternando tinta no lado claro
+e creme no lado escuro.
+
+- `components/ui/pendulum-wipe-hero.tsx` foi restaurado exatamente ao `HEAD`.
+- Nenhuma alteração foi feita nas fotos, copy, CTA, pêndulo ou animação.
+- O herói passou a ser área congelada em `AGENTS.md`.
+
+### 2. P1 financeiro — OS entregue gera conta a receber
+
+- `createPaymentAction` agora devolve `ok: true` no sucesso.
+- Novo componente `components/feature/finance/payment-dialog.tsx` com OS,
+  valor, vencimento, forma de pagamento e opção “já recebido”.
+- Botão **Lançar conta** no `/financeiro` (somente `finance:write`).
+- Cartão **Contas a receber** no detalhe da OS, com lista, baixa de pagamento
+  pendente e botão de lançamento.
+- Consulta `buildPaymentOrderOptions` em `server/services/payment-orders.ts`:
+  ignora OS cancelada, não recontabiliza conta pendente e prioriza entregues.
+- AuditLog `payment.created` gravado pelo fluxo existente.
+- Regressão: `tests/integration/payment-orders.test.ts` (3 casos).
+
+**Prova ponta a ponta (banco isolado `LAVO_DB_PROVIDER=file`):**
+
+- OS-2128 (entregue) apareceu com saldo **R$ 2.070,00**.
+- O formulário lançou a conta e exibiu o toast “Conta lançada”.
+- A conta ficou visível no financeiro (`OS-2128`, `2.070,00`) e no detalhe.
+- Capturas: `docs/auditoria/capturas/financeiro-form.png`,
+  `financeiro-lista.png` e `os-contas-a-receber.png`.
+
+### 3. 404 real em detalhe inexistente
+
+Causa: os `loading.tsx` de segmento enviavam o shell com HTTP 200 antes do
+`notFound()`, e `/orcamentos/[id]` tinha uma tela própria de “não encontrado”
+com 200.
+
+- Removidos `app/(app)/loading.tsx`, `clientes/loading.tsx`,
+  `orcamentos/loading.tsx` e `ordens/loading.tsx`.
+- `/orcamentos/[id]` passou a chamar `notFound()`.
+- Medição no build de produção: **5/5 rotas inexistentes respondem 404**
+  (cliente, orçamento, OS, equipamento, contrato).
+- Trade-off: as telas deixam de exibir o esqueleto de carregamento. Um
+  indicador de navegação pode ser reavaliado depois, sem reintroduzir o 200.
+
+### 4. Login
+
+- Um único `<h1>` na tela.
+- Input de e-mail com 16 px (sem zoom no iOS).
+- Layout mobile com formulário acima da dobra (QA).
+
+---
+
+## QA de telas
+
+Relatório completo: [`QA-EXECUCAO.md`](./QA-EXECUCAO.md).
+
+- 101/101 rotas sem erro em 390, 768 e 1440 px.
+- Zero erros de console e zero overflow horizontal nas rotas principais.
+- Menu mobile da landing abre, monta o efeito líquido e devolve o foco.
+- 404 real nas cinco rotas de detalhe inexistente.
+
+## E2E isolado
+
+`playwright.config.ts` agora sobe um servidor próprio na porta **3101**, com
+`LAVO_DB_PROVIDER=file` e `LAVO_DATA_DIR=.data/e2e`. O comando apaga o seed
+antes de subir, então cada execução começa do zero e **não toca no Supabase**.
+
+- `npm run test:e2e`: **10/10 testes verdes** (desktop + mobile) em 1 minuto.
+- O Postgres de produção manteve os mesmos dados de negócio; a única diferença
+  observada foi o `sessionVersion` do usuário demo, causada por logout.
+
+---
+
+## Débitos e próximos passos
+
+1. Uploads em `/tmp` somem na Vercel — Supabase Storage (Fase 6).
+2. `LAVO_ENABLE_DEMO` deve ser desligado no go-live (Fase 8).
+3. Google Maps: existe chave no `.env.local`; falta validar restrições de
+   referrer e configurar na Vercel (Fase 5).
+4. Variáveis da Vercel (`DATABASE_URL`, `AUTH_SECRET`, `LAVO_DB_SSL`,
+   `NEXT_PUBLIC_APP_URL`) precisam de confirmação do dono na Vercel.
+5. Ampliar a cobertura E2E de mutações (editar, excluir, estoque, pagamento,
+   CEP/CNPJ, busca, CSV) e os estados de erro (Fase 2).

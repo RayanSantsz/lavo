@@ -30,13 +30,13 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
             <div className="lv-auth__pitch">
               <p className="lv-eyebrow">Gestão de estofados e ar-condicionado</p>
-              <h1 className="lv-auth__display">
+              <p className="lv-auth__display">
                 Sua operação em ordem.
                 <br />
                 Do primeiro contato
                 <br />
                 à <span>entrega.</span>
-              </h1>
+              </p>
               <p>Estofados e ar-condicionado: clientes, orçamentos, agenda e serviços em um só lugar.</p>
             </div>
           </div>

@@ -39,6 +39,7 @@ import { Table, TableWrap, TBody, TD, TH, THead, TR } from "@/components/ui/tabl
 import { EmptyState } from "@/components/ui/states";
 import { DeleteCustomerButton } from "@/components/feature/customers/delete-customer";
 import { CustomerMenu } from "@/components/feature/customers/customer-menu";
+import { AddressMap } from "@/components/feature/maps/address-map";
 import { formatBRL, formatDate, formatDateTime, initials } from "@/lib/format";
 import { formatDocument, formatPhoneBR, onlyDigits } from "@/lib/masks";
 import { cn } from "@/lib/cn";
@@ -401,6 +402,19 @@ export default async function CustomerDetailPage({
                   ) : null}
                 </div>
               </Card>
+
+              {customer.address ? (
+                <Card className="p-4">
+                  <h2 className="flex items-center gap-2 text-heading font-bold text-fg">
+                    <MapPin className="size-4 text-fg-soft" strokeWidth={1.8} aria-hidden="true" />
+                    Localização
+                  </h2>
+                  <p className="mt-1 text-caption text-fg-soft">
+                    {customer.address.street}, {customer.address.number} · {customer.address.district}
+                  </p>
+                  <AddressMap address={customer.address} className="mt-3" height={196} />
+                </Card>
+              ) : null}
 
               {showClimatizacao ? (
                 <Card className="p-4">

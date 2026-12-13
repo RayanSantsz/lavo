@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { ArrowRight, CalendarClock, Camera, Check, FileText, MapPin, User } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
@@ -46,22 +47,7 @@ export default async function QuoteDetailPage({
 
   const detail = await getQuoteDetail(user.tenantId, id);
 
-  if (!detail) {
-    return (
-      <div className="flex flex-col gap-6">
-        <PageHeader
-          breadcrumb={[{ label: "Orçamentos", href: "/orcamentos" }, { label: "Não encontrado" }]}
-          title="Orçamento não encontrado"
-        />
-        <EmptyState
-          icon={FileText}
-          title="Este orçamento não está disponível"
-          description="Ele pode ter sido removido ou pertence a outra empresa. Volte para a lista e escolha outro orçamento."
-          action={<LinkButton href="/orcamentos">Ver orçamentos</LinkButton>}
-        />
-      </div>
-    );
-  }
+  if (!detail) notFound();
 
   const { quote, customer, workOrderId, photos } = detail;
   const status = effectiveQuoteStatus(quote);
@@ -74,9 +60,9 @@ export default async function QuoteDetailPage({
   const protocol =
     requestHeaders.get("x-forwarded-proto") ??
     (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
-  const publicUrl = `${protocol}://${host}/orcamento/${quote.publicToken}`;
-
   const canSend = can(user.role, "quotes:send");
+  const publicUrl = canSend ? `${protocol}://${host}/orcamento/${quote.publicToken}` : "";
+
   const canConvert = can(user.role, "orders:write");
 
   const billing = await getBilling(user.tenantId).catch(() => null);
@@ -164,7 +150,7 @@ export default async function QuoteDetailPage({
         </div>
       ) : null}
 
-      <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
           <Card className="p-5">
             <CardHeader
@@ -363,7 +349,8 @@ export default async function QuoteDetailPage({
             </div>
           </Card>
 
-          <Card className="p-5">
+          {canSend ? (
+            <Card className="p-5">
             <CardHeader title="Aprovação do cliente" description="Link público gerado para este orçamento." />
             <div className="mt-3 flex flex-col gap-3">
               <PublicLinkField url={publicUrl} />
@@ -397,7 +384,8 @@ export default async function QuoteDetailPage({
                 </p>
               ) : null}
             </div>
-          </Card>
+            </Card>
+          ) : null}
 
           {status === "aprovado" && !workOrderId ? (
             <Card className="p-5">

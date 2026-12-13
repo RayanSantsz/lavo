@@ -118,7 +118,7 @@ export function ContractForm({
             Nenhum equipamento cadastrado para este cliente e local.
           </p>
         ) : (
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {availableEquipment.map((item) => {
               const checked = selected.includes(item.id);
               return (

@@ -42,6 +42,7 @@ import { SERVICE_CATEGORY_LABEL } from "@/domain/services";
 import { contractMonthlyCents } from "@/domain/contracts";
 import { PLANS, planFor } from "@/domain/plans";
 import { readDb } from "@/server/db/store";
+import { buildPaymentOrderOptions } from "@/server/services/payment-orders";
 import { ROLE_LABEL } from "@/domain/permissions";
 import { dateKey, monthKey } from "@/lib/format";
 import { normalizeSearch } from "@/lib/text";
@@ -808,6 +809,7 @@ export async function getFinance(tenantId: string) {
   return withDb((db) => {
     const now = new Date();
     const payments = db.payments.filter((payment) => payment.tenantId === tenantId);
+    const paymentOrders = buildPaymentOrderOptions(db, tenantId, payments);
     const rows: PaymentRow[] = payments
       .map((payment) => {
         const order = db.workOrders.find((entry) => entry.id === payment.workOrderId);
@@ -929,6 +931,7 @@ export async function getFinance(tenantId: string) {
           ? Math.round(paidThisMonth.reduce((sum, row) => sum + row.amountCents, 0) / paidThisMonth.length)
           : 0,
       payments: rows,
+      paymentOrders,
       monthly: months,
       byMethod,
     };

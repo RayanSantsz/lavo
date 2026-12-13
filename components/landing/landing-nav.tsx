@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { LiquidDripCanvas } from "@/components/landing/liquid-drip-canvas";
 
 const LINKS = [
   { href: "#produto", label: "Produto" },
@@ -17,10 +18,15 @@ export function LandingNav() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setShown(window.scrollY > window.innerHeight * 0.82);
+    const onScroll = () =>
+      setShown(window.innerWidth <= 900 || window.scrollY > window.innerHeight * 0.82);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -99,13 +105,19 @@ export function LandingNav() {
           className="lv-menu-btn"
           aria-expanded={open}
           aria-controls="lv-menu"
+          aria-label="Abrir menu"
           onClick={() => setOpen(true)}
         >
-          Menu
+          <span className="lv-menu-btn__bars" aria-hidden="true">
+            <i />
+            <i />
+          </span>
+          <span className="lv-menu-btn__label">Menu</span>
         </button>
       </header>
 
       <div className="lv-menu" id="lv-menu" data-open={open} aria-hidden={!open} inert={!open}>
+        <LiquidDripCanvas active={open} className="lv-menu__liquid" intensity={1} />
         <span className="lv-splash" aria-hidden="true" />
         <div className="lv-menu__top">
           <a className="lv-brand" href="#topo" onClick={() => setOpen(false)} aria-label="Lavô — início">

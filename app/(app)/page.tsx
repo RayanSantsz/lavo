@@ -19,6 +19,7 @@ import {
   Wind,
 } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
+import { can } from "@/domain/permissions";
 import { getDashboard } from "@/server/data/queries";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -115,6 +116,7 @@ function AppointmentStatus({ index, item }: { index: number; item: ScheduleItem 
 export default async function DashboardPage() {
   const user = await requireUser();
   const data = await getDashboard(user.tenantId);
+  const canFinance = can(user.role, "finance:read");
   const appointments = data.todayServices;
   const attendanceCount = data.todayServices.length + data.deliveriesToday;
   const avatar = demoAvatar(appointments[0]?.assigneeName);
@@ -171,7 +173,7 @@ export default async function DashboardPage() {
         <h2 id="visao-geral" className="mb-3 text-title font-extrabold tracking-[-0.02em] text-fg">
           Visão geral
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className={`grid gap-4 sm:grid-cols-2 ${canFinance ? "xl:grid-cols-4" : "xl:grid-cols-2"}`}>
           <Card className="p-5">
             <div className="flex items-start gap-3">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-field bg-surface-sunken text-accent">
@@ -194,32 +196,36 @@ export default async function DashboardPage() {
               </div>
             </div>
           </Card>
-          <Card className="p-5">
-            <div className="flex items-start gap-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-field bg-surface-sunken text-accent">
-                <Wallet className="size-5" strokeWidth={1.8} aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-body text-fg-soft">A receber</p>
-                <p className="mt-0.5 text-display leading-tight tabular">
-                  {formatBRL(data.receivableCents, { compact: true })}
-                </p>
-              </div>
-            </div>
-          </Card>
-          <Card className="p-5">
-            <div className="flex items-start gap-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-field bg-surface-sunken text-accent">
-                <BarChart3 className="size-5" strokeWidth={1.8} aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-body text-fg-soft">Faturamento do mês</p>
-                <p className="mt-0.5 text-display leading-tight tabular">
-                  {formatBRL(data.monthRevenueCents, { compact: true })}
-                </p>
-              </div>
-            </div>
-          </Card>
+          {canFinance ? (
+            <>
+              <Card className="p-5">
+                <div className="flex items-start gap-3">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-field bg-surface-sunken text-accent">
+                    <Wallet className="size-5" strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-body text-fg-soft">A receber</p>
+                    <p className="mt-0.5 text-display leading-tight tabular">
+                      {formatBRL(data.receivableCents, { compact: true })}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+              <Card className="p-5">
+                <div className="flex items-start gap-3">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-field bg-surface-sunken text-accent">
+                    <BarChart3 className="size-5" strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-body text-fg-soft">Faturamento do mês</p>
+                    <p className="mt-0.5 text-display leading-tight tabular">
+                      {formatBRL(data.monthRevenueCents, { compact: true })}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            </>
+          ) : null}
         </div>
       </section>
 

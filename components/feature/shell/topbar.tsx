@@ -9,7 +9,7 @@ import { Dropdown, DropdownContent, DropdownSeparator, DropdownTrigger } from "@
 import { DropdownLink } from "@/components/ui/dropdown-link";
 import { GlobalSearch } from "@/components/feature/shell/global-search";
 import { ROLE_LABEL } from "@/domain/permissions";
-import { signOutAction } from "@/server/actions/auth";
+import { SignOutButton } from "@/components/feature/shell/sign-out-button";
 import { LogoMark } from "@/components/ui/logo";
 import { cn } from "@/lib/cn";
 
@@ -114,14 +114,9 @@ export function Topbar({
           <DropdownLink href="/configuracoes">Configurações</DropdownLink>
           <DropdownLink href="/assinatura">Plano e assinatura</DropdownLink>
           <DropdownSeparator />
-          <form action={signOutAction}>
-            <button
-              type="submit"
-              className="flex min-h-11 w-full cursor-pointer items-center rounded-field px-3 text-left text-body text-danger outline-none transition-fast hover:bg-tone-danger sm:min-h-9"
-            >
-              Sair
-            </button>
-          </form>
+          <SignOutButton className="flex min-h-11 w-full cursor-pointer items-center rounded-field px-3 text-left text-body text-danger outline-none transition-fast hover:bg-tone-danger sm:min-h-9">
+            Sair
+          </SignOutButton>
         </DropdownContent>
       </Dropdown>
     </header>

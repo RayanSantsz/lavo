@@ -15,7 +15,7 @@ Do primeiro orçamento ao pagamento final: clientes, agenda, ordens de serviço,
 [![React](https://img.shields.io/badge/React-19.3-087ea4?style=flat-square&logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Testes](https://img.shields.io/badge/testes-229-6e9f18?style=flat-square&logo=vitest&logoColor=white)](#-qualidade-e-testes)
+[![Testes](https://img.shields.io/badge/testes-258-6e9f18?style=flat-square&logo=vitest&logoColor=white)](#-qualidade-e-testes)
 
 </div>
 
@@ -107,10 +107,11 @@ Navegador
 # Supabase/Postgres durável (fase 1.5)
 # .env.local
 LAVO_DB_PROVIDER="postgres"
-DATABASE_URL="postgresql://postgres.<ref>:<senha>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require"
+DATABASE_URL="postgresql://lavo_app.<ref>:<senha>@aws-0-<region>.pooler.supabase.com:5432/postgres"
 LAVO_DB_SSL="require"
 
 npm run db:check   # valida conexão e cria/verifica lavo_state
+npm run db:backup  # exporta lavo_state para .data/backups/ e valida o JSON
 ```
 
 > A ponte durável evita o `/tmp` efêmero da Vercel e já permite operação real. Ela **não** substitui a fase 2: o modelo relacional, RLS por `tenant_id`, índices e triggers ainda precisam ser ligados ao runtime para isolamento no nível do banco.
@@ -204,7 +205,9 @@ Abra **http://localhost:3001**.
 | E-mail | `marcos@lavo.com.br` |
 | Senha | `lavo1234` |
 
-A tela de login também tem o botão **“Entrar como demonstração”**. O tenant inicial é **Estofados Nimbus** (`tnt_nimbus`), com clientes, orçamentos, ordens, agenda, estoque, pagamentos e auditoria fictícios.
+A tela de login também tem o botão **"Entrar como demonstração"**. O tenant inicial é **Estofados Nimbus** (`tnt_nimbus`), com clientes, orçamentos, ordens, agenda, estoque, pagamentos e auditoria fictícios.
+
+> Em `npm run dev`, a demonstração já está liberada. Em `npm run start` (build de produção local), defina `LAVO_ENABLE_DEMO=1` antes de subir; sem isso, o bloqueio da senha pública do seed é intencional e o login demo retorna "E-mail ou senha incorretos". Na Vercel, a variável já está ligada em Production.
 
 > A porta padrão do projeto local é **3001** para não conflitar com outros apps. Em produção, use a porta fornecida pela plataforma.
 
@@ -229,6 +232,7 @@ Copie [`.env.example`](.env.example) para `.env.local` em desenvolvimento e conf
 | `LAVO_UPLOAD_DIR` | Não | Diretório dos uploads. Padrão: `./storage/uploads`. Em Vercel, use `/tmp/lavo-uploads`. |
 | `RESEND_API_KEY` | Não | E-mail transacional (fase 2). |
 | `ASAAS_API_KEY` | Não | Cobrança (fase 2). |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Não | Chave do Google Maps para o mapa no perfil do cliente. Ver [GOOGLE-MAPS](docs/GOOGLE-MAPS.md). |
 | `WHATSAPP_PROVIDER` | Não | `link` (padrão): abre o WhatsApp por link, sem API. |
 | `DATABASE_URL` | Fase 2 | PostgreSQL/Prisma. Ainda não lida pelo runtime. |
 | `DIRECT_URL` | Fase 2 | Conexão direta para `prisma migrate deploy`. |
@@ -242,16 +246,17 @@ Copie [`.env.example`](.env.example) para `.env.local` em desenvolvimento e conf
 ```bash
 npm run verify        # lint + typecheck + check:tokens + testes (gate principal)
 npm run build         # build de produção
-npm run test          # Vitest (229 testes)
+npm run qa:telas      # QA somente leitura de todas as rotas em 390/768/1440
+npm run test          # Vitest (258 testes)
 npm run test:watch    # Vitest em watch
 npm run test:coverage # cobertura
-npm run test:e2e      # Playwright (suíte em estabilização)
+npm run test:e2e      # Playwright em servidor/banco isolado (porta 3101)
 npm run lint          # ESLint 9
 npm run typecheck     # tsc --noEmit
 npm run check:tokens  # guardião do design system
 ```
 
-**Estado atual:** `verify` verde com **253 testes**, `build` de produção concluído e catálogo visual protegido por `check:tokens`. A suíte E2E cobre o fluxo crítico (login, cliente, orçamento, link público, OS e entrega) em desktop e mobile.
+**Estado atual:** `verify` verde com **261 testes**, `build` de produção concluído e catálogo visual protegido por `check:tokens`. A suíte E2E cobre o fluxo crítico (login, cliente, orçamento, link público, OS e entrega) em desktop e mobile. O `qa:telas` percorre todas as rotas em 390/768/1440 e grava o relatório em `docs/auditoria/QA-EXECUCAO.md`; o login segue a referência `docs/reference/login-referencia.png`. OS entregues agora geram conta a receber pelo botão **Lançar conta** no financeiro e no detalhe da ordem.
 
 ### O que é testado
 
@@ -311,6 +316,10 @@ O projeto é um app Next.js padrão e pode ser publicado na Vercel com o preset 
 - [SECURITY](docs/SECURITY.md) — controles e parecer de segurança
 - [STACK](docs/STACK.md) — stack e compatibilidade
 - [SUPABASE](docs/SUPABASE.md) — ponte durável, setup e limites da fase 1.5
+- [PLANO-DESENVOLVIMENTO](docs/PLANO-DESENVOLVIMENTO.md) — fases até produção
+- [PROMPT-OPENCODE](docs/PROMPT-OPENCODE.md) — prompt estruturado por fase
+- [PROMPTS-IMAGENS](docs/PROMPTS-IMAGENS.md) — direção de arte e prompts das fotos
+- [GOOGLE-MAPS](docs/GOOGLE-MAPS.md) — como ligar o mapa no sistema
 - [prisma/README.md](prisma/README.md) — modelo de produção, RLS e migrações
 
 ---

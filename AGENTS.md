@@ -19,3 +19,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Ambiente de trabalho
 
 - O desligamento do PC está **desativado por decisão do usuário**. Nunca execute `shutdown`, `Stop-Computer` ou `Restart-Computer`; encerre apenas processos do projeto quando necessário.
+
+## Área congelada — herói da landing
+
+- O herói da landing está **congelado por decisão do dono em 13/12/2026**: `components/ui/pendulum-wipe-hero.tsx` e o bloco `#topo` / `.lv-hero-wipe` em `app/site/page.tsx` (fotos antes/depois, título, CTA, pêndulo, barra de menu, scrim e animação).
+- **Proibido alterar** layout, copy, cores, imagens, animação ou comportamento dessa área sem autorização explícita e nova referência visual aprovada.
+- O restante da landing (seções abaixo do herói, rodapé, menu mobile) pode evoluir, desde que nada mude no herói.

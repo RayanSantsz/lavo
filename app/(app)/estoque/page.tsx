@@ -49,7 +49,7 @@ export default async function StockPage() {
         ))}
       </section>
 
-      <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.6fr_1fr]">
         <Card>
           <div className="p-5 pb-3 sm:p-6 sm:pb-3">
             <CardHeader icon={Package} title="Produtos" description="Saldo atual, mínimo e custo unitário" />

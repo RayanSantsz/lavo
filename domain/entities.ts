@@ -47,6 +47,8 @@ export interface User {
   phone?: string;
   passwordHash: string;
   active: boolean;
+  /** Incrementado no logout e na troca de senha; invalida tokens antigos. */
+  sessionVersion?: number;
   createdAt: string;
 }
 
@@ -454,4 +456,5 @@ export interface SessionUser {
   name: string;
   email: string;
   role: Role;
+  sessionVersion?: number;
 }

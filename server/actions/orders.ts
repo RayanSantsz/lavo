@@ -52,17 +52,17 @@ const MAX_NOTES = 1000;
 function readItems(formData: FormData): { items?: unknown; error?: string } {
   const raw = formData.get("items");
   if (typeof raw !== "string" || raw.trim() === "") {
-    return { error: "Adicione pelo menos uma peÃ§a Ã  ordem de serviÃ§o." };
+    return { error: "Adicione pelo menos uma peça à ordem de serviço." };
   }
   try {
     return { items: JSON.parse(raw) as unknown };
   } catch {
-    return { error: "NÃ£o foi possÃ­vel ler as peÃ§as da ordem. Recarregue a pÃ¡gina e tente novamente." };
+    return { error: "Não foi possível ler as peças da ordem. Recarregue a página e tente novamente." };
   }
 }
 
 // ---------------------------------------------------------------------------
-// CriaÃ§Ã£o
+// Criação
 // ---------------------------------------------------------------------------
 
 export async function createOrderAction(
@@ -91,14 +91,14 @@ export async function createOrderAction(
 
   const deadline = parseDateOnly(parsed.data.deadline, 18);
   if (!deadline) {
-    return { fieldErrors: { deadline: ["Informe uma data de prazo vÃ¡lida."] } };
+    return { fieldErrors: { deadline: ["Informe uma data de prazo válida."] } };
   }
 
   let scheduledAt: string | undefined;
   if (parsed.data.scheduledAt) {
     const schedule = parseLocalDateTime(parsed.data.scheduledAt);
     if (!schedule) {
-      return { fieldErrors: { scheduledAt: ["Informe uma data e hora vÃ¡lidas para o agendamento."] } };
+      return { fieldErrors: { scheduledAt: ["Informe uma data e hora válidas para o agendamento."] } };
     }
     scheduledAt = schedule.toISOString();
   }
@@ -112,7 +112,7 @@ export async function createOrderAction(
       ? "climatizacao"
       : "estofados");
   if (parsed.data.items.some((item) => lineForServices(item.services, item.line) !== requestedLine)) {
-    return { fieldErrors: { items: ["Uma OS nÃ£o pode misturar estofados e climatizaÃ§Ã£o."] } };
+    return { fieldErrors: { items: ["Uma OS não pode misturar estofados e climatização."] } };
   }
 
   let outcome: { error?: string; orderId?: string };
@@ -121,7 +121,7 @@ export async function createOrderAction(
       const customer = db.customers.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === parsed.data.customerId && !entry.deletedAt,
       );
-      if (!customer) return { error: "Cliente nÃ£o encontrado. Selecione outro cliente." };
+      if (!customer) return { error: "Cliente não encontrado. Selecione outro cliente." };
 
       const site = parsed.data.siteId
         ? db.sites.find(
@@ -132,7 +132,7 @@ export async function createOrderAction(
               !entry.deletedAt,
           )
         : undefined;
-      if (parsed.data.siteId && !site) return { error: "Local de atendimento nÃ£o encontrado para este cliente." };
+      if (parsed.data.siteId && !site) return { error: "Local de atendimento não encontrado para este cliente." };
 
       const equipmentById = new Map(
         db.equipment
@@ -163,7 +163,7 @@ export async function createOrderAction(
         };
       });
       if (items.some((item) => item === null)) {
-        return { error: "Selecione um equipamento vÃ¡lido para cada item de climatizaÃ§Ã£o." };
+        return { error: "Selecione um equipamento válido para cada item de climatização." };
       }
       const validItems = items as WorkOrderItem[];
 
@@ -210,11 +210,11 @@ export async function createOrderAction(
     });
   } catch (error) {
     console.error("[orders:create]", error);
-    return { error: "NÃ£o foi possÃ­vel criar a ordem de serviÃ§o. Tente novamente em instantes." };
+    return { error: "Não foi possível criar a ordem de serviço. Tente novamente em instantes." };
   }
 
   if (outcome.error) return { error: outcome.error };
-  if (!outcome.orderId) return { error: "NÃ£o foi possÃ­vel criar a ordem de serviÃ§o." };
+  if (!outcome.orderId) return { error: "Não foi possível criar a ordem de serviço." };
 
   revalidatePath("/ordens");
   revalidatePath("/agenda");
@@ -224,7 +224,7 @@ export async function createOrderAction(
 }
 
 // ---------------------------------------------------------------------------
-// TransiÃ§Ãµes
+// Transições
 // ---------------------------------------------------------------------------
 
 export async function setOrderStatusAction(
@@ -240,18 +240,18 @@ export async function setOrderStatusAction(
   try {
     outcome = await mutateDb<{ error?: string; workOrderId?: string }>((db) => {
       const order = db.workOrders.find((entry) => entry.tenantId === user.tenantId && entry.id === orderId);
-      if (!order) return { error: "Ordem de serviÃ§o nÃ£o encontrada." };
+      if (!order) return { error: "Ordem de serviço não encontrada." };
 
       if (user.role === "technician" && order.assigneeId !== user.id) {
-        return { error: "VocÃª sÃ³ pode alterar ordens de serviÃ§o atribuÃ­das a vocÃª." };
+        return { error: "Você só pode alterar ordens de serviço atribuídas a você." };
       }
 
-      // Idempotente: repetir a mesma transiÃ§Ã£o nÃ£o duplica nem quebra.
+      // Idempotente: repetir a mesma transição não duplica nem quebra.
       if (order.status === status) return { workOrderId: order.id };
 
       if (!canTransition(order.status, status)) {
         return {
-          error: `NÃ£o Ã© possÃ­vel mudar de "${STATUS_CONFIG[order.status].label}" para "${STATUS_CONFIG[status].label}".`,
+          error: `Não é possível mudar de "${STATUS_CONFIG[order.status].label}" para "${STATUS_CONFIG[status].label}".`,
         };
       }
 
@@ -294,7 +294,7 @@ export async function setOrderStatusAction(
     });
   } catch (error) {
     console.error("[orders:status]", error);
-    return { error: "NÃ£o foi possÃ­vel atualizar o status da ordem. Tente novamente." };
+    return { error: "Não foi possível atualizar o status da ordem. Tente novamente." };
   }
 
   if (outcome.error) return { error: outcome.error };
@@ -318,28 +318,28 @@ export async function advanceItemStageAction(orderId: string, itemId: string): P
   try {
     outcome = await mutateDb<{ error?: string; workOrderId?: string }>((db) => {
       const order = db.workOrders.find((entry) => entry.tenantId === user.tenantId && entry.id === orderId);
-      if (!order) return { error: "Ordem de serviÃ§o nÃ£o encontrada." };
+      if (!order) return { error: "Ordem de serviço não encontrada." };
 
-      if (order.status === "cancelada") return { error: "Ordem cancelada nÃ£o pode avanÃ§ar." };
-      if (order.status === "entregue") return { error: "Esta ordem jÃ¡ foi entregue." };
+      if (order.status === "cancelada") return { error: "Ordem cancelada não pode avançar." };
+      if (order.status === "entregue") return { error: "Esta ordem já foi entregue." };
       if (order.status === "orcada") {
-        return { error: "Aprove a ordem de serviÃ§o antes de iniciar a produÃ§Ã£o." };
+        return { error: "Aprove a ordem de serviço antes de iniciar a produção." };
       }
 
       if (user.role === "technician" && order.assigneeId !== user.id) {
-        return { error: "VocÃª sÃ³ pode avanÃ§ar ordens de serviÃ§o atribuÃ­das a vocÃª." };
+        return { error: "Você só pode avançar ordens de serviço atribuídas a você." };
       }
 
       const item = order.items.find((entry) => entry.id === itemId);
-      if (!item) return { error: "PeÃ§a nÃ£o encontrada nesta ordem de serviÃ§o." };
+      if (!item) return { error: "Peça não encontrada nesta ordem de serviço." };
 
       if (user.role === "technician" && item.assigneeId && item.assigneeId !== user.id) {
-        return { error: "Esta peÃ§a estÃ¡ atribuÃ­da a outro responsÃ¡vel." };
+        return { error: "Esta peça está atribuída a outro responsável." };
       }
 
       const next = nextStageForItem(item);
       if (!next) {
-        return { error: `A peÃ§a "${item.piece}" jÃ¡ estÃ¡ na Ãºltima etapa.` };
+        return { error: `A peça "${item.piece}" já está na última etapa.` };
       }
       if (next === "entrega" && item.checklist && item.checklist.length > 0 && !isChecklistComplete(item.checklist)) {
         return { error: `Conclua o checklist de "${item.piece}" antes de finalizar o equipamento.` };
@@ -348,7 +348,7 @@ export async function advanceItemStageAction(orderId: string, itemId: string): P
       // Nunca regride, mesmo com dado inconsistente (etapa fora do fluxo).
       if (sequence.indexOf(next) <= sequence.indexOf(item.stage)) {
         return {
-          error: `NÃ£o foi possÃ­vel avanÃ§ar "${item.piece}": a etapa atual nÃ£o pertence ao fluxo dos serviÃ§os contratados.`,
+          error: `Não foi possível avançar "${item.piece}": a etapa atual não pertence ao fluxo dos serviços contratados.`,
         };
       }
 
@@ -379,7 +379,7 @@ export async function advanceItemStageAction(orderId: string, itemId: string): P
     });
   } catch (error) {
     console.error("[orders:advance-stage]", error);
-    return { error: "NÃ£o foi possÃ­vel avanÃ§ar a etapa da peÃ§a. Tente novamente." };
+    return { error: "Não foi possível avançar a etapa da peça. Tente novamente." };
   }
 
   if (outcome.error) return { error: outcome.error };
@@ -403,10 +403,10 @@ export async function cancelOrderAction(orderId: string, reason: string): Promis
 
   const trimmedReason = reason.trim();
   if (trimmedReason.length < 4) {
-    return { error: "Informe o motivo do cancelamento (mÃ­nimo de 4 caracteres)." };
+    return { error: "Informe o motivo do cancelamento (mínimo de 4 caracteres)." };
   }
   if (trimmedReason.length > 500) {
-    return { error: "O motivo do cancelamento deve ter no mÃ¡ximo 500 caracteres." };
+    return { error: "O motivo do cancelamento deve ter no máximo 500 caracteres." };
   }
 
   const nowIso = new Date().toISOString();
@@ -415,16 +415,16 @@ export async function cancelOrderAction(orderId: string, reason: string): Promis
   try {
     outcome = await mutateDb<{ error?: string; workOrderId?: string }>((db) => {
       const order = db.workOrders.find((entry) => entry.tenantId === user.tenantId && entry.id === orderId);
-      if (!order) return { error: "Ordem de serviÃ§o nÃ£o encontrada." };
+      if (!order) return { error: "Ordem de serviço não encontrada." };
 
       if (order.status === "entregue") {
-        return { error: "Ordem jÃ¡ entregue nÃ£o pode ser cancelada. Registre uma devoluÃ§Ã£o." };
+        return { error: "Ordem já entregue não pode ser cancelada. Registre uma devolução." };
       }
       if (order.status === "cancelada") {
-        return { error: "Esta ordem de serviÃ§o jÃ¡ estÃ¡ cancelada." };
+        return { error: "Esta ordem de serviço já está cancelada." };
       }
       if (!canCancel(order.status)) {
-        return { error: `Ordem em "${STATUS_CONFIG[order.status].label}" nÃ£o pode mais ser cancelada.` };
+        return { error: `Ordem em "${STATUS_CONFIG[order.status].label}" não pode mais ser cancelada.` };
       }
 
       const before = { status: order.status };
@@ -475,7 +475,7 @@ export async function cancelOrderAction(orderId: string, reason: string): Promis
     });
   } catch (error) {
     console.error("[orders:cancel]", error);
-    return { error: "NÃ£o foi possÃ­vel cancelar a ordem de serviÃ§o. Tente novamente." };
+    return { error: "Não foi possível cancelar a ordem de serviço. Tente novamente." };
   }
 
   if (outcome.error) return { error: outcome.error };
@@ -491,7 +491,7 @@ export async function cancelOrderAction(orderId: string, reason: string): Promis
 }
 
 // ---------------------------------------------------------------------------
-// Fotos e observaÃ§Ãµes
+// Fotos e observações
 // ---------------------------------------------------------------------------
 
 export async function uploadPhotoAction(
@@ -502,7 +502,7 @@ export async function uploadPhotoAction(
   assertCan(user.role, "orders:write");
 
   const workOrderId = String(formData.get("workOrderId") ?? "").trim();
-  if (!workOrderId) return { error: "Selecione a ordem de serviÃ§o da foto." };
+  if (!workOrderId) return { error: "Selecione a ordem de serviço da foto." };
 
   const kindRaw = String(formData.get("kind") ?? "").trim();
   const kind = PHOTO_KINDS.find((entry) => entry === kindRaw);
@@ -513,11 +513,11 @@ export async function uploadPhotoAction(
     return { error: "Selecione uma imagem para enviar." };
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    return { error: "A foto deve ter no mÃ¡ximo 8 MB." };
+    return { error: "A foto deve ter no máximo 8 MB." };
   }
   const upload = file;
 
-  // Alguns navegadores enviam "image/jpg"; normaliza para o tipo canÃ´nico.
+  // Alguns navegadores enviam "image/jpg"; normaliza para o tipo canônico.
   const contentType = upload.type === "image/jpg" ? "image/jpeg" : upload.type;
   if (!isAllowedImageType(contentType)) {
     return { error: "Envie uma imagem JPG, PNG ou WebP." };
@@ -532,9 +532,9 @@ export async function uploadPhotoAction(
       const order = db.workOrders.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === workOrderId,
       );
-      if (!order) return { error: "Ordem de serviÃ§o nÃ£o encontrada." };
+      if (!order) return { error: "Ordem de serviço não encontrada." };
       if (order.status === "cancelada") {
-        return { error: "NÃ£o Ã© possÃ­vel anexar fotos a uma ordem cancelada." };
+        return { error: "Não é possível anexar fotos a uma ordem cancelada." };
       }
 
       let saved: SavedUpload | null = null;
@@ -547,10 +547,10 @@ export async function uploadPhotoAction(
         });
       } catch (error) {
         return {
-          error: error instanceof Error ? error.message : "NÃ£o foi possÃ­vel gravar a imagem.",
+          error: error instanceof Error ? error.message : "Não foi possível gravar a imagem.",
         };
       }
-      if (!saved) return { error: "NÃ£o foi possÃ­vel gravar a imagem." };
+      if (!saved) return { error: "Não foi possível gravar a imagem." };
 
       const photo: Photo = {
         id: `pho_${randomUUID()}`,
@@ -578,11 +578,11 @@ export async function uploadPhotoAction(
         nowIso,
       );
 
-      return { success: "Foto anexada Ã  ordem de serviÃ§o." };
+      return { success: "Foto anexada à ordem de serviço." };
     });
   } catch (error) {
     console.error("[orders:upload-photo]", error);
-    return { error: "NÃ£o foi possÃ­vel enviar a foto. Tente novamente em instantes." };
+    return { error: "Não foi possível enviar a foto. Tente novamente em instantes." };
   }
 
   if (outcome.error) return { error: outcome.error };
@@ -600,7 +600,7 @@ export async function updateOrderNotesAction(orderId: string, notes: string): Pr
 
   const trimmed = notes.trim();
   if (trimmed.length > MAX_NOTES) {
-    return { error: `As observaÃ§Ãµes devem ter no mÃ¡ximo ${MAX_NOTES} caracteres.` };
+    return { error: `As observações devem ter no máximo ${MAX_NOTES} caracteres.` };
   }
 
   const nowIso = new Date().toISOString();
@@ -609,7 +609,7 @@ export async function updateOrderNotesAction(orderId: string, notes: string): Pr
   try {
     outcome = await mutateDb<{ error?: string; workOrderId?: string }>((db) => {
       const order = db.workOrders.find((entry) => entry.tenantId === user.tenantId && entry.id === orderId);
-      if (!order) return { error: "Ordem de serviÃ§o nÃ£o encontrada." };
+      if (!order) return { error: "Ordem de serviço não encontrada." };
 
       const before = { internalNotes: order.internalNotes };
       order.internalNotes = trimmed || undefined;
@@ -633,7 +633,7 @@ export async function updateOrderNotesAction(orderId: string, notes: string): Pr
     });
   } catch (error) {
     console.error("[orders:notes]", error);
-    return { error: "NÃ£o foi possÃ­vel salvar as observaÃ§Ãµes. Tente novamente." };
+    return { error: "Não foi possível salvar as observações. Tente novamente." };
   }
 
   if (outcome.error) return { error: outcome.error };
@@ -654,7 +654,7 @@ export async function saveChecklistAction(
 
   const parsed = checklistSchema.safeParse(input);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Checklist invÃ¡lido." };
+    return { error: parsed.error.issues[0]?.message ?? "Checklist inválido." };
   }
 
   const nowIso = new Date().toISOString();
@@ -662,13 +662,13 @@ export async function saveChecklistAction(
   try {
     outcome = await mutateDb<{ error?: string }>((db) => {
       const order = db.workOrders.find((entry) => entry.tenantId === user.tenantId && entry.id === orderId);
-      if (!order) return { error: "Ordem de serviÃ§o nÃ£o encontrada." };
-      if (order.status === "cancelada") return { error: "Ordem cancelada nÃ£o pode ser editada." };
+      if (!order) return { error: "Ordem de serviço não encontrada." };
+      if (order.status === "cancelada") return { error: "Ordem cancelada não pode ser editada." };
       if (user.role === "technician" && order.assigneeId !== user.id) {
-        return { error: "VocÃª sÃ³ pode editar checklists de ordens atribuÃ­das a vocÃª." };
+        return { error: "Você só pode editar checklists de ordens atribuídas a você." };
       }
       const item = order.items.find((entry) => entry.id === itemId);
-      if (!item) return { error: "Item nÃ£o encontrado nesta ordem." };
+      if (!item) return { error: "Item não encontrado nesta ordem." };
       if (!item.checklist || item.checklist.length === 0) return { error: "Checklist técnico não gerado para este item." };
 
       const before = { checklist: item.checklist?.length ?? 0 };
@@ -699,7 +699,7 @@ export async function saveChecklistAction(
     });
   } catch (error) {
     console.error("[orders:checklist]", error);
-    return { error: "NÃ£o foi possÃ­vel salvar o checklist. Tente novamente." };
+    return { error: "Não foi possível salvar o checklist. Tente novamente." };
   }
 
   if (outcome.error) return { error: outcome.error };

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { LandingMotion } from "@/components/landing/landing-motion";
+import { LiquidLoader } from "@/components/landing/liquid-loader";
 import { ContactForm, NewsletterForm } from "@/components/landing/landing-forms";
 import { PendulumWipeHero } from "@/components/ui/pendulum-wipe-hero";
 
@@ -356,6 +357,7 @@ function Ink({ text }: { text: string }) {
 export default function LandingPage() {
   return (
     <div className="lv-page">
+      <LiquidLoader />
       <LandingNav />
       <LandingMotion />
 
