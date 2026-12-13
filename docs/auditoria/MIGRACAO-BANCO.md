@@ -7,7 +7,7 @@
 >
 > **Regra de leitura.** **Fato** = verificado em arquivo ou no backup local de 13/12/2026. **Inferência** = conclusão sustentada por fato, sem execução do fluxo completo. **Suposição** = precisa de confirmação do dono; o custo de errar está declarado.
 >
-> **Base de evidência.** Além do código, usei o backup local `.data/backups/lavo-state-2026-12-13T13-33-43-226Z.json` (220.876 bytes, somente leitura) e a auditoria da Base em `docs/auditoria/BANCO-DADOS.md` (13/12/2026). As contagens podem variar porque os testes E2E escrevem no banco publicado; a fotografia é declarada.
+> **Base de evidência.** Além do código, usei o backup local `.data/backups/lavo-state-2026-12-13T13-33-43-226Z.json` (220.876 bytes, somente leitura) e a auditoria da Base em `docs/auditoria/BANCO-DADOS.md` (13/12/2026). A suíte E2E foi isolada em `.data/e2e` nesta rodada; a fotografia do banco publicada continua sendo a do backup declarado.
 
 ---
 
