@@ -9,12 +9,39 @@ import { assertCan } from "@/domain/permissions";
 import { customerSchema } from "@/lib/schemas";
 import { isValidDocument, normalizePhoneE164 } from "@/lib/validators";
 import { onlyDigits } from "@/lib/masks";
-import type { Address } from "@/domain/entities";
+import type { Address, Customer, DatabaseShape } from "@/domain/entities";
 import { isActiveStatus } from "@/domain/work-order/status";
 
 export interface CustomerFormState {
   error?: string;
   fieldErrors?: Record<string, string[]>;
+}
+
+/** Mantém o local principal sincronizado com o endereço do cliente. */
+function syncPrimarySite(db: DatabaseShape, tenantId: string, customer: Customer, now: string) {
+  if (!customer.address) return;
+  const existing = db.sites.find(
+    (site) =>
+      site.tenantId === tenantId &&
+      site.customerId === customer.id &&
+      site.isPrimary &&
+      !site.deletedAt,
+  );
+  if (existing) {
+    existing.address = { ...customer.address };
+    existing.updatedAt = now;
+    return;
+  }
+  db.sites.push({
+    id: `site_${customer.id}`,
+    tenantId,
+    customerId: customer.id,
+    label: "Endereço principal",
+    address: { ...customer.address },
+    isPrimary: true,
+    createdAt: now,
+    updatedAt: now,
+  });
 }
 
 function addressFrom(raw: Record<string, string>): Address | undefined {
@@ -95,6 +122,7 @@ export async function saveCustomerAction(_prev: CustomerFormState, formData: For
         existing.origin = parsed.data.origin || undefined;
         existing.notes = parsed.data.notes || undefined;
         existing.updatedAt = now;
+        syncPrimarySite(db, user.tenantId, existing, now);
         if (parsed.data.consent === "on") {
           existing.consent = {
             granted: true,
@@ -137,6 +165,7 @@ export async function saveCustomerAction(_prev: CustomerFormState, formData: For
         createdBy: user.id,
       };
       db.customers.push(created);
+      syncPrimarySite(db, user.tenantId, created, now);
       db.auditLogs.push({
         id: randomUUID(),
         tenantId: user.tenantId,

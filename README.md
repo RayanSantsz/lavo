@@ -101,7 +101,19 @@ Navegador
 - O `tenantId` vem **somente da sessão**; nunca do corpo da requisição.
 - Toda ação segue `requireActionUser()` → `assertCan(role, action)` → `mutateDb()` → `AuditLog`.
 
-**Persistência na fase 1:** repositório JSON com cache em memória e escrita atômica, suficiente para demonstração em uma instância. Em produção, a troca para PostgreSQL/Prisma/RLS está preparada em [`prisma/`](prisma/), mas ainda não está ligada ao runtime.
+**Persistência na fase 1:** por padrão, repositório JSON com escrita atômica em `.data/db.json`. Para uso real, a fase 1.5 permite trocar a mesma camada de domínio para **Supabase/Postgres** com `LAVO_DB_PROVIDER=postgres` e `DATABASE_URL`; o documento fica em uma linha `jsonb` na tabela `lavo_state`, com transação e `SELECT ... FOR UPDATE` por operação. O schema normalizado e as policies de RLS continuam preparados em [`prisma/`](prisma/) para a fase 2.
+
+```bash
+# Supabase/Postgres durável (fase 1.5)
+# .env.local
+LAVO_DB_PROVIDER="postgres"
+DATABASE_URL="postgresql://postgres.<ref>:<senha>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require"
+LAVO_DB_SSL="require"
+
+npm run db:check   # valida conexão e cria/verifica lavo_state
+```
+
+> A ponte durável evita o `/tmp` efêmero da Vercel e já permite operação real. Ela **não** substitui a fase 2: o modelo relacional, RLS por `tenant_id`, índices e triggers ainda precisam ser ligados ao runtime para isolamento no nível do banco.
 
 ---
 
@@ -211,6 +223,9 @@ Copie [`.env.example`](.env.example) para `.env.local` em desenvolvimento e conf
 | `AUTH_SECRET` | **Sim em produção** | Segredo de assinatura do cookie de sessão (32 bytes em hex). Gere com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
 | `NEXT_PUBLIC_APP_URL` | Não | URL pública do app. |
 | `LAVO_DATA_DIR` | Não | Diretório do banco JSON. Padrão: `./.data`. Em Vercel, use `/tmp/lavo-data`. |
+| `LAVO_DB_PROVIDER` | Não | `file` (padrão) ou `postgres`. Com `postgres`, usa `DATABASE_URL`. |
+| `DATABASE_URL` | Fase 1.5 | String do Supabase/Postgres para a persistência durável. |
+| `LAVO_DB_SSL` | Não | `require` (padrão) ou `disable` para Postgres local sem TLS. |
 | `LAVO_UPLOAD_DIR` | Não | Diretório dos uploads. Padrão: `./storage/uploads`. Em Vercel, use `/tmp/lavo-uploads`. |
 | `RESEND_API_KEY` | Não | E-mail transacional (fase 2). |
 | `ASAAS_API_KEY` | Não | Cobrança (fase 2). |
@@ -295,6 +310,7 @@ O projeto é um app Next.js padrão e pode ser publicado na Vercel com o preset 
 - [OPERATIONS](docs/OPERATIONS.md) — SLO, deploy, backup, LGPD e incidentes
 - [SECURITY](docs/SECURITY.md) — controles e parecer de segurança
 - [STACK](docs/STACK.md) — stack e compatibilidade
+- [SUPABASE](docs/SUPABASE.md) — ponte durável, setup e limites da fase 1.5
 - [prisma/README.md](prisma/README.md) — modelo de produção, RLS e migrações
 
 ---

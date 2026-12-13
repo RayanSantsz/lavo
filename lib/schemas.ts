@@ -10,7 +10,6 @@ export const signInSchema = z.object({
 export const signUpSchema = z.object({
   name: z.string().trim().min(3, "Informe seu nome completo."),
   company: z.string().trim().min(3, "Informe o nome da empresa."),
-  segment: z.enum(["estofados", "climatizacao", "ambos"]).optional().default("estofados"),
   email: z.email("Informe um e-mail válido."),
   phone: z.string().trim().min(10, "Informe o DDD e 9 dígitos."),
   password: z.string().min(8, "Use pelo menos 8 caracteres."),

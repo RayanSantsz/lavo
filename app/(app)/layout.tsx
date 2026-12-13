@@ -12,6 +12,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = await requireUser();
   const [billing, dashboard] = await Promise.all([getBilling(user.tenantId), getDashboard(user.tenantId)]);
   if (!billing) redirect("/entrar");
+  if (billing.tenant.onboardingCompleted === false) redirect("/onboarding");
 
   const alerts = [
     { label: "Orçamentos pendentes de resposta", href: "/orcamentos?status=enviado", count: dashboard.pendingQuotes },

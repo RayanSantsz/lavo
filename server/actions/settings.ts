@@ -11,7 +11,7 @@ import { normalizePhoneE164 } from "@/lib/validators";
 import { formatDocument, onlyDigits } from "@/lib/masks";
 import { planFor } from "@/domain/plans";
 import { serviceLineForCategory } from "@/domain/services";
-import { AC_CATALOG_TEMPLATE } from "@/domain/catalog-templates";
+import { AC_CATALOG_TEMPLATE, catalogTemplateFor } from "@/domain/catalog-templates";
 import { recordAudit } from "@/server/services/audit";
 import type { PlanCode, ServiceCatalogItem, ServiceLine, User } from "@/domain/entities";
 
@@ -343,6 +343,30 @@ export async function updateSegmentsAction(
       if (!tenant) return { error: "Empresa não encontrada." };
       const before = { segments: tenant.segments ?? ["estofados"] };
       tenant.segments = segments;
+      tenant.onboardingCompleted = true;
+
+      const existingNames = new Set(
+        db.catalog
+          .filter((entry) => entry.tenantId === user.tenantId)
+          .map((entry) => entry.name.toLowerCase()),
+      );
+      for (const template of catalogTemplateFor(segments)) {
+        if (existingNames.has(template.name.toLowerCase())) continue;
+        db.catalog.push({
+          id: `svc_${randomUUID()}`,
+          tenantId: user.tenantId,
+          line: template.line,
+          name: template.name,
+          category: template.category,
+          basePriceCents: template.basePriceCents,
+          unit: template.unit,
+          estimatedMinutes: template.estimatedMinutes,
+          active: true,
+          createdAt: nowIso,
+        });
+        existingNames.add(template.name.toLowerCase());
+      }
+
       recordAudit(
         db,
         {

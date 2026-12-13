@@ -31,6 +31,7 @@ export interface Tenant {
   logoUrl?: string;
   /** Linhas de serviço habilitadas para o tenant. Padrão: apenas estofados. */
   segments?: ServiceLine[];
+  onboardingCompleted?: boolean;
   technicalResponsibleName?: string;
   technicalResponsibleDocument?: string;
   artNumber?: string;

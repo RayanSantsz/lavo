@@ -76,6 +76,7 @@ function PasswordField({ error }: { error?: string }) {
         name="password"
         type={visible ? "text" : "password"}
         autoComplete="current-password"
+        placeholder="••••••••"
         required
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? "password-erro" : undefined}
@@ -113,8 +114,8 @@ export function SignInForm() {
     <div className="lv-auth__form-wrap">
       <div className="lv-auth__head">
         <p className="lv-eyebrow">Bem-vindo de volta</p>
-        <h1>Entrar na sua conta</h1>
-        <p>Acompanhe orçamentos, ordens e entregas da sua empresa em um só lugar.</p>
+        <h1>Entre na sua conta</h1>
+        <p>Acesse o painel da sua empresa.</p>
       </div>
 
       <form action={formAction} className="lv-auth__form" noValidate>
@@ -130,26 +131,24 @@ export function SignInForm() {
         />
         <PasswordField error={state.fieldErrors?.password?.[0]} />
         <div className="lv-auth__meta">
-          <span>Sessão segura por 7 dias</span>
           <Link href="/recuperar">Esqueci minha senha</Link>
         </div>
         <button type="submit" className="lv-btn lv-btn--mint lv-auth__submit" disabled={pending}>
           {pending ? "Entrando…" : "Entrar"}
-          {!pending ? <ArrowRight size={16} aria-hidden="true" /> : null}
+          {!pending ? <ArrowRight size={18} aria-hidden="true" /> : null}
         </button>
       </form>
 
-      <div className="lv-auth__demo">
-        <div>
-          <p>Conhecer a demonstração</p>
-          <span>Estofados Nimbus · dados de operação</span>
-        </div>
-        <form action={demoSignInAction}>
-          <button type="submit" className="lv-btn lv-btn--mint lv-auth__demo-btn">
-            Entrar como demo
-          </button>
-        </form>
+      <div className="lv-auth__divider" aria-hidden="true">
+        <span>ou</span>
       </div>
+
+      <form action={demoSignInAction}>
+        <button type="submit" className="lv-auth__demo-btn" aria-label="Entrar como demonstração">
+          Explorar demonstração
+        </button>
+      </form>
+      <p className="lv-auth__demo-note">Veja o sistema com dados de exemplo</p>
 
       <p className="lv-auth__switch">
         Ainda não tem conta? <Link href="/cadastro">Criar conta</Link>
@@ -166,8 +165,10 @@ export function SignUpForm() {
     <div className="lv-auth__form-wrap">
       <div className="lv-auth__head">
         <p className="lv-eyebrow">Comece agora</p>
-        <h1>Criar conta</h1>
-        <p>14 dias de teste no plano Equipe. Sem cartão, sem compromisso.</p>
+        <h1>Crie sua conta</h1>
+        <p className="lv-auth__head-sub">
+          14 dias de teste no plano Equipe. Sem cartão. No próximo passo você escolhe a operação da empresa.
+        </p>
       </div>
 
       <form action={formAction} className="lv-auth__form" noValidate>
@@ -188,15 +189,6 @@ export function SignUpForm() {
           required
           error={state.fieldErrors?.company?.[0]}
         />
-        <div className="lv-field">
-          <label htmlFor="segment">O que a empresa atende</label>
-          <select id="segment" name="segment" defaultValue="estofados">
-            <option value="estofados">Estofados</option>
-            <option value="climatizacao">Ar-condicionado</option>
-            <option value="ambos">Estofados e ar-condicionado</option>
-          </select>
-          <p className="lv-auth__hint">Você pode ajustar isso depois nas configurações.</p>
-        </div>
         <div className="lv-auth__row">
           <Field
             label="E-mail"
@@ -259,7 +251,7 @@ export function RecoverForm() {
     <div className="lv-auth__form-wrap">
       <div className="lv-auth__head">
         <p className="lv-eyebrow">Recuperação</p>
-        <h1>Recuperar senha</h1>
+        <h1>Recupere seu acesso</h1>
         <p>Informe o e-mail da conta. Enviaremos um link seguro para criar uma nova senha.</p>
       </div>
 

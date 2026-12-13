@@ -131,6 +131,42 @@ export default async function DashboardPage() {
         </p>
       </header>
 
+      {data.recentOrders.length === 0 ? (
+        <Card className="p-5 sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="label-eyebrow">Comece por aqui</p>
+              <h2 className="text-title font-extrabold tracking-[-0.02em] text-fg">Primeiros passos</h2>
+              <p className="mt-1 text-body text-fg-soft">Configure a operação em quatro passos curtos.</p>
+            </div>
+          </div>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <Link href="/clientes/novo" className="flex min-h-12 items-center gap-3 rounded-field border border-border px-3 text-body font-semibold text-fg transition-fast hover:bg-surface-hover">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-pill bg-accent-soft text-caption font-bold text-accent">1</span>
+              Cadastrar o primeiro cliente
+              <ArrowRight className="ml-auto size-4 text-fg-muted" aria-hidden="true" />
+            </Link>
+            {data.segments.includes("climatizacao") ? (
+              <Link href="/equipamentos/novo" className="flex min-h-12 items-center gap-3 rounded-field border border-border px-3 text-body font-semibold text-fg transition-fast hover:bg-surface-hover">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-pill bg-accent-soft text-caption font-bold text-accent">2</span>
+                Cadastrar o primeiro equipamento
+                <ArrowRight className="ml-auto size-4 text-fg-muted" aria-hidden="true" />
+              </Link>
+            ) : null}
+            <Link href="/orcamentos/novo" className="flex min-h-12 items-center gap-3 rounded-field border border-border px-3 text-body font-semibold text-fg transition-fast hover:bg-surface-hover">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-pill bg-accent-soft text-caption font-bold text-accent">3</span>
+              Criar o primeiro orçamento
+              <ArrowRight className="ml-auto size-4 text-fg-muted" aria-hidden="true" />
+            </Link>
+            <Link href="/ordens/nova" className="flex min-h-12 items-center gap-3 rounded-field border border-border px-3 text-body font-semibold text-fg transition-fast hover:bg-surface-hover">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-pill bg-accent-soft text-caption font-bold text-accent">4</span>
+              Abrir a primeira OS
+              <ArrowRight className="ml-auto size-4 text-fg-muted" aria-hidden="true" />
+            </Link>
+          </div>
+        </Card>
+      ) : null}
+
       <section aria-labelledby="visao-geral">
         <h2 id="visao-geral" className="mb-3 text-title font-extrabold tracking-[-0.02em] text-fg">
           Visão geral
@@ -491,14 +527,20 @@ export default async function DashboardPage() {
               }
             />
             <div className="mt-4 flex gap-2">
-              {[
-                { src: DEMO_PHOTOS.before, label: "Antes" },
-                { src: DEMO_PHOTOS.after, label: "Depois" },
-              ].map((photo) => (
+              {(data.segments.includes("estofados")
+                ? [
+                    { src: DEMO_PHOTOS.before, label: "Antes", alt: "Sofá antes da higienização" },
+                    { src: DEMO_PHOTOS.after, label: "Depois", alt: "Sofá depois da higienização" },
+                  ]
+                : [
+                    { src: "/landing/header-sujo.jpg", label: "Antes", alt: "Sala com sofá e ar-condicionado antes da higienização" },
+                    { src: "/landing/header-limpo.jpg", label: "Depois", alt: "Sala com sofá e ar-condicionado depois da higienização" },
+                  ]
+              ).map((photo) => (
                 <div key={photo.label} className="relative min-w-0 flex-1 overflow-hidden rounded-field">
                   <Image
                     src={photo.src}
-                    alt={`Sofá ${photo.label.toLowerCase()} da higienização`}
+                    alt={photo.alt}
                     width={320}
                     height={240}
                     loading="eager"

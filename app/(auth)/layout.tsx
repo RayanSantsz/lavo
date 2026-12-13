@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, CheckCircle2, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Baloo_2, Onest } from "next/font/google";
 import "@/styles/landing.css";
 
@@ -22,61 +22,38 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className={`${baloo.variable} ${onest.variable} lv lv-auth`}>
       <div className="lv-auth__grid">
         <aside className="lv-auth__aside">
-          <div className="lv-auth__aside-top">
+          <div className="lv-auth__aside-copy">
             <Link href="/site" className="lv-auth__brand" aria-label="Lavô — voltar ao site">
-              <img src="/brand/lavo-mark.png" alt="" width={34} height={34} />
+              <img src="/brand/lavo-mark.png" alt="" width={38} height={38} />
               <span>Lavô</span>
             </Link>
 
             <div className="lv-auth__pitch">
-              <p className="lv-eyebrow">Gestão de estofados e climatização</p>
-              <p className="lv-auth__display">
-                Seu sofá e seu ar voltam a ser o melhor da casa<span className="lv-dot" />
-              </p>
-              <p>
-                Orçamento, ordem de serviço, agenda, fotos e faturamento em um só lugar. Feito para quem lava, reforma,
-                higieniza e mantém ar-condicionado — no celular, no galpão ou na casa do cliente.
-              </p>
-            </div>
-
-            <ul className="lv-auth__list">
-              <li>
-                <CheckCircle2 size={16} strokeWidth={1.8} aria-hidden="true" />
-                Orçamento enviado por WhatsApp, aprovado por link
-              </li>
-              <li>
-                <CheckCircle2 size={16} strokeWidth={1.8} aria-hidden="true" />
-                Etapas de lavagem, reforma e climatização por item
-              </li>
-              <li>
-                <CheckCircle2 size={16} strokeWidth={1.8} aria-hidden="true" />
-                Faturamento e estoque sem planilha paralela
-              </li>
-            </ul>
-          </div>
-
-          <div className="lv-auth__aside-bottom">
-            <figure className="lv-auth__beforeafter">
-              <div>
-                <img src="/landing/auth-rotina.jpg" alt="Profissional iniciando a higienização de um ambiente" loading="lazy" />
-                <span>Rotina</span>
-              </div>
-              <div>
-                <img src="/landing/auth-resultado.jpg" alt="Sala finalizada com sofá limpo" loading="lazy" />
-                <span>Resultado</span>
-              </div>
-            </figure>
-            <div className="lv-auth__aside-meta">
-              <span>
-                <Sparkles size={14} aria-hidden="true" />
-                Dados de demonstração inclusos
-              </span>
-              <span>
-                <ShieldCheck size={14} aria-hidden="true" />
-                LGPD desde o primeiro dia
-              </span>
+              <p className="lv-eyebrow">Gestão de estofados e ar-condicionado</p>
+              <h1 className="lv-auth__display">
+                Sua operação em ordem.
+                <br />
+                Do primeiro contato
+                <br />
+                à <span>entrega.</span>
+              </h1>
+              <p>Estofados e ar-condicionado: clientes, orçamentos, agenda e serviços em um só lugar.</p>
             </div>
           </div>
+
+          <figure className="lv-auth__photo">
+            <img
+              src="/landing/auth-lounge.jpg"
+              alt="Sala aconchegante com sofá claro e ar-condicionado instalado"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+            />
+            <figcaption>
+              <span className="lv-auth__photo-bar" aria-hidden="true" />
+              Feito para equipes que fazem acontecer.
+            </figcaption>
+          </figure>
         </aside>
 
         <main id="conteudo" className="lv-auth__main">

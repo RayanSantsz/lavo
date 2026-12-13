@@ -13,7 +13,7 @@ React Hook Form + Zod**, com dados relacionais e autenticação preparados para 
 | Ícones | Lucide | Lucide (`strokeWidth={1.8}`) | |
 | Formulários | React Hook Form + Zod | React Hook Form + Zod 4 | Schemas compartilhados em `lib/schemas.ts`. |
 | Toasts | Sonner | Provider próprio (`components/ui/toast`) com `role=status` | API equivalente a `toast({ title, description, tone })`. |
-| Dados | Supabase (Postgres, Auth, Storage) | Repositório local (`server/db/store.ts`) + schema Postgres/RLS em `prisma/` | O demo roda sem credenciais. Ao conectar o Supabase, o schema e as policies já estão desenhados. |
+| Dados | Supabase (Postgres, Auth, Storage) | `server/db/store.ts` com provider `file` (JSON) ou `postgres` (Supabase, tabela `lavo_state`) + schema Prisma/RLS em `prisma/` | O demo roda sem credenciais. A fase 1.5 já permite persistência durável definindo `LAVO_DB_PROVIDER=postgres` + `DATABASE_URL`; o schema normalizado/RLS é a fase 2. |
 | Autenticação | Supabase Auth | Sessão JWT em cookie httpOnly + scrypt | Troca por Supabase Auth sem mudar as telas. |
 | Fotos | Supabase Storage | `server/storage/local.ts` + `GET /api/fotos/[id]` | Interface pronta para trocar por URL assinada do bucket privado. |
 | Gráficos | Recharts | SVG próprio com tokens | Sem dependência extra; mesma leitura visual. |

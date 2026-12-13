@@ -612,6 +612,7 @@ export interface DashboardData {
   pendingQuotes: number;
   overduePayments: number;
   segments: ServiceLine[];
+  customersCount: number;
   equipmentCount: number;
   activeContracts: number;
   contractMrrCents: number;
@@ -755,6 +756,9 @@ export async function getDashboard(tenantId: string): Promise<DashboardData> {
           payment.status === "pendente" && new Date(payment.dueDate).getTime() < now.getTime(),
       ).length,
       segments: db.tenants.find((tenant) => tenant.id === tenantId)?.segments ?? ["estofados"],
+      customersCount: db.customers.filter(
+        (customer) => customer.tenantId === tenantId && !customer.deletedAt,
+      ).length,
       equipmentCount,
       activeContracts: activeContracts.length,
       contractMrrCents,

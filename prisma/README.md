@@ -1,9 +1,10 @@
 # Prisma — persistência de produção do Lavô
 
-Este diretório é o **alvo de produção** do banco. Ele ainda **não está ligado ao runtime**:
-hoje a aplicação lê e grava em `.data/db.json` via `server/db/store.ts`, atrás de
-`server/data/queries.ts`. Nada aqui altera o comportamento do app até que a camada de dados
-seja trocada (tarefa do Forge, com handoff).
+Este diretório é o **alvo de produção** do banco relacional. O runtime ainda não usa estas
+tabelas: a fase 1.5 usa uma ponte durável em Supabase/Postgres (`lavo_state`, uma linha
+jsonb) atrás de `server/db/store.ts`, mantendo os mesmos contratos de `server/data/queries.ts`.
+O schema e as policies abaixo são o alvo da fase 2, quando as consultas passarem a usar
+Prisma/RLS por `tenant_id`.
 
 | Arquivo | Papel |
 |---------|-------|
