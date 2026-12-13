@@ -7,6 +7,15 @@
  *   node --env-file=.env.local scripts/db-check.mjs
  */
 import pg from "pg";
+import { loadEnvFile } from "node:process";
+
+for (const file of [".env.local", ".env"]) {
+  try {
+    loadEnvFile(file);
+  } catch {
+    // arquivo opcional
+  }
+}
 
 const url = process.env.DATABASE_URL;
 if (!url) {
