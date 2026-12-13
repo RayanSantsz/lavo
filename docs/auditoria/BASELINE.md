@@ -118,13 +118,33 @@ antes de subir, então cada execução começa do zero e **não toca no Supabase
 
 ---
 
+## Google Maps
+
+Verificado no build de produção em `http://localhost:3001` (origem permitida na
+chave):
+
+- O cartão **Localização** do perfil carrega o iframe do Maps Embed API
+  (respostas 200), com **Traçar rota** e **Abrir no Google Maps**.
+- Na porta 3301 o Google responde **403**: a restrição por referrer da chave
+  está ativa. Para testar nessa porta, adicione `http://localhost:3301/*` às
+  restrições (não é necessário em produção).
+- Sem chave, `mapsEmbedUrl` retorna `null` e o cartão mostra endereço + links
+  (coberto por `tests/unit/maps.test.ts`).
+- Evidência: `docs/auditoria/capturas/mapa-cliente.png`.
+
+**Pendente do dono:** confirmar que `https://lavo-six.vercel.app/*` e o domínio
+final estão nas restrições da chave e configurar
+`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` na Vercel.
+
+---
+
 ## Débitos e próximos passos
 
 1. Uploads em `/tmp` somem na Vercel — Supabase Storage (Fase 6).
 2. `LAVO_ENABLE_DEMO` deve ser desligado no go-live (Fase 8).
-3. Google Maps: existe chave no `.env.local`; falta validar restrições de
-   referrer e configurar na Vercel (Fase 5).
-4. Variáveis da Vercel (`DATABASE_URL`, `AUTH_SECRET`, `LAVO_DB_SSL`,
+3. Variáveis da Vercel (`DATABASE_URL`, `AUTH_SECRET`, `LAVO_DB_SSL`,
    `NEXT_PUBLIC_APP_URL`) precisam de confirmação do dono na Vercel.
-5. Ampliar a cobertura E2E de mutações (editar, excluir, estoque, pagamento,
-   CEP/CNPJ, busca, CSV) e os estados de erro (Fase 2).
+4. Migração do jsonb para tabelas relacionais com RLS (Fase 6): projetar e
+   aprovar antes de executar.
+5. Ampliar a cobertura E2E de estados de erro (sessão expirada, 500
+   controlado) e das consultas externas de CEP/CNPJ.
