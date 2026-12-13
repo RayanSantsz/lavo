@@ -7,6 +7,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { __resetCacheForTests, readDb, resetDb } from "@/server/db/store";
 import {
+  buildWorkOrderRows,
   getCustomerDetail,
   getCustomerOptions,
   getQuoteDetail,
@@ -176,6 +177,30 @@ describe("leitura direta por id nunca atravessa tenant", () => {
     expect(await getWorkOrderDetail(TENANT_A, "os_inexistente")).toBeNull();
     expect(await getQuoteDetail(TENANT_A, "qte_inexistente")).toBeNull();
     expect(await getCustomerDetail(TENANT_A, "cus_inexistente")).toBeNull();
+  });
+
+  it("builders recebem o snapshot explicitamente e não cruzam tenants", () => {
+    const rowsA = buildWorkOrderRows(
+      db,
+      db.workOrders.filter((order) => order.tenantId === TENANT_A),
+      TENANT_A,
+    );
+    const rowsB = buildWorkOrderRows(
+      db,
+      db.workOrders.filter((order) => order.tenantId === TENANT_B),
+      TENANT_B,
+    );
+    const customersA = new Set(
+      db.customers.filter((customer) => customer.tenantId === TENANT_A).map((customer) => customer.id),
+    );
+    const customersB = new Set(
+      db.customers.filter((customer) => customer.tenantId === TENANT_B).map((customer) => customer.id),
+    );
+
+    expect(rowsA.length).toBeGreaterThan(0);
+    expect(rowsB.length).toBeGreaterThan(0);
+    expect(rowsA.every((row) => customersA.has(row.customerId))).toBe(true);
+    expect(rowsB.every((row) => customersB.has(row.customerId))).toBe(true);
   });
 });
 

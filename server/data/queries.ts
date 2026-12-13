@@ -4,9 +4,9 @@ import type {
   Appointment,
   ContractInvoice,
   Customer,
+  DatabaseShape,
   Equipment,
   MaintenanceContract,
-  MaintenanceContractEquipment,
   MaintenanceVisit,
   MaintenanceVisitStatus,
   Payment,
@@ -136,19 +136,13 @@ export async function listCustomers(
   });
 }
 
-/** Leitura síncrona do cache em memória (o seed já foi carregado). */
-function readDbSync() {
-  const cached = dbCache;
-  if (!cached) throw new Error("Banco não inicializado. Chame await readDb() antes.");
-  return cached;
-}
-
-let dbCache: Awaited<ReturnType<typeof readDb>> | null = null;
-
-/** Todas as consultas passam por aqui para garantir inicialização e escopo. */
-export async function withDb<T>(fn: (db: Awaited<ReturnType<typeof readDb>>) => T): Promise<T> {
+/**
+ * Todas as consultas passam por aqui para garantir inicialização e escopo.
+ * O snapshot é passado explicitamente aos builders — nada de cache global, que
+ * vazaria entre tenants quando a leitura passar a ser por tenant.
+ */
+export async function withDb<T>(fn: (db: DatabaseShape) => T): Promise<T> {
   const db = await readDb();
-  dbCache = db;
   return fn(db);
 }
 
@@ -164,10 +158,12 @@ export async function getCustomerDetail(tenantId: string, customerId: string): P
     const customer = findCustomer(db, tenantId, customerId);
     if (!customer || customer.deletedAt) return null;
     const orders = buildWorkOrderRows(
+      db,
       db.workOrders.filter((order) => order.tenantId === tenantId && order.customerId === customerId),
       tenantId,
     );
     const quotes = buildQuoteRows(
+      db,
       db.quotes.filter((quote) => quote.tenantId === tenantId && quote.customerId === customerId),
       tenantId,
     );
@@ -195,10 +191,10 @@ export interface QuoteListItem {
 }
 
 export function buildQuoteRows(
+  db: DatabaseShape,
   quotes: Quote[],
   tenantId: string,
 ): QuoteListItem[] {
-  const db = readDbSync();
   return [...quotes]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((quote) => {
@@ -229,6 +225,7 @@ export async function listQuotes(
   return withDb((db) => {
     const term = normalizeSearch(params.q ?? "");
     const rows = buildQuoteRows(
+      db,
       db.quotes.filter((quote) => quote.tenantId === tenantId),
       tenantId,
     ).filter((row) => {
@@ -303,8 +300,7 @@ export interface WorkOrderListItem {
   quoteId?: string;
 }
 
-export function buildWorkOrderRows(orders: WorkOrder[], tenantId: string): WorkOrderListItem[] {
-  const db = readDbSync();
+export function buildWorkOrderRows(db: DatabaseShape, orders: WorkOrder[], tenantId: string): WorkOrderListItem[] {
   return [...orders]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((order) => {
@@ -355,6 +351,7 @@ export async function listWorkOrders(
   return withDb((db) => {
     const term = normalizeSearch(params.q ?? "");
     const rows = buildWorkOrderRows(
+      db,
       db.workOrders.filter(
         (order) =>
           order.tenantId === tenantId &&
@@ -472,8 +469,7 @@ export interface ScheduleItem {
   serviceLabel: string;
 }
 
-export function buildScheduleItems(items: Appointment[], tenantId: string): ScheduleItem[] {
-  const db = readDbSync();
+export function buildScheduleItems(db: DatabaseShape, items: Appointment[], tenantId: string): ScheduleItem[] {
   const rows: ScheduleItem[] = items.map((appointment) => {
     const order = db.workOrders.find((entry) => entry.tenantId === tenantId && entry.id === appointment.workOrderId);
     const customer = order ? findCustomer(db, tenantId, order.customerId) : undefined;
@@ -528,6 +524,7 @@ export async function listSchedule(
     const from = range.from.getTime();
     const to = range.to.getTime();
     return buildScheduleItems(
+      db,
       db.appointments.filter((appointment) => {
         if (appointment.tenantId !== tenantId) return false;
         const time = new Date(appointment.startsAt).getTime();
@@ -551,7 +548,7 @@ export async function listDeliveries(tenantId: string, day = new Date()) {
     const appointments = db.appointments.filter(
       (entry) => entry.tenantId === tenantId && entry.type === "entrega" && dateKey(entry.startsAt) === key,
     );
-    const scheduled = buildScheduleItems(appointments, tenantId).map((item) => {
+    const scheduled = buildScheduleItems(db, appointments, tenantId).map((item) => {
       const order = db.workOrders.find((entry) => entry.id === item.workOrderId);
       const paid = db.payments
         .filter((entry) => entry.workOrderId === item.workOrderId && entry.status === "pago")
@@ -568,6 +565,7 @@ export async function listDeliveries(tenantId: string, day = new Date()) {
     });
 
     const readyWithoutSchedule = buildWorkOrderRows(
+      db,
       db.workOrders.filter((order) => order.tenantId === tenantId && order.status === "pronta"),
       tenantId,
     )
@@ -728,10 +726,12 @@ export async function getDashboard(tenantId: string): Promise<DashboardData> {
         .filter((payment) => payment.status === "pendente")
         .reduce((sum, payment) => sum + payment.amountCents, 0),
       todayServices: buildScheduleItems(
+        db,
         todayAppointments.filter((appointment) => appointment.type !== "entrega"),
         tenantId,
       ),
       recentOrders: buildWorkOrderRows(
+        db,
         [...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6),
         tenantId,
       ),
@@ -1244,7 +1244,7 @@ export async function getEquipmentDetail(tenantId: string, equipmentId: string):
       customer,
       site,
       contracts,
-      orders: buildWorkOrderRows(orders, tenantId).map((row) => {
+      orders: buildWorkOrderRows(db, orders, tenantId).map((row) => {
         const source = orders.find((order) => order.id === row.id);
         const item = source?.items.find((entry) => entry.equipmentId === equipment.id);
         return item ? { ...row, pieces: [item.piece], piecesLabel: item.piece } : row;
@@ -1387,7 +1387,7 @@ export async function getMaintenanceContractDetail(
       invoices: db.contractInvoices
         .filter((invoice) => invoice.tenantId === tenantId && invoice.contractId === contract.id)
         .sort((a, b) => b.dueDate.localeCompare(a.dueDate)),
-      orders: buildWorkOrderRows(orders, tenantId),
+      orders: buildWorkOrderRows(db, orders, tenantId),
     };
   });
 }

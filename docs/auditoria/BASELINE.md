@@ -16,7 +16,7 @@
 | Verificação | Comando | Resultado |
 | :--- | :--- | :--- |
 | Instalação limpa | `npm ci` | 529 pacotes, 0 vulnerabilidades |
-| Qualidade | `npm run verify` | 19 arquivos, **262 testes verdes**, lint/tipos/tokens OK |
+| Qualidade | `npm run verify` | 19 arquivos, **263 testes verdes**, lint/tipos/tokens OK |
 | Build | `npm run build` | concluído |
 | Saúde | `GET /api/health` | HTTP 200, `status: ok` |
 | Banco | `npm run db:check` | **Postgres OK** — `lavo_state/main` existe |
@@ -138,13 +138,30 @@ final estão nas restrições da chave e configurar
 
 ---
 
+## Preparação da Fase 6 (banco relacional)
+
+- Projeto completo em [`MIGRACAO-BANCO.md`](./MIGRACAO-BANCO.md): 24 tabelas de
+  negócio + 4 de controle, IDs `TEXT`, RLS por comando, snapshot + diff,
+  espelho por tenant e bucket privado.
+- **A-00 corrigido antes do cutover:** o `dbCache` global de `queries.ts` foi
+  removido. Os builders recebem o snapshot explicitamente
+  (`buildQuoteRows(db, …)`, `buildWorkOrderRows(db, …)`,
+  `buildScheduleItems(db, …)`), eliminando o risco de vazamento entre tenants
+  quando a leitura passar a ser por tenant.
+- Regressão: `tests/integration/tenant-isolation.test.ts` (21 casos, incluindo
+  builders com snapshot explícito).
+- **Nada foi executado no Supabase.** A execução depende das decisões do dono
+  listadas em `MIGRACAO-BANCO.md §8.3`.
+
+---
+
 ## Débitos e próximos passos
 
 1. Uploads em `/tmp` somem na Vercel — Supabase Storage (Fase 6).
 2. `LAVO_ENABLE_DEMO` deve ser desligado no go-live (Fase 8).
 3. Variáveis da Vercel (`DATABASE_URL`, `AUTH_SECRET`, `LAVO_DB_SSL`,
    `NEXT_PUBLIC_APP_URL`) precisam de confirmação do dono na Vercel.
-4. Migração do jsonb para tabelas relacionais com RLS (Fase 6): projetar e
-   aprovar antes de executar.
+4. Migração do jsonb para tabelas relacionais com RLS (Fase 6): projeto
+   entregue; executar somente após aprovação do dono.
 5. Ampliar a cobertura E2E de estados de erro (sessão expirada, 500
    controlado) e das consultas externas de CEP/CNPJ.
