@@ -16,7 +16,7 @@
 | Verificação | Comando | Resultado |
 | :--- | :--- | :--- |
 | Instalação limpa | `npm ci` | 529 pacotes, 0 vulnerabilidades |
-| Qualidade | `npm run verify` | 18 arquivos, **261 testes verdes**, lint/tipos/tokens OK |
+| Qualidade | `npm run verify` | 19 arquivos, **262 testes verdes**, lint/tipos/tokens OK |
 | Build | `npm run build` | concluído |
 | Saúde | `GET /api/health` | HTTP 200, `status: ok` |
 | Banco | `npm run db:check` | **Postgres OK** — `lavo_state/main` existe |
@@ -106,10 +106,13 @@ Relatório completo: [`QA-EXECUCAO.md`](./QA-EXECUCAO.md).
 `LAVO_DB_PROVIDER=file` e `LAVO_DATA_DIR=.data/e2e`. O comando apaga o seed
 antes de subir, então cada execução começa do zero e **não toca no Supabase**.
 
-- `npm run test:e2e`: **14/14 testes verdes** (desktop + mobile) em 1,2 min.
+- `npm run test:e2e`: **22/22 testes verdes** (desktop + mobile) em 1,6 min.
 - Cobre o fluxo crítico completo (cliente → orçamento → aprovação → OS →
-  entrega → conta a receber → baixa), climatização, onboarding, logout e
-  bloqueio do financeiro para técnico.
+  entrega → conta a receber → baixa), climatização, onboarding, logout,
+  bloqueio do financeiro para técnico, CRUD de cliente, estoque e APIs internas.
+- O teste expôs e a correção fechou um bug real: o cache do provider de arquivo
+  era por bundle, então um logout gravado pela ação não invalidava a leitura da
+  API (`sessionVersion` velho). `store.ts` agora compara o `mtime` do arquivo.
 - O Postgres de produção manteve os mesmos dados de negócio; a única diferença
   observada foi o `sessionVersion` do usuário demo, causada por logout.
 

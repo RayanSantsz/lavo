@@ -37,6 +37,7 @@ const pool =
     : null;
 
 let cache: DatabaseShape | null = null;
+let cacheStamp = 0;
 let queue: Promise<unknown> = Promise.resolve();
 let pgSchemaReady = false;
 
@@ -44,15 +45,29 @@ async function ensureDir() {
   await fs.mkdir(DATA_DIR, { recursive: true });
 }
 
+/** mtime do arquivo: invalida o cache entre bundles/processos do mesmo runtime. */
+async function fileStamp(): Promise<number> {
+  try {
+    return (await fs.stat(DB_PATH)).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
+
 async function writeAtomic(db: DatabaseShape) {
   await ensureDir();
   const tmp = path.join(DATA_DIR, `.db-${process.pid}-${Date.now()}.tmp`);
   await fs.writeFile(tmp, JSON.stringify(db, null, 2), "utf8");
   await fs.rename(tmp, DB_PATH);
+  cacheStamp = await fileStamp();
 }
 
 async function load(): Promise<DatabaseShape> {
-  if (cache) return cache;
+  const stamp = await fileStamp();
+  // O módulo pode estar duplicado em bundles diferentes (ação, rota, página).
+  // Sem comparar o mtime, um logout gravado por um bundle não invalidava o
+  // cache do outro e a API autenticava com sessionVersion velho.
+  if (cache && stamp !== 0 && stamp <= cacheStamp) return cache;
   try {
     const raw = await fs.readFile(DB_PATH, "utf8");
     const parsed = JSON.parse(raw) as DatabaseShape;
@@ -66,6 +81,7 @@ async function load(): Promise<DatabaseShape> {
       return seeded;
     }
     cache = normalizeDb(parsed);
+    cacheStamp = await fileStamp();
     return cache;
   } catch {
     const seeded = createSeedDatabase();
@@ -235,6 +251,7 @@ export async function mutateDb<T>(mutator: (db: DatabaseShape) => T | Promise<T>
 /** Usado por testes e scripts de reset. */
 export async function resetDb() {
   cache = null;
+  cacheStamp = 0;
   if (PROVIDER === "postgres" && pool) {
     const client = await pool.connect();
     try {
