@@ -150,8 +150,29 @@ final estão nas restrições da chave e configurar
   quando a leitura passar a ser por tenant.
 - Regressão: `tests/integration/tenant-isolation.test.ts` (21 casos, incluindo
   builders com snapshot explícito).
-- **Nada foi executado no Supabase.** A execução depende das decisões do dono
-  listadas em `MIGRACAO-BANCO.md §8.3`.
+
+### Implementação no branch `feat/banco-relacional`
+
+- `prisma/migrations/0002_relacional/migration.sql`: 28 tabelas, 99 policies,
+  46 FKs compostas, 5 funções `app_*` (3 `SECURITY DEFINER`), RLS `FORCE` e
+  zero `DELETE` para `lavo_app`.
+- `scripts/stage-relacional.mjs`: aplica a 0002 em schema isolado e prova RLS.
+- **Ensaio local (PostgreSQL 17.12 portátil, fora do repo): 39/39 checagens**,
+  incluindo leitura por tenant, insert cruzado negado, FK composta, login,
+  token público, snapshot e signup.
+- `tests/unit/migration-sql.test.ts`: 25 testes estáticos de cobertura/segurança.
+- `verify` passou a **288 testes**.
+- **Nada foi aplicado no Supabase.** A execução depende de staging com role
+  admin (criar `lavo_migrator`/`lavo_auth`), plano com backup e janela aprovada.
+
+### Backup e restauração
+
+- `docs/BACKUP-RESTORE.md`: dump diário cifrado (AES-256-GCM), tarefa
+  `Lavo Backup Diario` às 02:30, retenção e cópia no OneDrive.
+- Restauração ensaiada em banco local: **RTO 6,1 s**, SHA-256 do estado igual.
+- Dumps de produção foram gerados em modo somente leitura; as cópias locais com
+  PII usadas no ensaio (`lavo_staging`/`lavo_drill`) foram removidas após o teste.
+- A chave AES fica fora do projeto e do OneDrive; é o ponto único de falha.
 
 ---
 

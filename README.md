@@ -256,7 +256,7 @@ npm run typecheck     # tsc --noEmit
 npm run check:tokens  # guardião do design system
 ```
 
-**Estado atual:** `verify` verde com **263 testes**, `build` de produção concluído e catálogo visual protegido por `check:tokens`. A suíte E2E roda em servidor/banco isolado e cobre o fluxo crítico (login, cliente, orçamento, link público, OS, entrega e financeiro) em desktop e mobile. O `qa:telas` percorre todas as rotas em 390/768/1440 e grava o relatório em `docs/auditoria/QA-EXECUCAO.md`; o login segue a referência `docs/reference/login-referencia.png`.
+**Estado atual:** `verify` verde com **288 testes**, `build` de produção concluído e catálogo visual protegido por `check:tokens`. A suíte E2E roda em servidor/banco isolado e cobre o fluxo crítico (login, cliente, orçamento, link público, OS, entrega e financeiro) em desktop e mobile. O `qa:telas` percorre todas as rotas em 390/768/1440 e grava o relatório em `docs/auditoria/QA-EXECUCAO.md`; o login segue a referência `docs/reference/login-referencia.png`.
 
 ### O que é testado
 
