@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { mutateDb } from "@/server/db/store";
+import { mutateDbForTenant } from "@/server/db/store";
 import { requireActionUser } from "@/server/auth/session";
 import { assertCan } from "@/domain/permissions";
 import { workOrderSchema } from "@/lib/schemas";
@@ -117,7 +117,7 @@ export async function createOrderAction(
 
   let outcome: { error?: string; orderId?: string };
   try {
-    outcome = await mutateDb<{ error?: string; orderId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; orderId?: string }>(user.tenantId, (db) => {
       const customer = db.customers.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === parsed.data.customerId && !entry.deletedAt,
       );
@@ -238,7 +238,7 @@ export async function setOrderStatusAction(
 
   let outcome: { error?: string; workOrderId?: string };
   try {
-    outcome = await mutateDb<{ error?: string; workOrderId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; workOrderId?: string }>(user.tenantId, (db) => {
       const order = db.workOrders.find((entry) => entry.tenantId === user.tenantId && entry.id === orderId);
       if (!order) return { error: "Ordem de serviço não encontrada." };
 
@@ -316,7 +316,7 @@ export async function advanceItemStageAction(orderId: string, itemId: string): P
 
   let outcome: { error?: string; workOrderId?: string };
   try {
-    outcome = await mutateDb<{ error?: string; workOrderId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; workOrderId?: string }>(user.tenantId, (db) => {
       const order = db.workOrders.find((entry) => entry.tenantId === user.tenantId && entry.id === orderId);
       if (!order) return { error: "Ordem de serviço não encontrada." };
 
@@ -413,7 +413,7 @@ export async function cancelOrderAction(orderId: string, reason: string): Promis
 
   let outcome: { error?: string; workOrderId?: string };
   try {
-    outcome = await mutateDb<{ error?: string; workOrderId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; workOrderId?: string }>(user.tenantId, (db) => {
       const order = db.workOrders.find((entry) => entry.tenantId === user.tenantId && entry.id === orderId);
       if (!order) return { error: "Ordem de serviço não encontrada." };
 
@@ -528,7 +528,7 @@ export async function uploadPhotoAction(
 
   let outcome: { error?: string; success?: string };
   try {
-    outcome = await mutateDb<{ error?: string; success?: string }>(async (db) => {
+    outcome = await mutateDbForTenant<{ error?: string; success?: string }>(user.tenantId, async (db) => {
       const order = db.workOrders.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === workOrderId,
       );
@@ -607,7 +607,7 @@ export async function updateOrderNotesAction(orderId: string, notes: string): Pr
 
   let outcome: { error?: string; workOrderId?: string };
   try {
-    outcome = await mutateDb<{ error?: string; workOrderId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; workOrderId?: string }>(user.tenantId, (db) => {
       const order = db.workOrders.find((entry) => entry.tenantId === user.tenantId && entry.id === orderId);
       if (!order) return { error: "Ordem de serviço não encontrada." };
 
@@ -660,7 +660,7 @@ export async function saveChecklistAction(
   const nowIso = new Date().toISOString();
   let outcome: { error?: string };
   try {
-    outcome = await mutateDb<{ error?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string }>(user.tenantId, (db) => {
       const order = db.workOrders.find((entry) => entry.tenantId === user.tenantId && entry.id === orderId);
       if (!order) return { error: "Ordem de serviço não encontrada." };
       if (order.status === "cancelada") return { error: "Ordem cancelada não pode ser editada." };

@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { ServiceLine } from "@/domain/entities";
 import { catalogTemplateFor } from "@/domain/catalog-templates";
 import { requireActionUser } from "@/server/auth/session";
-import { mutateDb } from "@/server/db/store";
+import { mutateDbForTenant } from "@/server/db/store";
 import { recordAudit } from "@/server/services/audit";
 
 export interface OnboardingState {
@@ -32,7 +32,7 @@ export async function completeOnboardingAction(
 
   let outcome: { error?: string };
   try {
-    outcome = await mutateDb<{ error?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string }>(user.tenantId, (db) => {
       const tenant = db.tenants.find((entry) => entry.id === user.tenantId);
       if (!tenant) return { error: "Empresa não encontrada." };
 

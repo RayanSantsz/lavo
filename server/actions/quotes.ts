@@ -4,7 +4,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { mutateDb, readDb } from "@/server/db/store";
+import { mutateDbForTenant, readDbForTenant } from "@/server/db/store";
+import { resolveQuoteTenantByToken } from "@/server/db/bootstrap";
 import { requireActionUser } from "@/server/auth/session";
 import { normalizePublicToken } from "@/server/auth/public-token";
 import { createRateLimiter, getClientIp } from "@/server/auth/rate-limit";
@@ -163,7 +164,7 @@ export async function saveQuoteAction(_prev: QuoteActionState, formData: FormDat
   let outcome: { error?: string; quoteId?: string };
 
   try {
-    outcome = await mutateDb<{ error?: string; quoteId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; quoteId?: string }>(user.tenantId, (db) => {
       const customer = db.customers.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === parsed.data.customerId && !entry.deletedAt,
       );
@@ -361,7 +362,7 @@ export async function sendQuoteAction(quoteId: string): Promise<{ error?: string
 
   const now = new Date().toISOString();
 
-  const result = await mutateDb<{ error?: string; url?: string }>((db) => {
+  const result = await mutateDbForTenant<{ error?: string; url?: string }>(user.tenantId, (db) => {
     const quote = db.quotes.find((entry) => entry.tenantId === user.tenantId && entry.id === quoteId);
     if (!quote) return { error: "Orçamento não encontrado." };
 
@@ -418,7 +419,7 @@ export async function convertQuoteToOrderAction(
 
   const now = new Date().toISOString();
 
-  const result = await mutateDb<{ error?: string; orderId?: string }>((db) => {
+  const result = await mutateDbForTenant<{ error?: string; orderId?: string }>(user.tenantId, (db) => {
     const quote = db.quotes.find((entry) => entry.tenantId === user.tenantId && entry.id === quoteId);
     if (!quote) return { error: "Orçamento não encontrado." };
 
@@ -483,7 +484,12 @@ export async function approveQuoteByTokenAction(
     return { error: "O nome informado é muito longo (máximo 80 caracteres)." };
   }
 
-  const snapshot = await readDb();
+  const tenantId = await resolveQuoteTenantByToken(cleanToken);
+  if (!tenantId) {
+    return { error: "Link inválido. Peça um novo link de aprovação ao atendimento." };
+  }
+
+  const snapshot = await readDbForTenant(tenantId);
   const quoteSnapshot = snapshot.quotes.find((entry) => entry.publicToken === cleanToken);
   if (!quoteSnapshot) {
     return { error: "Link inválido. Peça um novo link de aprovação ao atendimento." };
@@ -504,7 +510,7 @@ export async function approveQuoteByTokenAction(
 
   let outcome: PublicQuoteState;
   try {
-    outcome = await mutateDb<PublicQuoteState>((db) => {
+    outcome = await mutateDbForTenant<PublicQuoteState>(tenantId, (db) => {
       const quote = db.quotes.find((entry) => entry.publicToken === cleanToken);
       if (!quote) return { error: "Link inválido. Peça um novo link de aprovação ao atendimento." };
 
@@ -606,11 +612,16 @@ export async function rejectQuoteByTokenAction(
     return { error: `O motivo deve ter no máximo ${MAX_PUBLIC_REASON} caracteres.` };
   }
 
+  const tenantId = await resolveQuoteTenantByToken(cleanToken);
+  if (!tenantId) {
+    return { error: "Link inválido. Peça um novo link de aprovação ao atendimento." };
+  }
+
   const now = new Date().toISOString();
 
   let outcome: PublicQuoteState;
   try {
-    outcome = await mutateDb<PublicQuoteState>((db) => {
+    outcome = await mutateDbForTenant<PublicQuoteState>(tenantId, (db) => {
       const quote = db.quotes.find((entry) => entry.publicToken === cleanToken);
       if (!quote) return { error: "Link inválido. Peça um novo link de aprovação ao atendimento." };
       if (quote.status === "recusado") return { success: true };

@@ -8,7 +8,7 @@ import type { Equipment } from "@/domain/entities";
 import { equipmentSchema } from "@/lib/schemas";
 import { planFor } from "@/domain/plans";
 import { requireActionUser } from "@/server/auth/session";
-import { mutateDb } from "@/server/db/store";
+import { mutateDbForTenant } from "@/server/db/store";
 import { recordAudit } from "@/server/services/audit";
 import { parseDateOnly } from "@/server/services/dates";
 
@@ -61,7 +61,7 @@ export async function createEquipmentAction(
   const now = new Date().toISOString();
   let outcome: { error?: string; equipmentId?: string };
   try {
-    outcome = await mutateDb<{ error?: string; equipmentId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; equipmentId?: string }>(user.tenantId, (db) => {
       const customer = db.customers.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === parsed.data.customerId && !entry.deletedAt,
       );
@@ -158,7 +158,7 @@ export async function updateEquipmentAction(
   const now = new Date().toISOString();
   let outcome: { error?: string; success?: string };
   try {
-    outcome = await mutateDb<{ error?: string; success?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; success?: string }>(user.tenantId, (db) => {
       const equipment = db.equipment.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === equipmentId && !entry.deletedAt,
       );
@@ -228,7 +228,7 @@ export async function archiveEquipmentAction(equipmentId: string): Promise<{ err
   const now = new Date().toISOString();
   let outcome: { error?: string };
   try {
-    outcome = await mutateDb<{ error?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string }>(user.tenantId, (db) => {
       const equipment = db.equipment.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === equipmentId && !entry.deletedAt,
       );

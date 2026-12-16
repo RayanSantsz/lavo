@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readDb, resetDb } from "@/server/db/store";
+import { getDbProvider, readDb, resetDb } from "@/server/db/store";
 
 /**
  * Apenas desenvolvimento: recria o seed de demonstração.
@@ -8,6 +8,11 @@ import { readDb, resetDb } from "@/server/db/store";
  */
 export async function POST() {
   if (process.env.NODE_ENV !== "development" || process.env.LAVO_ALLOW_DEV_RESET === "0") {
+    return NextResponse.json({ error: "Indisponível neste ambiente." }, { status: 404 });
+  }
+  // Reset apaga o documento global; no relacional a fonte é por tenant e não
+  // existe caminho de reset pela aplicação.
+  if (getDbProvider() === "relational") {
     return NextResponse.json({ error: "Indisponível neste ambiente." }, { status: 404 });
   }
   await resetDb();

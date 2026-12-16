@@ -1,9 +1,15 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { readDb, mutateDb } from "@/server/db/store";
+import { mutateDbForTenant, readDbForTenant } from "@/server/db/store";
+import { TenantSnapshotError } from "@/server/db/relational/writer";
+import {
+  EmailAlreadyExistsError,
+  lookupLoginUser,
+  signUpTenant,
+  type LoginLookup,
+} from "@/server/db/bootstrap";
 import { createSession, destroySession, getSessionUser } from "@/server/auth/session";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { demoLoginEnabled } from "@/server/auth/demo";
@@ -47,6 +53,16 @@ async function requestIp(): Promise<string> {
   return getClientIp(store);
 }
 
+/**
+ * A função definer de login devolve só o necessário para autenticar. Nome e
+ * e-mail vêm do snapshot do tenant (mesma transação de sessão), nunca de uma
+ * leitura global.
+ */
+async function loadProfile(user: LoginLookup) {
+  const db = await readDbForTenant(user.tenantId);
+  return db.users.find((entry) => entry.id === user.id && entry.active) ?? null;
+}
+
 export async function signInAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const parsed = signInSchema.safeParse({
     email: String(formData.get("email") ?? ""),
@@ -69,8 +85,8 @@ export async function signInAction(_prev: AuthState, formData: FormData): Promis
     return { error: RATE_LIMIT_MESSAGE };
   }
 
-  const db = await readDb();
-  const user = db.users.find((entry) => entry.email.toLowerCase() === email && entry.active);
+  const lookup = await lookupLoginUser(email);
+  const user = lookup && lookup.active ? lookup : null;
 
   let passwordOk = false;
   if (user) {
@@ -90,13 +106,22 @@ export async function signInAction(_prev: AuthState, formData: FormData): Promis
     return { error: GENERIC_LOGIN_ERROR };
   }
 
+  let profile;
+  try {
+    profile = await loadProfile(user);
+  } catch (error) {
+    if (error instanceof TenantSnapshotError) return { error: GENERIC_LOGIN_ERROR };
+    throw error;
+  }
+  if (!profile) return { error: GENERIC_LOGIN_ERROR };
+
   await createSession({
-    id: user.id,
-    tenantId: user.tenantId,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-    sessionVersion: user.sessionVersion ?? 0,
+    id: profile.id,
+    tenantId: profile.tenantId,
+    name: profile.name,
+    email: profile.email,
+    role: profile.role,
+    sessionVersion: profile.sessionVersion ?? 0,
   });
   redirect("/");
 }
@@ -108,18 +133,26 @@ export async function demoSignInAction(): Promise<void> {
   const ip = await requestIp();
   if (!demoIpLimiter.check(`ip:${ip}`).allowed) redirect("/entrar?erro=demo");
 
-  const db = await readDb();
-  const user = db.users.find((entry) => entry.email === DEMO_EMAIL && entry.active);
+  const lookup = await lookupLoginUser(DEMO_EMAIL);
+  const user = lookup && lookup.active ? lookup : null;
   if (!user || !verifyPassword(DEMO_PASSWORD, user.passwordHash)) {
     redirect("/entrar?erro=demo");
   }
+  let profile;
+  try {
+    profile = await loadProfile(user);
+  } catch (error) {
+    if (error instanceof TenantSnapshotError) redirect("/entrar?erro=demo");
+    throw error;
+  }
+  if (!profile) redirect("/entrar?erro=demo");
   await createSession({
-    id: user.id,
-    tenantId: user.tenantId,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-    sessionVersion: user.sessionVersion ?? 0,
+    id: profile.id,
+    tenantId: profile.tenantId,
+    name: profile.name,
+    email: profile.email,
+    role: profile.role,
+    sessionVersion: profile.sessionVersion ?? 0,
   });
   redirect("/");
 }
@@ -153,64 +186,28 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
   }
 
   const email = parsed.data.email.toLowerCase();
-  const existing = await readDb();
-  if (existing.users.some((entry) => entry.email.toLowerCase() === email)) {
-    return { error: "Já existe uma conta com este e-mail. Tente entrar." };
-  }
-
-  const tenantId = `tnt_${randomUUID()}`;
-  const userId = `usr_${randomUUID()}`;
-  const now = new Date().toISOString();
   const passwordHash = hashPassword(parsed.data.password);
 
-  await mutateDb((db) => {
-    db.tenants.push({
-      id: tenantId,
-      name: parsed.data.company,
-      document: "",
+  let signup;
+  try {
+    signup = await signUpTenant({
+      company: parsed.data.company,
       phone: normalizePhoneE164(parsed.data.phone),
-      email,
-      plan: "essencial",
-      segments: [],
-      onboardingCompleted: false,
-      createdAt: now,
-    });
-    db.users.push({
-      id: userId,
-      tenantId,
       name: parsed.data.name,
       email,
-      phone: normalizePhoneE164(parsed.data.phone),
-      role: "owner",
       passwordHash,
-      active: true,
-      createdAt: now,
     });
-    db.subscriptions.push({
-      id: `sub_${randomUUID()}`,
-      tenantId,
-      plan: "essencial",
-      status: "trial",
-      cycleStart: now,
-      cycleEnd: new Date(Date.now() + 14 * 86_400_000).toISOString(),
-      provider: "manual",
-      invoices: [],
-    });
-    db.auditLogs.push({
-      id: randomUUID(),
-      tenantId,
-      actorId: userId,
-      action: "tenant.created",
-      entity: "Tenant",
-      entityId: tenantId,
-      after: { company: parsed.data.company, consent: true },
-      createdAt: now,
-    });
-  });
+  } catch (error) {
+    if (error instanceof EmailAlreadyExistsError) {
+      return { error: "Já existe uma conta com este e-mail. Tente entrar." };
+    }
+    console.error("[auth:signup]", error instanceof Error ? error.message : "erro desconhecido");
+    return { error: "Não foi possível criar a conta agora. Tente novamente em instantes." };
+  }
 
   await createSession({
-    id: userId,
-    tenantId,
+    id: signup.userId,
+    tenantId: signup.tenantId,
     name: parsed.data.name,
     email,
     role: "owner",
@@ -222,7 +219,7 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
 export async function signOutAction(): Promise<void> {
   const user = await getSessionUser();
   if (user) {
-    await mutateDb((db) => {
+    await mutateDbForTenant(user.tenantId, (db) => {
       const entry = db.users.find((candidate) => candidate.id === user.id);
       if (entry) entry.sessionVersion = (entry.sessionVersion ?? 0) + 1;
     });

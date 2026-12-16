@@ -41,7 +41,8 @@ import { effectiveQuoteStatus } from "@/domain/quote";
 import { SERVICE_CATEGORY_LABEL } from "@/domain/services";
 import { contractMonthlyCents } from "@/domain/contracts";
 import { PLANS, planFor } from "@/domain/plans";
-import { readDb } from "@/server/db/store";
+import { readDbForTenant } from "@/server/db/store";
+import { resolveQuoteTenantByToken } from "@/server/db/bootstrap";
 import { buildPaymentOrderOptions } from "@/server/services/payment-orders";
 import { ROLE_LABEL } from "@/domain/permissions";
 import { dateKey, monthKey } from "@/lib/format";
@@ -67,11 +68,11 @@ function paginate<T>(items: T[], page = 1, perPage = 20): Paginated<T> {
   };
 }
 
-function findCustomer(db: Awaited<ReturnType<typeof readDb>>, tenantId: string, customerId: string) {
+function findCustomer(db: DatabaseShape, tenantId: string, customerId: string) {
   return db.customers.find((entry) => entry.tenantId === tenantId && entry.id === customerId);
 }
 
-function customerLabel(db: Awaited<ReturnType<typeof readDb>>, tenantId: string, customerId: string) {
+function customerLabel(db: DatabaseShape, tenantId: string, customerId: string) {
   return findCustomer(db, tenantId, customerId)?.name ?? "Cliente removido";
 }
 
@@ -95,7 +96,7 @@ export async function listCustomers(
   tenantId: string,
   params: { q?: string; page?: number; type?: string } = {},
 ): Promise<Paginated<CustomerListItem>> {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
   const term = normalizeSearch(params.q ?? "");
   const digits = onlyDigits(params.q ?? "");
 
@@ -141,8 +142,8 @@ export async function listCustomers(
  * O snapshot é passado explicitamente aos builders — nada de cache global, que
  * vazaria entre tenants quando a leitura passar a ser por tenant.
  */
-export async function withDb<T>(fn: (db: DatabaseShape) => T): Promise<T> {
-  const db = await readDb();
+export async function withDb<T>(tenantId: string, fn: (db: DatabaseShape) => T): Promise<T> {
+  const db = await readDbForTenant(tenantId);
   return fn(db);
 }
 
@@ -154,7 +155,7 @@ export interface CustomerDetail {
 }
 
 export async function getCustomerDetail(tenantId: string, customerId: string): Promise<CustomerDetail | null> {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const customer = findCustomer(db, tenantId, customerId);
     if (!customer || customer.deletedAt) return null;
     const orders = buildWorkOrderRows(
@@ -222,7 +223,7 @@ export async function listQuotes(
   tenantId: string,
   params: { q?: string; page?: number; status?: string } = {},
 ): Promise<Paginated<QuoteListItem>> {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const term = normalizeSearch(params.q ?? "");
     const rows = buildQuoteRows(
       db,
@@ -250,7 +251,7 @@ export interface QuoteDetail {
 }
 
 export async function getQuoteDetail(tenantId: string, quoteId: string): Promise<QuoteDetail | null> {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const quote = db.quotes.find((entry) => entry.tenantId === tenantId && entry.id === quoteId);
     if (!quote) return null;
     const customer = findCustomer(db, tenantId, quote.customerId);
@@ -266,7 +267,9 @@ export async function getQuoteDetail(tenantId: string, quoteId: string): Promise
 }
 
 export async function getQuoteByToken(token: string) {
-  return withDb((db) => {
+  const tenantId = await resolveQuoteTenantByToken(token);
+  if (!tenantId) return null;
+  return withDb(tenantId, (db) => {
     const quote = db.quotes.find((entry) => entry.publicToken === token);
     if (!quote) return null;
     const customer = db.customers.find((entry) => entry.id === quote.customerId && entry.tenantId === quote.tenantId);
@@ -348,7 +351,7 @@ export async function listWorkOrders(
   tenantId: string,
   params: { q?: string; page?: number; status?: string; assigneeId?: string } = {},
 ): Promise<Paginated<WorkOrderListItem>> {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const term = normalizeSearch(params.q ?? "");
     const rows = buildWorkOrderRows(
       db,
@@ -409,7 +412,7 @@ export interface WorkOrderDetail {
 }
 
 export async function getWorkOrderDetail(tenantId: string, id: string): Promise<WorkOrderDetail | null> {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const order = db.workOrders.find((entry) => entry.tenantId === tenantId && entry.id === id);
     if (!order) return null;
     const customer = findCustomer(db, tenantId, order.customerId);
@@ -520,7 +523,7 @@ export async function listSchedule(
   tenantId: string,
   range: { from: Date; to: Date; assigneeId?: string },
 ): Promise<ScheduleItem[]> {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const from = range.from.getTime();
     const to = range.to.getTime();
     return buildScheduleItems(
@@ -543,7 +546,7 @@ export interface DeliveryItem extends ScheduleItem {
 }
 
 export async function listDeliveries(tenantId: string, day = new Date()) {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const key = dateKey(day);
     const appointments = db.appointments.filter(
       (entry) => entry.tenantId === tenantId && entry.type === "entrega" && dateKey(entry.startsAt) === key,
@@ -639,7 +642,7 @@ function lastMonths(count: number) {
 }
 
 export async function getDashboard(tenantId: string): Promise<DashboardData> {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const now = new Date();
     const currentKey = monthKey(now);
     const previous = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -806,7 +809,7 @@ export interface PaymentRow {
 }
 
 export async function getFinance(tenantId: string) {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const now = new Date();
     const payments = db.payments.filter((payment) => payment.tenantId === tenantId);
     const paymentOrders = buildPaymentOrderOptions(db, tenantId, payments);
@@ -939,7 +942,7 @@ export async function getFinance(tenantId: string) {
 }
 
 export async function getReports(tenantId: string) {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const orders = db.workOrders.filter((order) => order.tenantId === tenantId);
     const payments = db.payments.filter((payment) => payment.tenantId === tenantId && payment.status === "pago");
     const delivered = orders.filter((order) => order.deliveredAt);
@@ -1030,7 +1033,7 @@ export async function getReports(tenantId: string) {
 }
 
 export async function getStock(tenantId: string) {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const items = db.stockItems
       .filter((item) => item.tenantId === tenantId)
       .sort((a, b) => Number(b.balance <= b.minimum) - Number(a.balance <= a.minimum) || a.name.localeCompare(b.name));
@@ -1065,7 +1068,7 @@ export interface SiteOption {
 }
 
 export async function getCustomerSites(tenantId: string, customerId: string): Promise<SiteOption[]> {
-  return withDb((db) =>
+  return withDb(tenantId, (db) =>
     db.sites
       .filter((site) => site.tenantId === tenantId && site.customerId === customerId && !site.deletedAt)
       .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.label.localeCompare(b.label))
@@ -1080,7 +1083,7 @@ export async function getCustomerSites(tenantId: string, customerId: string): Pr
 }
 
 export async function getAllSites(tenantId: string): Promise<SiteOption[]> {
-  return withDb((db) =>
+  return withDb(tenantId, (db) =>
     db.sites
       .filter((site) => site.tenantId === tenantId && !site.deletedAt)
       .sort((a, b) => a.label.localeCompare(b.label))
@@ -1118,7 +1121,7 @@ export async function listEquipment(
   tenantId: string,
   params: { q?: string; type?: string; status?: string; customerId?: string; page?: number } = {},
 ): Promise<Paginated<EquipmentRow>> {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const term = normalizeSearch(params.q ?? "");
     const contracts = db.maintenanceContracts.filter(
       (contract) => contract.tenantId === tenantId && contract.status === "ativa" && !contract.deletedAt,
@@ -1181,7 +1184,7 @@ export async function listEquipment(
 }
 
 export async function getEquipmentOptions(tenantId: string, customerId?: string) {
-  return withDb((db) =>
+  return withDb(tenantId, (db) =>
     db.equipment
       .filter((entry) => entry.tenantId === tenantId && !entry.deletedAt)
       .filter((entry) => (customerId ? entry.customerId === customerId : true))
@@ -1210,7 +1213,7 @@ export interface EquipmentDetail {
 }
 
 export async function getEquipmentDetail(tenantId: string, equipmentId: string): Promise<EquipmentDetail | null> {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const equipment = db.equipment.find(
       (entry) => entry.tenantId === tenantId && entry.id === equipmentId && !entry.deletedAt,
     );
@@ -1281,7 +1284,7 @@ export async function listMaintenanceContracts(
   tenantId: string,
   params: { q?: string; status?: string; customerId?: string; page?: number } = {},
 ): Promise<Paginated<ContractRow>> {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const term = normalizeSearch(params.q ?? "");
     const rows = db.maintenanceContracts
       .filter((contract) => contract.tenantId === tenantId && !contract.deletedAt)
@@ -1352,7 +1355,7 @@ export async function getMaintenanceContractDetail(
   tenantId: string,
   contractId: string,
 ): Promise<ContractDetail | null> {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const contract = db.maintenanceContracts.find(
       (entry) => entry.tenantId === tenantId && entry.id === contractId && !entry.deletedAt,
     );
@@ -1405,7 +1408,7 @@ export interface UpcomingMaintenance {
 }
 
 export async function getUpcomingMaintenance(tenantId: string, days = 30): Promise<UpcomingMaintenance[]> {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const limit = new Date(Date.now() + days * 86_400_000).toISOString();
     const visits = db.maintenanceVisits.filter(
       (visit) =>
@@ -1442,7 +1445,7 @@ export async function getUpcomingMaintenance(tenantId: string, days = 30): Promi
 }
 
 export async function getContractOptions(tenantId: string, customerId?: string) {
-  return withDb((db) =>
+  return withDb(tenantId, (db) =>
     db.maintenanceContracts
       .filter((contract) => contract.tenantId === tenantId && !contract.deletedAt)
       .filter((contract) => (customerId ? contract.customerId === customerId : true))
@@ -1457,7 +1460,7 @@ export async function getContractOptions(tenantId: string, customerId?: string) 
 }
 
 export async function getStaffOptions(tenantId: string) {
-  return withDb((db) =>
+  return withDb(tenantId, (db) =>
     db.users
       .filter((user) => user.tenantId === tenantId && user.active)
       .sort((a, b) => a.name.localeCompare(b.name))
@@ -1466,7 +1469,7 @@ export async function getStaffOptions(tenantId: string) {
 }
 
 export async function getBilling(tenantId: string) {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const tenant = db.tenants.find((entry) => entry.id === tenantId);
     const subscription = db.subscriptions.find((entry) => entry.tenantId === tenantId);
     if (!tenant || !subscription) return null;
@@ -1496,7 +1499,7 @@ export async function getBilling(tenantId: string) {
 }
 
 export async function getSettings(tenantId: string) {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const tenant = db.tenants.find((entry) => entry.id === tenantId);
     if (!tenant) return null;
     return {
@@ -1509,15 +1512,15 @@ export async function getSettings(tenantId: string) {
 }
 
 export async function getTenant(tenantId: string): Promise<Tenant | null> {
-  return withDb((db) => db.tenants.find((entry) => entry.id === tenantId) ?? null);
+  return withDb(tenantId, (db) => db.tenants.find((entry) => entry.id === tenantId) ?? null);
 }
 
 export async function getSubscription(tenantId: string): Promise<Subscription | null> {
-  return withDb((db) => db.subscriptions.find((entry) => entry.tenantId === tenantId) ?? null);
+  return withDb(tenantId, (db) => db.subscriptions.find((entry) => entry.tenantId === tenantId) ?? null);
 }
 
 export async function getCustomerOptions(tenantId: string, q?: string) {
-  return withDb((db) => {
+  return withDb(tenantId, (db) => {
     const term = normalizeSearch(q ?? "");
     return db.customers
       .filter(
@@ -1541,7 +1544,7 @@ export async function getCustomerOptions(tenantId: string, q?: string) {
 }
 
 export async function getCatalog(tenantId: string): Promise<ServiceCatalogItem[]> {
-  return withDb((db) =>
+  return withDb(tenantId, (db) =>
     db.catalog.filter((item) => item.tenantId === tenantId && item.active),
   );
 }

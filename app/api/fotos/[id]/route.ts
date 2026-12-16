@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/server/auth/session";
-import { readDb } from "@/server/db/store";
+import { readDbForTenant } from "@/server/db/store";
 import {
   isAllowedImageType,
   isUploadKeyForTenant,
@@ -30,7 +30,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Foto não encontrada." }, { status: 404 });
   }
 
-  const db = await readDb();
+  const db = await readDbForTenant(user.tenantId);
   const photo = db.photos.find((entry) => entry.id === id && entry.tenantId === user.tenantId);
 
   if (!photo) {

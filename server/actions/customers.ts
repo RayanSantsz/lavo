@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { mutateDb, readDb } from "@/server/db/store";
+import { mutateDbForTenant, readDbForTenant } from "@/server/db/store";
 import { requireActionUser } from "@/server/auth/session";
 import { assertCan } from "@/domain/permissions";
 import { customerSchema } from "@/lib/schemas";
@@ -99,7 +99,7 @@ export async function saveCustomerAction(_prev: CustomerFormState, formData: For
   const now = new Date().toISOString();
 
   try {
-    const customerId = await mutateDb((db) => {
+    const customerId = await mutateDbForTenant(user.tenantId, (db) => {
       const duplicate = db.customers.find(
         (entry) =>
           entry.tenantId === user.tenantId &&
@@ -191,7 +191,7 @@ export async function deleteCustomerAction(customerId: string): Promise<{ error?
   const user = await requireActionUser();
   assertCan(user.role, "customers:delete");
 
-  const openOrders = await readDb().then((db) =>
+  const openOrders = await readDbForTenant(user.tenantId).then((db) =>
     db.workOrders.filter(
       (order) =>
         order.tenantId === user.tenantId &&
@@ -204,7 +204,7 @@ export async function deleteCustomerAction(customerId: string): Promise<{ error?
     return { error: "Este cliente tem OS em andamento. Finalize ou cancele antes de excluir." };
   }
 
-  await mutateDb((db) => {
+  await mutateDbForTenant(user.tenantId, (db) => {
     const customer = db.customers.find((entry) => entry.tenantId === user.tenantId && entry.id === customerId);
     if (!customer) throw new Error("Cliente não encontrado.");
     customer.deletedAt = new Date().toISOString();

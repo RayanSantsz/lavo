@@ -23,6 +23,8 @@
     "db:drill": "node scripts/db-restore-drill.mjs",
     "db:staging": "node scripts/db-restore-drill.mjs --database lavo_staging",
     "db:staging:check": "node scripts/db-staging-check.mjs",
+    "db:compare": "node scripts/relational-compare.mjs",
+    "test:relational": "vitest run tests/integration/relational-store.test.ts",
     "db:decrypt": "node scripts/db-decrypt.mjs",
     "qa:telas": "node scripts/qa-screens.mjs"
   },

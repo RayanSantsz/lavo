@@ -33,7 +33,7 @@ export async function GET() {
   }
 
   const tenantId = user.tenantId;
-  const lines = await withDb((db) => {
+  const lines = await withDb(tenantId, (db) => {
     const orders = db.workOrders
       .filter((order) => order.tenantId === tenantId)
       .sort((a, b) => a.number - b.number);

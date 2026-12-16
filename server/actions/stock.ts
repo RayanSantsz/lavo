@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { mutateDb } from "@/server/db/store";
+import { mutateDbForTenant } from "@/server/db/store";
 import { requireActionUser } from "@/server/auth/session";
 import { assertCan } from "@/domain/permissions";
 import { stockMovementFormSchema } from "@/lib/schemas";
@@ -42,7 +42,7 @@ export async function createStockMovementAction(
 
   let outcome: { error?: string; stockItemId?: string };
   try {
-    outcome = await mutateDb<{ error?: string; stockItemId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; stockItemId?: string }>(user.tenantId, (db) => {
       const item = db.stockItems.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === parsed.data.stockItemId,
       );

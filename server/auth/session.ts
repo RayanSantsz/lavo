@@ -4,7 +4,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import type { Role, SessionUser } from "@/domain/entities";
-import { readDb } from "@/server/db/store";
+import { readDbForTenant } from "@/server/db/store";
+import { TenantSnapshotError } from "@/server/db/relational/writer";
 import {
   SESSION_AUDIENCE,
   SESSION_COOKIE_NAME,
@@ -82,7 +83,14 @@ async function readSession(): Promise<SessionPayload | null> {
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const session = await readSession();
   if (!session) return null;
-  const db = await readDb();
+  let db;
+  try {
+    db = await readDbForTenant(session.tenantId);
+  } catch (error) {
+    // Token assinado para tenant removido/inexistente: sessão inválida, não 500.
+    if (error instanceof TenantSnapshotError) return null;
+    throw error;
+  }
   const user = db.users.find((entry) => entry.id === session.sub && entry.active);
   if (!user || user.tenantId !== session.tenantId) return null;
   // Logout e troca de senha incrementam a versão e derrubam tokens antigos.
