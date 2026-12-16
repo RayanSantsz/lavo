@@ -16,7 +16,7 @@
 | Verificação | Comando | Resultado |
 | :--- | :--- | :--- |
 | Instalação limpa | `npm ci` | 529 pacotes, 0 vulnerabilidades |
-| Qualidade | `npm run verify` | 21 arquivos, **308 testes verdes**, lint/tipos/tokens OK |
+| Qualidade | `npm run verify` | 26 arquivos, **334 testes verdes** (7 skipped de integração relational sem staging), lint/tipos/tokens OK |
 | Build | `npm run build` | concluído |
 | Saúde | `GET /api/health` | HTTP 200, `status: ok` |
 | Banco | `npm run db:check` | **Postgres OK** — `lavo_state/main` existe |
@@ -182,6 +182,20 @@ final estão nas restrições da chave e configurar
 - Dumps de produção foram gerados em modo somente leitura; as cópias locais com
   PII usadas no ensaio (`lavo_staging`/`lavo_drill`) foram removidas após o teste.
 - A chave AES fica fora do projeto e do OneDrive; é o ponto único de falha.
+
+---
+
+## Performance (15/12/2026)
+
+- Causa: cada consulta lia o documento jsonb inteiro (~215 KB) no Supabase sem
+  memoização — **4 a 8 leituras por página** e 4 na busca do topo.
+- Correção: `cache` do React por requisição em `readDb`/`readDbForTenant` e
+  cache via `AsyncLocalStorage` para route handlers (`/api/search`,
+  `/api/relatorios/csv`, `/api/fotos/[id]`).
+- Resultado: **1 leitura por página**; `/clientes/[id]` de 5,7 s para 0,58 s;
+  demais páginas ~0,27–0,35 s; busca de 1,1–2,6 s para ~0,39 s (quente).
+- Detalhes e reprodução: [`PERFORMANCE.md`](./PERFORMANCE.md) e
+  `npm run perf:smoke`.
 
 ---
 

@@ -1,6 +1,6 @@
 # QA de telas — execução automática
 
-**Gerado em:** 13/12/2026, 10:31:49  
+**Gerado em:** 15/12/2026, 22:27:28  
 **Ambiente:** `http://localhost:3301`  
 **Usuário:** `marcos@lavo.com.br`  
 **Autenticação:** sessão válida  
@@ -86,7 +86,7 @@ Nenhuma.
 
 ## Limites
 
-- Não testa criação, edição nem exclusão (isso é papel da suíte E2E, que roda em servidor e banco isolados).
+- Não testa criação, edição nem exclusão (isso é papel da suíte E2E, que hoje grava no banco demo).
 - As páginas de impressão (`/pdf` e `/pmoc`) são testadas a partir de 1024 px; no celular elas rolam de propósito, como uma folha A4.
 - Não testa pagamento real, e-mail, WhatsApp nem Google Maps com chave.
 - Rotas autenticadas falham se forem redirecionadas para `/entrar`.

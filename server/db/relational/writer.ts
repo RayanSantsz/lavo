@@ -259,6 +259,7 @@ export async function applyTenantDiff(
 // ---------------------------------------------------------------------------
 
 export async function readTenantState(tenantId: string): Promise<DatabaseShape> {
+  if (process.env.LAVO_DB_TRACE === "1") console.log("[db-trace] relational");
   return withTenant(tenantId, async (client) => readTenantSnapshot(client, tenantId));
 }
 

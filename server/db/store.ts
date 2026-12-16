@@ -1,4 +1,5 @@
 import "server-only";
+import { cache as reactCache } from "react";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { Pool, type PoolClient } from "pg";
@@ -21,6 +22,7 @@ import {
   shadowApplyTenant,
 } from "@/server/db/relational/writer";
 import { changedTenantIds, tenantSlice } from "@/server/db/relational/shadow";
+import { memoizeRequest } from "@/server/db/request-cache";
 
 const DATA_DIR = process.env.LAVO_DATA_DIR
   ? path.resolve(process.env.LAVO_DATA_DIR)
@@ -135,6 +137,7 @@ async function ensurePostgresSchema(client: PoolClient) {
 
 async function readPostgres(): Promise<DatabaseShape> {
   if (!pool) throw new Error("Postgres não configurado.");
+  if (process.env.LAVO_DB_TRACE === "1") console.log("[db-trace] postgres");
   const client = await pool.connect();
   try {
     await ensurePostgresSchema(client);
@@ -279,26 +282,44 @@ async function mutatePostgres<T>(mutator: (db: DatabaseShape) => T | Promise<T>)
   }
 }
 
-/** Leitura global. Em modo relacional é proibida: use `readDbForTenant`. */
+/**
+ * Leitura global. Em modo relacional é proibida: use `readDbForTenant`.
+ *
+ * `cache` do React memoiza por requisição no render dos Server Components:
+ * layout + página + sessão compartilham a mesma leitura em vez de abrir 4–8
+ * conexões e baixar o documento inteiro várias vezes. Fora do render (route
+ * handlers, scripts, testes) o React executa a função sem memoizar.
+ */
+const readDbCached = reactCache(async (): Promise<DatabaseShape> => {
+  return memoizeRequest("db:all", async () => {
+    if (PROVIDER === "relational") {
+      throw new Error(
+        "readDb() sem tenant não é permitido com LAVO_DB_PROVIDER=relational. Use readDbForTenant().",
+      );
+    }
+    return PROVIDER === "postgres" ? readPostgres() : load();
+  });
+});
+
 export async function readDb(): Promise<DatabaseShape> {
-  if (PROVIDER === "relational") {
-    throw new Error(
-      "readDb() sem tenant não é permitido com LAVO_DB_PROVIDER=relational. Use readDbForTenant().",
-    );
-  }
-  return PROVIDER === "postgres" ? readPostgres() : load();
+  return readDbCached();
 }
 
 /**
  * Leitura com contexto explícito de tenant.
  *
- * - `relational`: `app_tenant_snapshot()` com `app.tenant_id` na transação.
+ * - `relational`: `app_tenant_snapshot()` com `app.tenant_id` na transação,
+ *   memoizado por tenant dentro da requisição.
  * - `file`/`postgres`: mantém o documento atual; o filtro por tenant continua
  *   explícito nas consultas (nada de cache de módulo).
  */
+const readTenantCached = reactCache(async (tenantId: string): Promise<DatabaseShape> => {
+  return memoizeRequest(`db:tenant:${tenantId}`, () => readTenantState(tenantId));
+});
+
 export async function readDbForTenant(tenantId: string): Promise<DatabaseShape> {
   assertTenantId(tenantId);
-  if (PROVIDER === "relational") return readTenantState(tenantId);
+  if (PROVIDER === "relational") return readTenantCached(tenantId);
   return readDb();
 }
 

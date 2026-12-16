@@ -26,7 +26,8 @@
     "db:compare": "node scripts/relational-compare.mjs",
     "test:relational": "vitest run tests/integration/relational-store.test.ts",
     "db:decrypt": "node scripts/db-decrypt.mjs",
-    "qa:telas": "node scripts/qa-screens.mjs"
+    "qa:telas": "node scripts/qa-screens.mjs",
+    "perf:smoke": "node scripts/perf-smoke.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.13",

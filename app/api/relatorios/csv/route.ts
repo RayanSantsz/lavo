@@ -5,6 +5,7 @@ import { withDb } from "@/server/data/queries";
 import { STATUS_CONFIG } from "@/domain/work-order/status";
 import { workOrderNumberLabel } from "@/domain/quote";
 import { dateKey, formatDate } from "@/lib/format";
+import { withRequestCache } from "@/server/db/request-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,10 @@ function cell(value: string): string {
 }
 
 export async function GET() {
+  return withRequestCache(() => handleCsv());
+}
+
+async function handleCsv() {
   const user = await getSessionUser();
   if (!user) {
     return NextResponse.json({ error: "Sessão expirada. Entre novamente." }, { status: 401 });
