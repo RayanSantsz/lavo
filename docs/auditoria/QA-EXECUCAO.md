@@ -1,6 +1,6 @@
 # QA de telas — execução automática
 
-**Gerado em:** 15/12/2026, 22:27:28  
+**Gerado em:** 17/12/2026, 00:13:44  
 **Ambiente:** `http://localhost:3301`  
 **Usuário:** `marcos@lavo.com.br`  
 **Autenticação:** sessão válida  
@@ -10,11 +10,11 @@
 
 | Largura | Rotas | Verdes | Erros de console | Overflow |
 | ---: | ---: | ---: | ---: | ---: |
-| 390 px | 33 | 33 | 0 | 0 |
-| 768 px | 33 | 33 | 0 | 0 |
-| 1440 px | 35 | 35 | 0 | 0 |
+| 390 px | 35 | 35 | 0 | 0 |
+| 768 px | 35 | 35 | 0 | 0 |
+| 1440 px | 37 | 37 | 0 | 0 |
 
-**Total:** 101/101 rotas sem erro.
+**Total:** 107/107 rotas sem erro.
 
 ## Login
 
@@ -52,6 +52,8 @@ Nenhuma.
 - `/entrar` — Login
 - `/cadastro` — Cadastro
 - `/recuperar` — Recuperar senha
+- `/termos` — Termos de uso
+- `/privacidade` — Política de privacidade
 - `/design-system` — Design system
 - `/` — Painel
 - `/clientes` — Clientes

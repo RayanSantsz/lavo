@@ -16,7 +16,7 @@
 | Verificação | Comando | Resultado |
 | :--- | :--- | :--- |
 | Instalação limpa | `npm ci` | 529 pacotes, 0 vulnerabilidades |
-| Qualidade | `npm run verify` | 26 arquivos, **334 testes verdes** (7 skipped de integração relational sem staging), lint/tipos/tokens OK |
+| Qualidade | `npm run verify` | 29 arquivos, **343 testes verdes** (7 skipped de integração relational sem staging), lint/tipos/tokens OK |
 | Build | `npm run build` | concluído |
 | Saúde | `GET /api/health` | HTTP 200, `status: ok` |
 | Banco | `npm run db:check` | **Postgres OK** — `lavo_state/main` existe |
@@ -196,6 +196,42 @@ final estão nas restrições da chave e configurar
   demais páginas ~0,27–0,35 s; busca de 1,1–2,6 s para ~0,39 s (quente).
 - Detalhes e reprodução: [`PERFORMANCE.md`](./PERFORMANCE.md) e
   `npm run perf:smoke`.
+
+---
+
+## Fase 7 — LGPD, observabilidade e operação (parcial)
+
+**Feito e verificado (17/12/2026):**
+
+- Páginas públicas `/termos` e `/privacidade` (versão 1.0), linkadas no rodapé
+  da landing, login/cadastro e Central de ajuda.
+- Exportação LGPD do titular: `GET /api/clientes/[id]/exportar` (JSON com
+  cadastro, locais, orçamentos, ordens, pagamentos, agenda, metadados de fotos
+  e auditoria; sem token público nem chave de storage), botão de download na
+  ficha do cliente; `customers:write`, 401/403/404 e isolamento por tenant.
+- Consentimento corrigido (M-13): checkbox só vale `"on"`; desmarcar revoga com
+  `source: "revogacao"` e a ficha mostra "Sem consentimento registrado".
+- Auditoria de cliente sem PII (M-03): guarda `customerId`, `consent` e
+  `changedFields`, não nome/telefone.
+- Expurgo de retenção: `scripts/lgpd-expurgo.mjs` (dry-run por padrão;
+  `--apply`; `--file`/`--now`), serviço puro testado — 30 dias após soft delete
+  pseudonimiza cliente, remove locais/fotos/notas e expurga auditoria (2 anos;
+  5 financeiro), preservando pagamentos.
+- Observabilidade: `instrumentation.ts` (`onRequestError`) grava JSON sem PII
+  (path sem query, rota, `digest`, código) e envia alerta opcional para
+  `LAVO_ALERT_WEBHOOK_URL`.
+- Runbook operacional em [`RUNBOOK.md`](../RUNBOOK.md) (deploy/rollback, banco,
+  incidentes, LGPD, DDL/cutover, rotina).
+- DDL/cutover agendados: aviso em **17/12/2026 22:00 BRT** e janela em
+  **19/12/2026 22:00 BRT** (America/Sao_Paulo).
+
+**Pendente (depende de contas/chaves do dono):**
+
+- E-mail transacional (Resend) e fluxo de recuperação de senha com token.
+- Cobrança (Asaas) e webhook idempotente; WhatsApp (Evolution API).
+- Sentry/OTel (o gancho é `register()` em `instrumentation.ts`).
+- Validação jurídica dos textos legais e indicação do encarregado pela empresa
+  contratante.
 
 ---
 
