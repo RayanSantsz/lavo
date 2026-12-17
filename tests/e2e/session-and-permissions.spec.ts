@@ -34,5 +34,8 @@ test.describe("sessão e permissões", () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("heading", { name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Financeiro e materiais/ })).toHaveCount(0);
+
+    const exported = await page.request.get("/api/clientes/cus_1/exportar");
+    expect(exported.status()).toBe(403);
   });
 });

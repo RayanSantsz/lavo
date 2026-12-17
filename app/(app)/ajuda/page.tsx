@@ -34,9 +34,9 @@ export default function HelpPage() {
           {
             icon: ShieldCheck,
             title: "Privacidade e LGPD",
-            text: "Fotos e endereços têm acesso restrito à empresa. A exclusão de cliente arquiva os dados por 30 dias antes do expurgo.",
-            href: "/configuracoes",
-            cta: "Configurações",
+            text: "Fotos e endereços têm acesso restrito à empresa. A exclusão de cliente arquiva os dados por 30 dias antes do expurgo. Veja como tratamos os dados e as condições de uso.",
+            href: "/privacidade",
+            cta: "Política de privacidade",
           },
           {
             icon: LifeBuoy,
@@ -58,6 +58,17 @@ export default function HelpPage() {
           </Card>
         ))}
       </div>
+
+      <p className="text-caption text-fg-muted">
+        Documentos legais:{" "}
+        <Link href="/termos" className="font-semibold text-accent hover:underline">
+          Termos de uso
+        </Link>{" "}
+        ·{" "}
+        <Link href="/privacidade" className="font-semibold text-accent hover:underline">
+          Política de privacidade
+        </Link>
+      </p>
 
       <LinkButton href="/" variant="secondary" className="self-start">
         Voltar ao início

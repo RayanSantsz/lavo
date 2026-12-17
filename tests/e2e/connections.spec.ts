@@ -34,6 +34,24 @@ test.describe("conexões internas", () => {
 
     const cnpj = await page.request.get("/api/cnpj?cnpj=123");
     expect(cnpj.status()).toBe(400);
+
+    // Exportação LGPD do titular (JSON, escopada ao tenant)
+    const searchForExport = await page.request.get("/api/search?q=an");
+    const searchCustomers = (await searchForExport.json()).customers as Array<{ id: string }>;
+    expect(searchCustomers.length).toBeGreaterThan(0);
+    const exported = await page.request.get(`/api/clientes/${searchCustomers[0]!.id}/exportar`);
+    expect(exported.status()).toBe(200);
+    expect(exported.headers()["content-disposition"]).toContain("attachment");
+    const payload = await exported.json();
+    expect(payload.customer.id).toBe(searchCustomers[0]!.id);
+    expect(payload).not.toHaveProperty("publicToken");
+    for (const quote of payload.quotes ?? []) {
+      expect(quote).not.toHaveProperty("publicToken");
+    }
+
+    // Páginas legais públicas
+    expect((await page.request.get("/termos")).status()).toBe(200);
+    expect((await page.request.get("/privacidade")).status()).toBe(200);
   });
 
   test("busca e CSV exigem sessão", async ({ request }) => {
@@ -42,5 +60,8 @@ test.describe("conexões internas", () => {
 
     const csv = await request.get("/api/relatorios/csv");
     expect(csv.status()).toBe(401);
+
+    const exported = await request.get("/api/clientes/cus_1/exportar");
+    expect(exported.status()).toBe(401);
   });
 });

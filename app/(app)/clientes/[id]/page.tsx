@@ -10,6 +10,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Download,
   FileText,
   Home,
   ImageIcon,
@@ -279,6 +280,17 @@ export default async function CustomerDetailPage({
               >
                 Novo orçamento
               </LinkButton>
+            ) : null}
+            {canWrite ? (
+              <a
+                href={`/api/clientes/${customer.id}/exportar`}
+                aria-label="Exportar dados do cliente (LGPD)"
+                title="Exportar dados do cliente (LGPD)"
+                download
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-field border border-control-border bg-surface text-fg-soft transition-fast hover:bg-surface-hover hover:text-fg"
+              >
+                <Download className="size-4" strokeWidth={1.8} aria-hidden="true" />
+              </a>
             ) : null}
             <CustomerMenu
               customerId={customer.id}

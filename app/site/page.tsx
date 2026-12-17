@@ -851,7 +851,9 @@ export default function LandingPage() {
 
           <div className="lv-footer__bottom">
             <span>© 2026 Lavô · Feito para quem cuida de estofados e ar-condicionado.</span>
-            <span style={{ display: "inline-flex", gap: 16, alignItems: "center" }}>
+            <span style={{ display: "inline-flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+              <a href="/termos">Termos</a>
+              <a href="/privacidade">Privacidade</a>
               <a href="#topo">Voltar ao topo ↑</a>
             </span>
           </div>

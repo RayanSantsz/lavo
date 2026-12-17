@@ -44,6 +44,7 @@ import { PLANS, planFor } from "@/domain/plans";
 import { readDbForTenant } from "@/server/db/store";
 import { resolveQuoteTenantByToken } from "@/server/db/bootstrap";
 import { buildPaymentOrderOptions } from "@/server/services/payment-orders";
+import { buildCustomerExport, type CustomerExport } from "@/server/services/lgpd-export";
 import { ROLE_LABEL } from "@/domain/permissions";
 import { dateKey, monthKey } from "@/lib/format";
 import { normalizeSearch } from "@/lib/text";
@@ -152,6 +153,14 @@ export interface CustomerDetail {
   orders: WorkOrderListItem[];
   quotes: QuoteListItem[];
   photos: Photo[];
+}
+
+/** Exportação LGPD do titular, escopada ao tenant da sessão. */
+export async function getCustomerExport(
+  tenantId: string,
+  customerId: string,
+): Promise<CustomerExport | null> {
+  return withDb(tenantId, (db) => buildCustomerExport(db, tenantId, customerId));
 }
 
 export async function getCustomerDetail(tenantId: string, customerId: string): Promise<CustomerDetail | null> {

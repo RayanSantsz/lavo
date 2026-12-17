@@ -83,7 +83,8 @@ export async function saveCustomerAction(_prev: CustomerFormState, formData: For
 
   const parsed = customerSchema.safeParse({
     ...raw,
-    consent: formData.get("consent") ? "on" : "off",
+    // Checkbox só conta como marcado quando envia exatamente "on" (M-13).
+    consent: formData.get("consent") === "on" ? "on" : "off",
   });
 
   if (!parsed.success) {
@@ -112,24 +113,46 @@ export async function saveCustomerAction(_prev: CustomerFormState, formData: For
       if (id) {
         const existing = db.customers.find((entry) => entry.tenantId === user.tenantId && entry.id === id);
         if (!existing) throw new Error("Cliente não encontrado.");
-        const before = { name: existing.name, phone: existing.phone };
+        const nextAddress = addressFrom(raw);
+        const nextEmail = parsed.data.email || undefined;
+        const nextDocument = parsed.data.document || undefined;
+        const nextOrigin = parsed.data.origin || undefined;
+        const nextNotes = parsed.data.notes || undefined;
+        const changedFields: string[] = [];
+        if (existing.type !== parsed.data.type) changedFields.push("type");
+        if (existing.name !== parsed.data.name) changedFields.push("name");
+        if (existing.phone !== phone) changedFields.push("phone");
+        if ((existing.email ?? "") !== (nextEmail ?? "")) changedFields.push("email");
+        if ((existing.document ?? "") !== (nextDocument ?? "")) changedFields.push("document");
+        if (JSON.stringify(existing.address ?? null) !== JSON.stringify(nextAddress ?? null)) {
+          changedFields.push("address");
+        }
+        if ((existing.origin ?? "") !== (nextOrigin ?? "")) changedFields.push("origin");
+        if ((existing.notes ?? "") !== (nextNotes ?? "")) changedFields.push("notes");
+
         existing.type = parsed.data.type;
         existing.name = parsed.data.name;
         existing.phone = phone;
-        existing.email = parsed.data.email || undefined;
-        existing.document = parsed.data.document || undefined;
-        existing.address = addressFrom(raw);
-        existing.origin = parsed.data.origin || undefined;
-        existing.notes = parsed.data.notes || undefined;
+        existing.email = nextEmail;
+        existing.document = nextDocument;
+        existing.address = nextAddress;
+        existing.origin = nextOrigin;
+        existing.notes = nextNotes;
         existing.updatedAt = now;
         syncPrimarySite(db, user.tenantId, existing, now);
+
         if (parsed.data.consent === "on") {
-          existing.consent = {
-            granted: true,
-            at: existing.consent.at ?? now,
-            source: existing.consent.source ?? "cadastro",
-          };
+          if (!existing.consent.granted) {
+            existing.consent = { granted: true, at: now, source: "cadastro" };
+            changedFields.push("consent");
+          }
+        } else if (existing.consent.granted) {
+          // Revogação explícita: registra data e origem sem apagar o histórico.
+          existing.consent = { granted: false, at: now, source: "revogacao" };
+          changedFields.push("consent");
         }
+
+        // M-03: auditoria sem PII — guarda o id e os campos alterados.
         db.auditLogs.push({
           id: randomUUID(),
           tenantId: user.tenantId,
@@ -137,8 +160,8 @@ export async function saveCustomerAction(_prev: CustomerFormState, formData: For
           action: "customer.updated",
           entity: "Customer",
           entityId: existing.id,
-          before,
-          after: { name: existing.name, phone: existing.phone },
+          before: { customerId: existing.id },
+          after: { customerId: existing.id, changedFields },
           createdAt: now,
         });
         return existing.id;
@@ -173,7 +196,7 @@ export async function saveCustomerAction(_prev: CustomerFormState, formData: For
         action: "customer.created",
         entity: "Customer",
         entityId: created.id,
-        after: { name: created.name, phone: created.phone },
+        after: { customerId: created.id, consent: created.consent.granted },
         createdAt: now,
       });
       return created.id;

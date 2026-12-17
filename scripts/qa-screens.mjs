@@ -29,6 +29,8 @@ const PUBLIC_ROUTES = [
   ["/entrar", "Login"],
   ["/cadastro", "Cadastro"],
   ["/recuperar", "Recuperar senha"],
+  ["/termos", "Termos de uso"],
+  ["/privacidade", "Política de privacidade"],
   ["/design-system", "Design system"],
 ];
 

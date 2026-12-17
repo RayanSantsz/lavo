@@ -35,10 +35,12 @@ test.describe("clientes", () => {
     await expect(phoneInput).toHaveValue(formatPhoneBR(phone));
     await phoneInput.fill(newPhone);
     await expect(phoneInput).toHaveValue(formatPhoneBR(newPhone));
+    await page.locator('input[name="consent"]').uncheck();
     await page.getByRole("button", { name: "Salvar alterações" }).click();
     await expect(page).toHaveURL(new RegExp(`${profilePath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\?(criado|salvo)=1`));
     await page.reload();
     await expect(page.getByText(formatPhoneBR(newPhone)).first()).toBeVisible();
+    await expect(page.getByText("Sem consentimento registrado")).toBeVisible();
 
     // Excluir
     await page.getByRole("button", { name: "Excluir", exact: true }).first().click();
