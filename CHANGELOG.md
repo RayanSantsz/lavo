@@ -35,6 +35,10 @@ Cada PR adiciona sua entrada em `[Não lançado]`, na seção certa (`Adicionado
 - Fase B do alinhamento de stack: fundação da SPA em `web/` (Vite 8 + React Router 7 +
   TypeScript 6 + TanStack Query + Supabase Auth + CSS próprio do Lavô), com `/entrar` no design
   aprovado e guards de sessão; o Next segue em produção até a paridade.
+- Fase C (fatia 1): domínio puro da SPA portado para `web/src/features/*/domain` e
+  `web/src/shared/domain` (serviços, máscaras, validadores, permissões, planos, orçamento, OS,
+  checklists, contratos, agenda, estoque, financeiro, auditoria) com 141 testes; ADR-017
+  (Supabase Auth) e `docs/auditoria/SPA-MIGRACAO.md`.
 
 ### Corrigido
 

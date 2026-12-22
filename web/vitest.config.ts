@@ -10,7 +10,9 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
+    // Domínio é TypeScript puro: padrão em node (rápido). Testes de UI declaram
+    // `// @vitest-environment jsdom` no topo do arquivo.
+    environment: "node",
     globals: true,
     setupFiles: ["./tests/setup.ts"],
     css: false,

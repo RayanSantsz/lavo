@@ -1,4 +1,4 @@
-# Lavô — SPA (Fase B do alinhamento de stack)
+# Lavô — SPA (Fases B–C do alinhamento de stack)
 
 Aplicação Vite + React Router que vai substituir o app Next na **stack do Washô**, mantendo o
 design, os tokens e as fontes do Lavô. **O Next no diretório raiz segue em produção até a
@@ -13,7 +13,7 @@ paridade** (Fase D); esta pasta não é publicada ainda.
 | Dados/Auth | `@supabase/supabase-js` 2.120 (Supabase Auth + PostgREST/RPC/RLS) |
 | Cache/Forms | TanStack Query 5.108; React Hook Form 7.93 + Zod 4.6 |
 | Estilo | CSS próprio do Lavô (`styles/tokens.css` + `styles/landing.css`); fontes Baloo 2, Onest e Manrope via Google Fonts; **sem Tailwind** |
-| Qualidade | ESLint 10 flat com fronteiras de camada; Prettier 3.10; Vitest 5.1 (jsdom); Playwright 1.66 |
+| Qualidade | ESLint 10 flat com fronteiras de camada; Prettier 3.10; Vitest 5.1 (padrão `node`; testes de UI declaram `jsdom`); Playwright 1.66 |
 
 Arquitetura: `src/app` (shell/rotas/guards), `src/shared` (api/contexts/ui/hooks/utils),
 `src/features/<feature>/{domain,services,hooks,components,pages}` — `domain` é TypeScript puro,
@@ -52,11 +52,34 @@ falta configuração ao tentar entrar.
   inicial autenticada de fundação.
 - Teste de domínio de credenciais (e-mail normalizado, senha mínima, destino seguro).
 
+## Domínio (Fase C — fatia 1)
+
+Regras e entidades puras portadas do app Next, organizadas por feature (sem React, sem Supabase):
+
+| Pasta | Conteúdo |
+| --- | --- |
+| `src/shared/domain` | `tipos` (UUID), `servicos` (linhas, categorias, rótulos, inferência), `masks`, `validators` |
+| `src/features/configuracoes/domain` | `Tenant`, `User` (sem credenciais), `Plan`, `Subscription`, catálogo de planos, matriz de permissões |
+| `src/features/clientes/domain` | `Customer`, `Site`, `Address` |
+| `src/features/equipamentos/domain` | `Equipment`, contratos/visitas e recorrência (`contracts`) |
+| `src/features/orcamentos/domain` | `Quote`, itens, deslocamento, totais, expiração, link público, modelos de catálogo |
+| `src/features/ordens/domain` | `WorkOrder`, transições/etapas/progresso (`status`), checklists técnicos |
+| `src/features/agenda/domain` | `Appointment` |
+| `src/features/estoque/domain` | `StockItem`, `StockMovement` |
+| `src/features/financeiro/domain` | `Payment`, `Expense`, `ContractInvoice` |
+| `src/features/auditoria/domain` | `AuditLog` |
+
+`domain` não importa React, Router, Query, Supabase, UI, serviços nem hooks — o ESLint bloqueia.
+`npm test` cobre as regras migradas (141 testes, 11 arquivos). `User` perdeu `passwordHash` e
+`sessionVersion`: credenciais e sessão ficam no Supabase Auth (ADR-017 em `docs/DECISIONS.md`).
+
 ## Pendente (não fazer deploy ainda)
 
-- **Fase C:** migrar autenticação (Supabase Auth), perfis/tenant, RLS/RPCs e o domínio/serviços.
+- **Fase C (continuação):** schemas Zod por feature, repositórios/RPCs Supabase, RLS/onboarding
+  sobre o Supabase Auth (revisão da 0002) e serviços de domínio.
 - **Fase D:** telas por módulo com paridade visual (QA 390/768/1440) e o herói da landing
   congelado preservado.
 - **Fase E:** fotos (Storage/URL assinada), busca, CEP/CNPJ, CSV/PDF, exportação LGPD, health e
   cutover do deploy (manter o Next anterior para rollback).
 - O build copia `../public` inteiro (`publicDir`); otimizar imagens/recortar assets na Fase E.
+- Status da migração e evidências: `../docs/auditoria/SPA-MIGRACAO.md`.
