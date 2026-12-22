@@ -32,6 +32,9 @@ Cada PR adiciona sua entrada em `[Não lançado]`, na seção certa (`Adicionado
 - Financeiro: lançamento de conta a receber no financeiro e no detalhe da OS, com baixa e
   auditoria.
 - 404 real nas rotas de detalhe inexistentes; E2E isolado em `.data/e2e` com 22 testes.
+- Fase B do alinhamento de stack: fundação da SPA em `web/` (Vite 8 + React Router 7 +
+  TypeScript 6 + TanStack Query + Supabase Auth + CSS próprio do Lavô), com `/entrar` no design
+  aprovado e guards de sessão; o Next segue em produção até a paridade.
 
 ### Corrigido
 

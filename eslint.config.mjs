@@ -16,5 +16,5 @@ export default defineConfig([
       "@next/next/no-img-element": "warn",
     },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "coverage/**", "playwright-report/**", "test-results/**", ".data/**", "storage/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "coverage/**", "playwright-report/**", "test-results/**", ".data/**", "storage/**", "web/**"]),
 ]);
