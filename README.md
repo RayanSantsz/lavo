@@ -8,7 +8,7 @@
 
 Do primeiro orçamento ao pagamento final: clientes, agenda, ordens de serviço, fotos, estoque e financeiro em uma única base.
 
-**Demo:** [lavo-six.vercel.app](https://lavo-six.vercel.app) · **Login demo:** `marcos@lavo.com.br` / `lavo1234`
+**App:** [lavo-six.vercel.app](https://lavo-six.vercel.app) · acesso por conta própria em `/cadastro`
 
 [![Fase 1](https://img.shields.io/badge/fase-1%20%C2%B7%20MVP-47d7b8?style=flat-square)](#-fase-1-do-projeto)
 [![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
@@ -34,7 +34,7 @@ A plataforma conecta essa jornada em uma base só:
 - **Gestão:** estoque com baixa por OS, financeiro, relatórios, margem e ticket médio.
 - **Experiência:** landing pública com direção de arte própria e telas de acesso no mesmo padrão visual.
 
-> **Fase 1 do projeto:** este repositório entrega o **MVP funcional e navegável**. O foco da fase 1 é provar o fluxo ponta a ponta e a experiência do produto com dados de demonstração. A camada de persistência durável (PostgreSQL + Prisma + RLS), o object storage e as integrações externas ficam para a fase 2.
+> **Produção:** o Lavô opera com dados reais no PostgreSQL do Supabase (`LAVO_DB_PROVIDER=postgres`, `DATABASE_URL`), sem conta ou seed de demonstração. A conta é criada em `/cadastro`; storage de fotos e integrações externas seguem na fila.
 
 ---
 
@@ -158,7 +158,7 @@ server/
   auth/                  sessão JWT/cookie e hash de senha
   data/queries.ts        consultas com escopo de tenant
   db/store.ts            readDb / mutateDb / resetDb sobre o JSON
-  db/seed.ts             dados de demonstração
+  db/seed.ts             fixture local de testes/QA (nunca carregado pelo runtime)
   storage/local.ts       uploads locais (fase 1)
   services/              regras de aplicação compartilhadas
 styles/                  tokens e CSS global (Tailwind 4)
@@ -178,7 +178,7 @@ docs/                    arquitetura, contratos, domínio, operações e seguran
 
 - **Node.js >= 20.9** (recomendado: Node 22 LTS)
 - **npm** com `package-lock.json` (`npm ci` em CI)
-- Nenhum banco, Docker ou serviço externo para o modo demonstração
+- Para desenvolvimento/QA: `npm run db:seed` cria o fixture explícito em `.data/db.json`; produção usa Supabase/Postgres
 
 ### Passo a passo
 
@@ -205,9 +205,8 @@ Abra **http://localhost:3001**.
 | E-mail | `marcos@lavo.com.br` |
 | Senha | `lavo1234` |
 
-A tela de login também tem o botão **"Entrar como demonstração"**. O tenant inicial é **Estofados Nimbus** (`tnt_nimbus`), com clientes, orçamentos, ordens, agenda, estoque, pagamentos e auditoria fictícios.
-
-> Em `npm run dev`, a demonstração já está liberada. Em `npm run start` (build de produção local), defina `LAVO_ENABLE_DEMO=1` antes de subir; sem isso, o bloqueio da senha pública do seed é intencional e o login demo retorna "E-mail ou senha incorretos". Na Vercel, a variável já está ligada em Production.
+A tela de login **não oferece conta de demonstração**: o acesso é pela conta criada em `/cadastro`.
+Para desenvolvimento e QA local, `npm run db:seed` cria um fixture sintético em `.data/db.json` (nunca usado no Supabase).
 
 > A porta padrão do projeto local é **3001** para não conflitar com outros apps. Em produção, use a porta fornecida pela plataforma.
 
@@ -279,7 +278,7 @@ O projeto é um app Next.js padrão e pode ser publicado na Vercel com o preset 
    - `LAVO_UPLOAD_DIR=/tmp/lavo-uploads`
 4. Faça o deploy.
 
-> **Importante — fase 1:** o banco JSON e os uploads vivem no filesystem da instância. Na Vercel, `/tmp` é efêmero: o preview funciona para demonstração, mas os dados podem ser recriados a cada cold start e não são compartilhados entre instâncias. Persistência durável, uploads em object storage e RLS entram na fase 2 com PostgreSQL/Prisma.
+> **Produção:** o banco é o PostgreSQL do Supabase (`LAVO_DB_PROVIDER=postgres` + `DATABASE_URL`), com falha fechada se o registro `lavo_state/main` sumir. Uploads de fotos ainda vivem no filesystem efêmero da instância — o Supabase Storage entra na próxima fase.
 
 ---
 
@@ -300,7 +299,7 @@ O projeto é um app Next.js padrão e pode ser publicado na Vercel com o preset 
 - Cabeçalhos de segurança em [`next.config.ts`](next.config.ts): CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` e `Permissions-Policy`.
 - Multi-tenant: `tenantId` exclusivamente da sessão.
 - `.env`, `.env.local`, `.data/` e `storage/uploads/` fora do Git.
-- Dados de demonstração são sintéticos. Antes de dados reais, conclua o plano de LGPD, retenção, expurgo e resposta a incidente em [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
+- Dados reais exigem o plano de LGPD, retenção, expurgo e resposta a incidente descrito em [`docs/OPERATIONS.md`](docs/OPERATIONS.md) e nos textos de [`/privacidade`](app/legal/privacidade/page.tsx).
 
 ---
 

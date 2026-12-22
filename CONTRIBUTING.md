@@ -26,7 +26,8 @@ npm run build                  # build de produção
 - `.env.local` não é versionado. Para desenvolvimento, o padrão é o banco de arquivo
   `.data/db.json` (`LAVO_DB_PROVIDER` ausente). Para usar o Supabase/Postgres:
   `LAVO_DB_PROVIDER=postgres`, `DATABASE_URL` e `LAVO_DB_SSL=require`.
-- A conta demo em `NODE_ENV=production` só entra com `LAVO_ENABLE_DEMO=1` (desligar no go-live).
+- Para desenvolvimento/QA local: `npm run db:seed` cria o fixture em `.data/db.json` (provider `file`).
+  Produção usa `LAVO_DB_PROVIDER=postgres` + `DATABASE_URL`; o runtime nunca cria seed.
 - Nunca use dados reais em desenvolvimento, testes, issues ou capturas; o seed é sintético.
 
 ## 3. Branches e commits

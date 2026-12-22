@@ -1,7 +1,7 @@
 # QA de telas — execução automática
 
-**Gerado em:** 17/12/2026, 00:13:44  
-**Ambiente:** `http://localhost:3301`  
+**Gerado em:** 21/12/2026, 22:50:17  
+**Ambiente:** `http://localhost:3001`  
 **Usuário:** `marcos@lavo.com.br`  
 **Autenticação:** sessão válida  
 **Método:** Playwright, somente leitura, sem criar ou alterar dados.
@@ -74,17 +74,17 @@ Nenhuma.
 - `/configuracoes` — Configurações
 - `/assinatura` — Assinatura
 - `/ajuda` — Ajuda
-- `/clientes/cus_92b89bb6-7d7a-4ac0-921e-f64e9c2f344a` — Detalhe do cliente
-- `/clientes/cus_92b89bb6-7d7a-4ac0-921e-f64e9c2f344a/editar` — Editar cliente
-- `/orcamentos/qte_cc4fbd52-4e2f-490e-927a-ff5713235736` — Detalhe do orçamento
-- `/orcamentos/qte_cc4fbd52-4e2f-490e-927a-ff5713235736/pdf` — Orçamento em PDF
+- `/clientes/cus_12` — Detalhe do cliente
+- `/clientes/cus_12/editar` — Editar cliente
+- `/orcamentos/qte_1006` — Detalhe do orçamento
+- `/orcamentos/qte_1006/pdf` — Orçamento em PDF
 - `/ordens/os_2113` — Detalhe da OS
 - `/equipamentos/eqp_01` — Detalhe do equipamento
 - `/equipamentos/eqp_01/editar` — Editar equipamento
 - `/contratos/ctr_01` — Detalhe do contrato
 - `/contratos/ctr_01/editar` — Editar contrato
 - `/contratos/ctr_01/pmoc` — PMOC do contrato
-- `/orcamento/aEx-EddySdMl5HMEU7yloUTe6aIvibaR` — Link público do orçamento
+- `/orcamento/vOCEK7I5KxKdlJVdWRun8ElgVTXCD8mt` — Link público do orçamento
 
 ## Limites
 

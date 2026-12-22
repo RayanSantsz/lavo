@@ -54,9 +54,9 @@ LAVO_DB_SSL="require"
 npm run db:check
 ```
 
-5. Suba o app. No primeiro acesso, se `lavo_state/main` não existir, o seed de demonstração é
-   gravado. Para uma operação real, crie a conta, conclua o onboarding e troque os dados de
-   demonstração pelos seus.
+5. Suba o app. O runtime **não cria seed**: se `lavo_state/main` não existir, a leitura falha
+   fechada com erro explícito. Use os scripts de manutenção aprovados (`scripts/clean-demo-data.mjs`)
+   e o cadastro real em `/cadastro`.
 
 ## Segurança
 

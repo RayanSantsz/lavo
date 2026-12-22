@@ -39,6 +39,16 @@ Cada PR adiciona sua entrada em `[Não lançado]`, na seção certa (`Adicionado
   `web/src/shared/domain` (serviços, máscaras, validadores, permissões, planos, orçamento, OS,
   checklists, contratos, agenda, estoque, financeiro, auditoria) com 141 testes; ADR-017
   (Supabase Auth) e `docs/auditoria/SPA-MIGRACAO.md`.
+- Produção real sem demonstração: login demo removido (Next e SPA), `LAVO_ENABLE_DEMO` e seed
+  automático eliminados, runtime falha fechado sem `lavo_state/main`, fixture explícito
+  `scripts/seed.ts`, limpeza dos 11 tenants sintéticos no Supabase preservando `ATENTO`,
+  `scripts/clean-demo-data.mjs` e `scripts/set-password.mjs`; QA 107/107 rotas, perf smoke e E2E
+  22/22 em `docs/auditoria/PRODUCAO-REAL.md`.
+
+### Removido
+
+- Conta e botão de demonstração (`demoSignInAction`, `server/auth/demo.ts`), imagens `/demo` nas
+  telas do app e sucesso simulado nos formulários da landing (agora abrem o e-mail).
 
 ### Corrigido
 
