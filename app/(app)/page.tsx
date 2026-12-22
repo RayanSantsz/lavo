@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -28,7 +27,6 @@ import { Avatar } from "@/components/ui/avatar";
 import { Table, TableWrap, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { LinkButton } from "@/components/ui/link-button";
 import { formatBRL, formatDate, formatTime, firstName, greeting, TIME_ZONE } from "@/lib/format";
-import { demoAvatar, DEMO_PHOTOS } from "@/lib/demo-assets";
 import type { ScheduleItem } from "@/server/data/queries";
 
 export const metadata: Metadata = { title: "Início" };
@@ -119,7 +117,6 @@ export default async function DashboardPage() {
   const canFinance = can(user.role, "finance:read");
   const appointments = data.todayServices;
   const attendanceCount = data.todayServices.length + data.deliveriesToday;
-  const avatar = demoAvatar(appointments[0]?.assigneeName);
 
   return (
     <div className="flex flex-col gap-6 pb-2">
@@ -329,7 +326,6 @@ export default async function DashboardPage() {
             ) : (
               <ol className="mt-4">
                 {appointments.map((item, index) => {
-                  const techAvatar = demoAvatar(item.assigneeName);
                   const isLast = index === appointments.length - 1;
                   return (
                     <li key={item.id} className="relative flex gap-3 pb-5 last:pb-0 sm:gap-4">
@@ -360,17 +356,7 @@ export default async function DashboardPage() {
 
                         <div className="mt-2 flex items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2">
-                            {techAvatar ? (
-                              <Image
-                                src={techAvatar}
-                                alt=""
-                                width={32}
-                                height={32}
-                                className="size-8 rounded-pill object-cover"
-                              />
-                            ) : (
-                              <Avatar name={item.assigneeName ?? "Técnico"} size="sm" />
-                            )}
+                            <Avatar name={item.assigneeName ?? "Técnico"} size="sm" />
                             <div className="min-w-0">
                               <p className="truncate text-caption font-semibold text-fg">
                                 {item.assigneeName ?? "Equipe Lavô"}
@@ -525,45 +511,22 @@ export default async function DashboardPage() {
           <Card className="p-5 sm:p-6">
             <CardHeader
               icon={ImageIcon}
-              title="Antes e depois"
+              title="Fotos de atendimento"
               action={
                 <Link href="/ordens" className="rounded-xs text-caption font-semibold text-accent hover:underline">
-                  Ver galeria
+                  Ver ordens
                 </Link>
               }
             />
-            <div className="mt-4 flex gap-2">
-              {(data.segments.includes("estofados")
-                ? [
-                    { src: DEMO_PHOTOS.before, label: "Antes", alt: "Sofá antes da higienização" },
-                    { src: DEMO_PHOTOS.after, label: "Depois", alt: "Sofá depois da higienização" },
-                  ]
-                : [
-                    { src: "/landing/header-sujo.jpg", label: "Antes", alt: "Sala com sofá e ar-condicionado antes da higienização" },
-                    { src: "/landing/header-limpo.jpg", label: "Depois", alt: "Sala com sofá e ar-condicionado depois da higienização" },
-                  ]
-              ).map((photo) => (
-                <div key={photo.label} className="relative min-w-0 flex-1 overflow-hidden rounded-field">
-                  <Image
-                    src={photo.src}
-                    alt={photo.alt}
-                    width={320}
-                    height={240}
-                    loading="eager"
-                    className="h-[150px] w-full object-cover"
-                  />
-                  <span className="absolute bottom-2 left-2 rounded-pill bg-panel-dark/85 px-2.5 py-1 text-caption font-semibold text-on-dark">
-                    {photo.label}
-                  </span>
-                </div>
-              ))}
-            </div>
+            <p className="mt-4 rounded-field border border-dashed border-border bg-surface-sunken p-4 text-body text-fg-soft">
+              As fotos de antes e depois são anexadas pela equipe em cada ordem de serviço.
+            </p>
           </Card>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 text-caption text-fg-muted">
-        <span>Atualizado agora · dados de demonstração</span>
+        <span>Atualizado agora</span>
         <LinkButton href="/ordens/nova" variant="secondary" size="sm">
           Nova OS
         </LinkButton>

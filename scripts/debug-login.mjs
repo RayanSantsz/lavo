@@ -1,13 +1,15 @@
-﻿import { chromium } from "@playwright/test";
-const b = await chromium.launch();
-const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
-p.on("response", r => { if (r.status() >= 300 && r.status() < 400) console.log("REDIR", r.status(), r.url(), "->", r.headers()["location"]); });
-p.on("console", m => { if (m.type()==="error") console.log("CONSOLE", m.text().slice(0,200)); });
-await p.goto("http://localhost:3001/entrar", { waitUntil: "domcontentloaded" });
-console.log("at", p.url());
-await p.getByRole("button", { name: "Entrar como demonstração" }).click();
-await p.waitForTimeout(3500);
-console.log("after", p.url());
-console.log("cookies", await p.context().cookies());
-console.log("body", (await p.locator("body").innerText()).slice(0,300).replace(/\n/g," | "));
-await b.close();
+﻿/**
+ * Login manual de apoio ao desenvolvimento local (fixture em .data).
+ * Uso: node scripts/debug-login.mjs
+ */
+import { chromium } from "@playwright/test";
+
+const base = process.env.DEBUG_BASE_URL || "http://localhost:3001";
+const p = await chromium.launch().then((b) => b.newPage());
+await p.goto(`${base}/entrar`);
+await p.getByLabel("E-mail").fill(process.env.QA_EMAIL || "marcos@lavo.com.br");
+await p.locator('input[name="password"]').fill(process.env.QA_PASSWORD || "lavo1234");
+await p.getByRole("button", { name: "Entrar", exact: true }).click();
+await p.waitForURL((u) => !u.pathname.includes("entrar"), { timeout: 60000 });
+console.log("Login OK:", p.url());
+await p.context().browser()?.close();

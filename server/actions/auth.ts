@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { mutateDbForTenant, readDbForTenant } from "@/server/db/store";
+import { getDbProvider, mutateDbForTenant, readDbForTenant } from "@/server/db/store";
 import { TenantSnapshotError } from "@/server/db/relational/writer";
 import {
   EmailAlreadyExistsError,
@@ -12,9 +12,9 @@ import {
 } from "@/server/db/bootstrap";
 import { createSession, destroySession, getSessionUser } from "@/server/auth/session";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { demoLoginEnabled } from "@/server/auth/demo";
+import { isLegacySeedPassword, shouldRefuseLegacySeedLogin } from "@/server/auth/legacy-seed";
 import { createRateLimiter, getClientIp } from "@/server/auth/rate-limit";
-import { DEMO_EMAIL, DEMO_PASSWORD } from "@/server/db/seed";
+import { SEED_PASSWORD } from "@/server/db/seed";
 import { recoverSchema, signInSchema, signUpSchema } from "@/lib/schemas";
 import { normalizePhoneE164, isValidPhoneBR } from "@/lib/validators";
 
@@ -29,9 +29,13 @@ export interface AuthState {
  * processo contra varredura de muitos e-mails. São por instância — ver
  * `server/auth/rate-limit.ts` para a limitação conhecida em serverless.
  */
-const loginEmailLimiter = createRateLimiter({ limit: 8, windowMs: 60_000 });
-const loginIpLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
-const demoIpLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
+// Limites de produção; o servidor isolado de testes pode sobrescrever via env
+// (LAVO_LOGIN_EMAIL_LIMIT / LAVO_LOGIN_IP_LIMIT) para não colidir com o mesmo
+// usuário de fixture em execuções rápidas.
+const loginEmailLimit = Number(process.env.LAVO_LOGIN_EMAIL_LIMIT ?? 8) || 8;
+const loginIpLimit = Number(process.env.LAVO_LOGIN_IP_LIMIT ?? 30) || 30;
+const loginEmailLimiter = createRateLimiter({ limit: loginEmailLimit, windowMs: 60_000 });
+const loginIpLimiter = createRateLimiter({ limit: loginIpLimit, windowMs: 60_000 });
 const signUpIpLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
 const recoverIpLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
 const recoverEmailLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
@@ -100,9 +104,10 @@ export async function signInAction(_prev: AuthState, formData: FormData): Promis
     return { error: GENERIC_LOGIN_ERROR };
   }
 
-  // Em produção, conta com a senha pública do seed não entra sem liberação
-  // explícita. Fecha o acesso conhecido mesmo que o seed tenha sido importado.
-  if (process.env.NODE_ENV === "production" && !demoLoginEnabled() && verifyPassword(DEMO_PASSWORD, user.passwordHash)) {
+  // Contas antigas cujo hash ainda é a senha pública do seed não autenticam em
+  // banco persistente (Supabase/Postgres). Precisam receber uma senha própria
+  // (scripts/set-password.mjs); no banco local de testes o fixture continua válido.
+  if (shouldRefuseLegacySeedLogin(getDbProvider(), verifyPassword(SEED_PASSWORD, user.passwordHash))) {
     return { error: GENERIC_LOGIN_ERROR };
   }
 
@@ -115,37 +120,6 @@ export async function signInAction(_prev: AuthState, formData: FormData): Promis
   }
   if (!profile) return { error: GENERIC_LOGIN_ERROR };
 
-  await createSession({
-    id: profile.id,
-    tenantId: profile.tenantId,
-    name: profile.name,
-    email: profile.email,
-    role: profile.role,
-    sessionVersion: profile.sessionVersion ?? 0,
-  });
-  redirect("/");
-}
-
-export async function demoSignInAction(): Promise<void> {
-  // Em produção, demonstrar com senha conhecida é acesso, não conveniência.
-  if (!demoLoginEnabled()) redirect("/entrar?erro=demo");
-
-  const ip = await requestIp();
-  if (!demoIpLimiter.check(`ip:${ip}`).allowed) redirect("/entrar?erro=demo");
-
-  const lookup = await lookupLoginUser(DEMO_EMAIL);
-  const user = lookup && lookup.active ? lookup : null;
-  if (!user || !verifyPassword(DEMO_PASSWORD, user.passwordHash)) {
-    redirect("/entrar?erro=demo");
-  }
-  let profile;
-  try {
-    profile = await loadProfile(user);
-  } catch (error) {
-    if (error instanceof TenantSnapshotError) redirect("/entrar?erro=demo");
-    throw error;
-  }
-  if (!profile) redirect("/entrar?erro=demo");
   await createSession({
     id: profile.id,
     tenantId: profile.tenantId,
@@ -179,6 +153,10 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
 
   if (parsed.data.password.length > 200) {
     return { fieldErrors: { password: ["A senha deve ter no máximo 200 caracteres."] } };
+  }
+
+  if (isLegacySeedPassword(parsed.data.password, SEED_PASSWORD)) {
+    return { fieldErrors: { password: ["Essa senha é pública. Escolha outra senha."] } };
   }
 
   if (!isValidPhoneBR(parsed.data.phone)) {

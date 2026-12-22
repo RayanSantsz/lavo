@@ -4,16 +4,12 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { credenciaisSchema, type Credenciais } from "@/features/autenticacao/domain/credenciais";
-import { entrar, entrarDemo } from "@/features/autenticacao/services/autenticacaoService";
-
-const demoEmail = (import.meta.env.VITE_DEMO_EMAIL as string | undefined)?.trim() ?? "";
-const demoSenha = (import.meta.env.VITE_DEMO_PASSWORD as string | undefined)?.trim() ?? "";
+import { entrar } from "@/features/autenticacao/services/autenticacaoService";
 
 export function PaginaEntrar() {
   const navigate = useNavigate();
   const [erro, setErro] = useState<string | null>(null);
   const [mostrarSenha, setMostrarSenha] = useState(false);
-  const [demoCarregando, setDemoCarregando] = useState(false);
   const {
     register,
     handleSubmit,
@@ -34,25 +30,6 @@ export function PaginaEntrar() {
           ? falha.message
           : "Não foi possível entrar agora. Tente novamente em instantes.",
       );
-    }
-  }
-
-  async function aoClicarDemo() {
-    setErro(null);
-    if (!demoEmail || !demoSenha) {
-      setErro("A demonstração será religada na Fase C (migração da autenticação).");
-      return;
-    }
-    setDemoCarregando(true);
-    try {
-      await entrarDemo(demoEmail, demoSenha);
-      navigate("/", { replace: true });
-    } catch (falha) {
-      setErro(
-        falha instanceof Error ? falha.message : "Não foi possível entrar na demonstração.",
-      );
-    } finally {
-      setDemoCarregando(false);
     }
   }
 
@@ -130,21 +107,6 @@ export function PaginaEntrar() {
           {!isSubmitting ? <ArrowRight size={18} aria-hidden="true" /> : null}
         </button>
       </form>
-
-      <div className="lv-auth__divider" aria-hidden="true">
-        <span>ou</span>
-      </div>
-
-      <button
-        type="button"
-        className="lv-auth__demo-btn"
-        aria-label="Entrar como demonstração"
-        onClick={() => void aoClicarDemo()}
-        disabled={demoCarregando}
-      >
-        {demoCarregando ? "Entrando…" : "Explorar demonstração"}
-      </button>
-      <p className="lv-auth__demo-note">Veja o sistema com dados de exemplo</p>
 
       <p className="lv-auth__switch">
         Ainda não tem conta? <Link to="/cadastro">Criar conta</Link>

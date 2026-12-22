@@ -287,7 +287,7 @@ const FAQ = [
   },
   {
     q: "Como funciona o teste?",
-    a: "São 14 dias no plano Equipe, sem cartão. Você entra com dados de demonstração ou cadastra sua empresa e começa do zero. Nada é cobrado no teste.",
+    a: "São 14 dias no plano Equipe, sem cartão. Você cadastra sua empresa e começa do zero. Nada é cobrado no teste.",
   },
   {
     q: "Consigo migrar meus clientes e serviços?",
@@ -412,7 +412,7 @@ export default function LandingPage() {
                 O app por <span className="lv-nowrap">dentro<span className="lv-dot" /></span>
               </h2>
               <p className="lv-section-copy">
-                Cinco telas que mostram a operação inteira. Todas com dados de demonstração do Lavô.
+                Cinco telas que mostram a operação inteira no Lavô.
               </p>
             </div>
 
@@ -607,7 +607,7 @@ export default function LandingPage() {
             </div>
 
             <p className="lv-pricing__note">
-              Valores mensais de demonstração. O teste não pede cartão e você pode cancelar quando quiser.{" "}
+              Valores mensais dos planos. O teste não pede cartão e você pode cancelar quando quiser.{" "}
               <a href="/entrar">Já tem conta? Entrar</a>.
             </p>
           </div>
@@ -663,13 +663,13 @@ export default function LandingPage() {
               <div className="lv-collage__card">
                 <div>
                   <p className="lv-eyebrow" style={{ color: "var(--mint)" }}>
-                    Depoimento
+                    Nosso compromisso
                   </p>
                   <p style={{ marginTop: 12 }}>
-                    “O caderno era o cérebro da operação. Hoje a equipe abre a OS no celular e o cliente vê o mesmo que
+                    “O caderno deixa de ser o cérebro da operação: a equipe abre a OS no celular e o cliente vê o mesmo que
                     a gente.”
                   </p>
-                  <small>Fernanda Souza · Estofados Nimbus (demonstração)</small>
+                  <small>Equipe Lavô</small>
                 </div>
                 <a className="lv-link" href="/cadastro" style={{ color: "var(--mint)" }}>
                   Começar grátis <ArrowUpRight size={15} aria-hidden="true" />

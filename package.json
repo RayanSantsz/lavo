@@ -14,8 +14,8 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "check:tokens": "node scripts/check-tokens.mjs",
-    "db:seed": "node scripts/seed.mjs",
-    "db:reset": "node scripts/seed.mjs --reset",
+    "db:seed": "tsx scripts/seed.ts",
+    "db:reset": "tsx scripts/seed.ts --reset",
     "verify": "npm run lint && npm run typecheck && npm run check:tokens && npm run test",
     "db:check": "node scripts/db-check.mjs",
     "db:backup": "node scripts/db-backup.mjs",
@@ -65,6 +65,7 @@
     "prettier": "3.10.2",
     "prettier-plugin-tailwindcss": "0.7.1",
     "tailwindcss": "4.3.5",
+    "tsx": "^4.23.16",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   },

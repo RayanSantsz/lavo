@@ -3,8 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * E2E do Lavô — roda em um servidor isolado, com banco de arquivo próprio.
  *
- * O webServer apaga `.data/e2e/db.json` antes de subir, e a aplicação recria o
- * seed de demonstração nesse diretório. Nenhum teste toca no banco de produção
+ * O webServer recria o fixture local em `.data/e2e/db.json` antes de subir, e a
+ * aplicação lê esse diretório. Nenhum teste toca no banco de produção
  * (`DATABASE_URL`) nem no `.data/db.json` do desenvolvimento.
  *
  * Não iniciar este comando junto da suíte do Vitest: `npm run test` é
@@ -45,7 +45,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `node scripts/seed.mjs --dir .data/e2e && npm run dev -- --port ${E2E_PORT}`,
+    command: `npx tsx scripts/seed.ts --dir .data/e2e && npm run dev -- --port ${E2E_PORT}`,
     url: `${E2E_BASE_URL}/entrar`,
     reuseExistingServer: false,
     timeout: 180_000,
@@ -55,7 +55,8 @@ export default defineConfig({
       // Banco de arquivo isolado: nunca usa o Postgres do .env.local.
       LAVO_DB_PROVIDER: "file",
       LAVO_DATA_DIR: ".data/e2e",
-      LAVO_ENABLE_DEMO: "1",
+      LAVO_LOGIN_EMAIL_LIMIT: "40",
+      LAVO_LOGIN_IP_LIMIT: "200",
     },
   },
 });

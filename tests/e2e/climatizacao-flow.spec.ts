@@ -2,12 +2,14 @@ import { expect, test } from "@playwright/test";
 
 /**
  * Fluxo de climatização: OS com equipamento, checklist técnico, aprovação,
- * etapas e entrega. Usa o seed de demonstração e cria uma OS por execução.
+ * etapas e entrega. Usa o fixture local de testes e cria uma OS por execução.
  */
 test.describe("climatização", () => {
   test("cria OS com checklist técnico e conclui a visita", async ({ page }) => {
     await page.goto("/entrar");
-    await page.getByRole("button", { name: /Entrar como demo/i }).click();
+    await page.getByLabel("E-mail").fill("marcos@lavo.com.br");
+    await page.locator('input[name="password"]').fill("lavo1234");
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
 
     await page.goto("/ordens/nova?cliente=cus_09&equipamento=eqp_07");

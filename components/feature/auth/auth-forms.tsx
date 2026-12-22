@@ -3,13 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
-import {
-  demoSignInAction,
-  recoverAction,
-  signInAction,
-  signUpAction,
-  type AuthState,
-} from "@/server/actions/auth";
+import { recoverAction, signInAction, signUpAction, type AuthState } from "@/server/actions/auth";
 
 const initial: AuthState = {};
 
@@ -139,17 +133,6 @@ export function SignInForm() {
         </button>
       </form>
 
-      <div className="lv-auth__divider" aria-hidden="true">
-        <span>ou</span>
-      </div>
-
-      <form action={demoSignInAction}>
-        <button type="submit" className="lv-auth__demo-btn" aria-label="Entrar como demonstração">
-          Explorar demonstração
-        </button>
-      </form>
-      <p className="lv-auth__demo-note">Veja o sistema com dados de exemplo</p>
-
       <p className="lv-auth__switch">
         Ainda não tem conta? <Link href="/cadastro">Criar conta</Link>
       </p>
@@ -177,7 +160,7 @@ export function SignUpForm() {
           label="Seu nome"
           name="name"
           autoComplete="name"
-          placeholder="Marcos Almeida"
+          placeholder="Seu nome completo"
           required
           error={state.fieldErrors?.name?.[0]}
         />
@@ -185,7 +168,7 @@ export function SignUpForm() {
           label="Empresa"
           name="company"
           autoComplete="organization"
-          placeholder="Estofados Nimbus"
+          placeholder="Nome da sua empresa"
           required
           error={state.fieldErrors?.company?.[0]}
         />

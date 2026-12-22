@@ -4,11 +4,12 @@ import { expect, test } from "@playwright/test";
  * Fluxo crítico do Lavô: entrar -> cliente -> orçamento -> link público ->
  * aprovação -> OS -> etapas -> entrega.
  *
- * A base é o seed de demonstração (tenant Lavô Serviços). O teste cria um
+ * A base é o fixture local de testes (tenant Lavô Serviços). O teste cria um
  * cliente novo por execução; rode `npm run db:seed` para limpar a base.
  */
 
-const DEMO_EMAIL = "marcos@lavo.com.br";
+const QA_EMAIL = "marcos@lavo.com.br";
+const QA_PASSWORD = "lavo1234";
 
 test.describe("autenticação", () => {
   test("senha errada mostra erro sem entrar", async ({ page }) => {
@@ -22,9 +23,11 @@ test.describe("autenticação", () => {
     await expect(page).toHaveURL(/\/entrar/);
   });
 
-  test("login demo leva ao dashboard", async ({ page }) => {
+  test("login leva ao dashboard", async ({ page }) => {
     await page.goto("/entrar");
-    await page.getByRole("button", { name: /Entrar como demo/i }).click();
+    await page.getByLabel("E-mail").fill(QA_EMAIL);
+    await page.locator('input[name="password"]').fill(QA_PASSWORD);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
 
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("heading", { level: 1, name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
@@ -39,9 +42,11 @@ test.describe("fluxo crítico: cliente → orçamento → OS → entrega", () =>
     const customerName = `Ana QA ${testInfo.project.name} ${stamp}`;
     const customerPhone = `(71) 9${String(stamp).slice(-8)}`;
 
-    // 1. Entrar com a demonstração
+    // 1. Entrar com a conta do fixture de QA
     await page.goto("/entrar");
-    await page.getByRole("button", { name: /Entrar como demo/i }).click();
+    await page.getByLabel("E-mail").fill(QA_EMAIL);
+    await page.locator('input[name="password"]').fill(QA_PASSWORD);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
 
     // 2. Novo cliente

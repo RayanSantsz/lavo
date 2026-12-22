@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test";
+﻿import { expect, test } from "@playwright/test";
 import { formatPhoneBR } from "@/lib/masks";
 
-const DEMO_EMAIL = "marcos@lavo.com.br";
+const QA_EMAIL = "marcos@lavo.com.br";
 const PASSWORD = "lavo1234";
 
 test.describe("clientes", () => {
@@ -14,7 +14,7 @@ test.describe("clientes", () => {
     const newPhone = `(71) 9${changedDigits}`;
 
     await page.goto("/entrar");
-    await page.getByLabel("E-mail").fill(DEMO_EMAIL);
+    await page.getByLabel("E-mail").fill(QA_EMAIL);
     await page.locator('input[name="password"]').fill(PASSWORD);
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);

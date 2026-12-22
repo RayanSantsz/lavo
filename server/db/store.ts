@@ -99,22 +99,16 @@ async function load(): Promise<DatabaseShape> {
     const raw = await fs.readFile(DB_PATH, "utf8");
     const parsed = JSON.parse(raw) as DatabaseShape;
     if (!parsed || !Array.isArray(parsed.tenants)) throw new Error("Banco inválido");
-    // Fase 1.1: o seed ganhou climatização e contratos. Em demonstração,
-    // recria a base antiga em vez de exibir equipamentos vazios.
-    if ((parsed.version ?? 1) < 2) {
-      const seeded = createSeedDatabase();
-      cache = seeded;
-      await writeAtomic(seeded);
-      return seeded;
-    }
+    if ((parsed.version ?? 1) < 2) throw new Error("Banco local em versão antiga");
     cache = normalizeDb(parsed);
     cacheStamp = await fileStamp();
     return cache;
-  } catch {
-    const seeded = createSeedDatabase();
-    cache = seeded;
-    await writeAtomic(seeded);
-    return seeded;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "erro desconhecido";
+    throw new Error(
+      `Banco local ausente ou inválido em ${DB_PATH} (${detail}). Rode "npm run db:seed" para criar o fixture de desenvolvimento/QA ou configure LAVO_DB_PROVIDER=postgres.`,
+      { cause: error },
+    );
   }
 }
 
@@ -144,22 +138,12 @@ async function readPostgres(): Promise<DatabaseShape> {
     const result = await client.query<{ data: DatabaseShape }>(
       "select data from lavo_state where id = 'main'",
     );
-    if (result.rows[0]?.data) {
-      return normalizeDb(result.rows[0].data);
-    }
-
-    const seeded = createSeedDatabase();
-    const inserted = await client.query(
-      "insert into lavo_state (id, data) values ('main', $1) on conflict (id) do nothing returning id",
-      [JSON.stringify(seeded)],
-    );
-    if (inserted.rowCount === 0) {
-      const current = await client.query<{ data: DatabaseShape }>(
-        "select data from lavo_state where id = 'main'",
+    if (!result.rows[0]?.data) {
+      throw new Error(
+        "Registro lavo_state/main ausente no Supabase. Faça a carga inicial pelo migrator; o runtime não cria seed.",
       );
-      if (current.rows[0]?.data) return normalizeDb(current.rows[0].data);
     }
-    return seeded;
+    return normalizeDb(result.rows[0].data);
   } finally {
     client.release();
   }
@@ -245,23 +229,16 @@ async function mutatePostgres<T>(mutator: (db: DatabaseShape) => T | Promise<T>)
     await client.query("begin");
     await ensurePostgresSchema(client);
 
-    let db: DatabaseShape;
     const current = await client.query<{ data: DatabaseShape }>(
       "select data from lavo_state where id = 'main' for update",
     );
-    if (current.rows[0]?.data) {
-      db = normalizeDb(current.rows[0].data);
-    } else {
-      const seeded = createSeedDatabase();
-      await client.query(
-        "insert into lavo_state (id, data) values ('main', $1) on conflict (id) do nothing",
-        [JSON.stringify(seeded)],
+    const raw = current.rows[0]?.data;
+    if (!raw) {
+      throw new Error(
+        "Registro lavo_state/main ausente no Supabase. O runtime não cria seed; finalize a carga inicial antes.",
       );
-      const locked = await client.query<{ data: DatabaseShape }>(
-        "select data from lavo_state where id = 'main' for update",
-      );
-      db = locked.rows[0]?.data ? normalizeDb(locked.rows[0].data) : seeded;
     }
+    const db: DatabaseShape = normalizeDb(raw);
 
     const before = structuredClone(db);
     const result = await mutator(db);
@@ -356,23 +333,24 @@ export async function mutateDbForTenant<T>(
   return mutateDb(mutator);
 }
 
-/** Usado por testes e scripts de reset. Só nos providers legados. */
+/**
+ * Recria o fixture local de desenvolvimento/QA (provider file).
+ * Só é chamado explicitamente (testes, script de seed e rota dev restrita);
+ * o runtime nunca semeia sozinho e Postgres/Supabase não são apagados por aqui.
+ */
 export async function resetDb() {
   if (PROVIDER === "relational") {
     throw new Error("resetDb() não é permitido no provider relacional.");
   }
-  cache = null;
-  cacheStamp = 0;
-  if (PROVIDER === "postgres" && pool) {
-    const client = await pool.connect();
-    try {
-      await client.query("delete from lavo_state where id = 'main'");
-    } finally {
-      client.release();
-    }
-    return;
+  if (PROVIDER === "postgres") {
+    throw new Error(
+      "resetDb() não é permitido no provider postgres. Use os scripts de manutenção aprovados.",
+    );
   }
-  await fs.rm(DB_PATH, { force: true });
+  const seeded = createSeedDatabase();
+  await writeAtomic(seeded);
+  cache = seeded;
+  cacheStamp = await fileStamp();
 }
 
 export async function dbInfo() {

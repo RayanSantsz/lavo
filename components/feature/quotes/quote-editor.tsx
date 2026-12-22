@@ -356,14 +356,7 @@ export function QuoteEditor({
               {line === "climatizacao" ? "Higienização, manutenção e reparo de ar-condicionado" : "Itens de limpeza e proteção de estofados"}
             </p>
 
-            <div className="mt-4 flex flex-col gap-4 xl:flex-row">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={line === "climatizacao" ? "/landing/header-limpo.jpg" : "/demo/catalogo-sofa.jpg"}
-                alt={line === "climatizacao" ? "Sala com sofá e ar-condicionado limpos" : "Sofá claro higienizado em uma sala de estar"}
-                className="h-40 w-full shrink-0 rounded-card object-cover xl:h-48 xl:w-48"
-              />
-
+            <div className="mt-4">
               <div className="@container min-w-0 flex-1">
                 <div className="hidden items-center gap-3 border-b border-border pb-2 text-caption font-semibold text-fg-soft @min-[35rem]:flex">
                   <span className="min-w-48 basis-48 grow">Serviço</span>

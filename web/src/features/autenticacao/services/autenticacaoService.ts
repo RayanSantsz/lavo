@@ -15,8 +15,3 @@ export async function entrar({ email, senha }: Credenciais): Promise<void> {
   const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
   if (error) throw new Error(mensagemErroSupabase(error));
 }
-
-/** Botão de demonstração: só funciona com credenciais de demo definidas no ambiente local. */
-export async function entrarDemo(email: string, senha: string): Promise<void> {
-  await entrar({ email, senha });
-}
