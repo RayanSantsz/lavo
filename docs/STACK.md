@@ -1,5 +1,11 @@
 # Stack do produto e compatibilidade com o Lovable
 
+> **Atualização 21/12/2026:** o dono pediu alinhamento à stack do Washô (Vite SPA + React
+> Router + Supabase JS/Auth + CSS próprio). Benchmark, lacunas e plano em
+> [`auditoria/WASHO-BENCHMARK.md`](auditoria/WASHO-BENCHMARK.md). Este documento descreve a
+> stack **vigente** (Next.js) até a migração de runtime ser aprovada e executada; governança,
+> CI e ferramentas já foram alinhados.
+
 O Lavô foi implementado com a mesma família de tecnologia que o Lovable usa para gerar
 aplicações React: **React 19 + TypeScript + Tailwind CSS + Radix/shadcn + Lucide +
 React Hook Form + Zod**, com dados relacionais e autenticação preparados para **Supabase**.
