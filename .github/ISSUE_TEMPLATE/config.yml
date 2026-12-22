@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Segurança e privacidade
+    url: https://github.com/RayanSantsz/lavo/security/advisories/new
+    about: Reporte vulnerabilidades ou incidentes com dados pessoais em privado. Nunca abra issue pública.
+  - name: Governança e contribuição
+    url: https://github.com/RayanSantsz/lavo/blob/main/CONTRIBUTING.md
+    about: Leia as regras de branch, commit, testes e PR antes de contribuir.

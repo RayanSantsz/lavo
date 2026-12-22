@@ -1,0 +1,19 @@
+# Dono padrão
+* @RayanSantsz
+
+# Governança e automação
+/.github/ @RayanSantsz
+
+# Banco, migrações, RLS e scripts de operação
+/prisma/ @RayanSantsz
+/scripts/ @RayanSantsz
+/server/db/ @RayanSantsz
+
+# Design System, landing e tokens
+/styles/ @RayanSantsz
+/components/ui/ @RayanSantsz
+
+# Documentação e operação
+/docs/ @RayanSantsz
+GOVERNANCE.md @RayanSantsz
+SECURITY.md @RayanSantsz

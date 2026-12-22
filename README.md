@@ -306,6 +306,15 @@ O projeto é um app Next.js padrão e pode ser publicado na Vercel com o preset 
 
 ## 📚 Documentação
 
+- [GOVERNANCE](GOVERNANCE.md) — decisões, mudanças, releases, segurança e dependências
+- [CONTRIBUTING](CONTRIBUTING.md) — ambiente, padrões, testes e processo de PR
+- [CHANGELOG](CHANGELOG.md) — mudanças por versão
+- [RUNBOOK](docs/RUNBOOK.md) — operação, incidentes, LGPD e cutover
+- [BACKUP-RESTORE](docs/BACKUP-RESTORE.md) — backup cifrado, restauração e drill
+- [WASHO-BENCHMARK](docs/auditoria/WASHO-BENCHMARK.md) — benchmark de stack/governança e plano de alinhamento
+- [PERFORMANCE](docs/auditoria/PERFORMANCE.md) — causa e correção da lentidão (leituras por requisição)
+- [BASELINE](docs/auditoria/BASELINE.md) — estado verificado das fases 0 a 6
+- [IMPORTACAO](docs/auditoria/IMPORTACAO.md) — importador idempotente, checksums e rollback
 - [AGENT-BRIEF](docs/AGENT-BRIEF.md) — regras de trabalho no repositório
 - [ARCHITECTURE](docs/ARCHITECTURE.md) — camadas, fronteiras e arquitetura-alvo
 - [CONTRACTS](docs/CONTRACTS.md) — contratos de actions e consultas
@@ -326,12 +335,12 @@ O projeto é um app Next.js padrão e pode ser publicado na Vercel com o preset 
 
 ## 🤝 Contribuindo
 
-1. Leia [`docs/AGENT-BRIEF.md`](docs/AGENT-BRIEF.md) e [`docs/CONTRACTS.md`](docs/CONTRACTS.md) antes de alterar contratos.
-2. Use branches `feat/…`, `fix/…`, `docs/…` ou `chore/…` e abra PRs pequenos e reversíveis.
+1. Leia [`AGENTS.md`](AGENTS.md), [`GOVERNANCE.md`](GOVERNANCE.md) e [`CONTRIBUTING.md`](CONTRIBUTING.md) antes de abrir branch/PR. O herói da landing está congelado.
+2. Use branches `feat/…`, `fix/…`, `docs/…`, `chore/…` e Conventional Commits em pt-BR; abra PRs pequenos no template oficial.
 3. Não use cor, raio, sombra, fonte ou espaçamento fora de [`styles/tokens.css`](styles/tokens.css).
 4. Mantenha **pt-BR** na interface, BRL para dinheiro, datas `dd/MM/yyyy`, fuso `America/Sao_Paulo` e valores em **centavos inteiros**.
 5. Toda leitura/escrita filtra o `tenantId` da sessão; toda action passa por `assertCan()` e grava `AuditLog`.
-6. Antes do PR: `npm run verify` e `npm run build`.
+6. Antes do PR: `npm run verify` e `npm run build`; para UI, `npm run qa:telas`; para fluxo crítico, `npm run test:e2e`.
 
 ---
 
