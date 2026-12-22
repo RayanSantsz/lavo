@@ -1,23 +1,8 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { queryClient } from "@/shared/api/queryClient";
 import { supabase, supabaseConfigurado } from "@/shared/api/supabaseClient";
-
-interface SessaoValor {
-  sessao: Session | null;
-  carregando: boolean;
-  sair: () => Promise<void>;
-}
-
-const SessaoContext = createContext<SessaoValor | null>(null);
+import { SessaoContext, type SessaoValor } from "./sessao";
 
 export function SessaoProvider({ children }: { children: ReactNode }) {
   const [sessao, setSessao] = useState<Session | null>(null);
@@ -55,10 +40,4 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
   );
 
   return <SessaoContext.Provider value={valor}>{children}</SessaoContext.Provider>;
-}
-
-export function useSessao(): SessaoValor {
-  const contexto = useContext(SessaoContext);
-  if (!contexto) throw new Error("useSessao precisa estar dentro de SessaoProvider.");
-  return contexto;
 }

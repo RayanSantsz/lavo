@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from "react-router-dom";
-import { useSessao } from "@/shared/contexts/SessaoContext";
+import { useSessao } from "@/shared/contexts/sessao";
 
 function Carregando() {
   return (

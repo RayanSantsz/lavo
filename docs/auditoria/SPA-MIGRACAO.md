@@ -94,7 +94,7 @@ testes em 1,25 s). Testes de UI devem declarar `// @vitest-environment jsdom` no
 ```text
 cd D:\Lavô\web
 npm run typecheck   -> ok
-npm run lint        -> 0 erros (1 warning react-refresh em SessaoContext, da Fase B)
+npm run lint        -> 0 erros, 0 warnings
 npm test            -> 11 arquivos, 141 testes, 1.25 s
 npm run build       -> ok (dist gerado)
 cd D:\Lavô

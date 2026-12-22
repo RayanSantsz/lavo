@@ -1,5 +1,5 @@
 import { LogOut } from "lucide-react";
-import { useSessao } from "@/shared/contexts/SessaoContext";
+import { useSessao } from "@/shared/contexts/sessao";
 
 export function PaginaInicio() {
   const { sessao, sair } = useSessao();
