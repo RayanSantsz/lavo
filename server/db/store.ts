@@ -56,9 +56,14 @@ const pool =
   PROVIDER === "postgres"
     ? new Pool({
         connectionString: DATABASE_URL,
-        max: 5,
-        idleTimeoutMillis: 30_000,
+        // O pooler do Supabase em modo sessão aceita 15 clientes no total e
+        // cada instância serverless abre o seu próprio pool. Uma conexão por
+        // instância, liberada logo após o uso, evita esgotar o limite com
+        // instâncias warm (EMAXCONNSESSION em produção).
+        max: 1,
+        idleTimeoutMillis: 5_000,
         connectionTimeoutMillis: 10_000,
+        allowExitOnIdle: true,
         ssl: process.env.LAVO_DB_SSL === "disable" ? false : { rejectUnauthorized: false },
       })
     : null;
