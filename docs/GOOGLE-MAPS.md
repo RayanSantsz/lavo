@@ -26,8 +26,8 @@ Sem chave, o cartão mostra o endereço e os dois links. Nada quebra.
 4. Em **APIs e serviços → Credenciais → Criar credenciais → Chave de API**.
 5. Restrinja a chave:
    - **Restrições de aplicativo:** Sites HTTP (referrers)
-   - Inclua `http://localhost:3001/*`, `https://lavo-six.vercel.app/*` e o domínio
-     definitivo.
+   - Inclua `http://localhost:3001/*`, `https://lavo-six.vercel.app/*`,
+     `https://xn--lav-mna.com/*` (lavô.com) e `https://lavô.com/*`.
    - **Restrições de API:** marque somente `Maps Embed API`
      (e `Geocoding API`, se usar).
 6. Copie a chave para `.env.local`:
