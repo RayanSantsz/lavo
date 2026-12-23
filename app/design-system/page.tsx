@@ -622,13 +622,20 @@ export default function DesignSystemPage() {
             <Card className="mt-4 p-5">
               <DemoLabel>Movimento</DemoLabel>
               <p className="text-body text-fg-soft">
-                Hover e foco em <strong className="text-fg">120 ms</strong>, menus em{" "}
-                <strong className="text-fg">200 ms</strong>, modal e drawer em{" "}
-                <strong className="text-fg">320 ms</strong>, sempre com{" "}
+                Hover e foco em <strong className="text-fg">120 ms</strong>, menus e toasts em{" "}
+                <strong className="text-fg">200 ms</strong>, modal e gaveta em{" "}
+                <strong className="text-fg">320 ms</strong>, ondulação de clique em{" "}
+                <strong className="text-fg">600 ms</strong> e ondas de 2,4 s a 6 s. Curvas{" "}
                 <code className="rounded-xs bg-surface-sunken px-1.5 py-0.5 text-caption text-fg">
-                  cubic-bezier(.23,1,.32,1)
-                </code>
-                . Com <strong className="text-fg">prefers-reduced-motion</strong>, animações são desligadas.
+                  cubic-bezier(.22,1,.36,1)
+                </code>{" "}
+                nas entradas e{" "}
+                <code className="rounded-xs bg-surface-sunken px-1.5 py-0.5 text-caption text-fg">
+                  cubic-bezier(.65,0,.35,1)
+                </code>{" "}
+                nos loops. Botões respondem com ripple no ponteiro e carregam com espuma de três bolhas; com{" "}
+                <strong className="text-fg">prefers-reduced-motion</strong>, animações e transições são desligadas e o
+                conteúdo permanece no estado final.
               </p>
             </Card>
           </Section>

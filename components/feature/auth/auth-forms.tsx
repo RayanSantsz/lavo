@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { signInAction, signUpAction, type AuthState } from "@/server/actions/auth";
 
@@ -18,6 +18,8 @@ function maskPhone(value: string) {
 type FieldProps = {
   label: string;
   name: string;
+  value: string;
+  onChange: (value: string) => void;
   type?: string;
   autoComplete?: string;
   placeholder?: string;
@@ -25,11 +27,21 @@ type FieldProps = {
   error?: string;
   required?: boolean;
   inputMode?: "text" | "tel" | "email";
-  value?: string;
-  onChange?: (value: string) => void;
 };
 
-function Field({ label, name, type = "text", autoComplete, placeholder, hint, error, required, inputMode, value, onChange }: FieldProps) {
+function Field({
+  label,
+  name,
+  value,
+  onChange,
+  type = "text",
+  autoComplete,
+  placeholder,
+  hint,
+  error,
+  required,
+  inputMode,
+}: FieldProps) {
   return (
     <div className="lv-field">
       <label htmlFor={name}>{label}</label>
@@ -42,7 +54,7 @@ function Field({ label, name, type = "text", autoComplete, placeholder, hint, er
         required={required}
         inputMode={inputMode}
         value={value}
-        onChange={onChange ? (event) => onChange(event.target.value) : undefined}
+        onChange={(event) => onChange(event.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${name}-erro` : hint ? `${name}-dica` : undefined}
       />
@@ -52,7 +64,7 @@ function Field({ label, name, type = "text", autoComplete, placeholder, hint, er
         </p>
       ) : null}
       {error ? (
-        <p id={`${name}-erro`} className="lv-auth__field-error">
+        <p id={`${name}-erro`} className="lv-auth__field-error" role="alert">
           {error}
         </p>
       ) : null}
@@ -60,33 +72,54 @@ function Field({ label, name, type = "text", autoComplete, placeholder, hint, er
   );
 }
 
-function PasswordField({ error }: { error?: string }) {
+function PasswordField({
+  label,
+  error,
+  value,
+  onChange,
+  autoComplete,
+  hint,
+}: {
+  label?: string;
+  error?: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: string;
+  hint?: string;
+}) {
   const [visible, setVisible] = useState(false);
   return (
     <div className="lv-field lv-auth__pass">
-      <label htmlFor="password">Senha</label>
+      <label htmlFor="password">{label ?? "Senha"}</label>
       <div className="lv-auth__pass-control">
         <input
           id="password"
           name="password"
           type={visible ? "text" : "password"}
-          autoComplete="current-password"
+          autoComplete={autoComplete}
           placeholder="••••••••"
           required
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? "password-erro" : undefined}
+          aria-describedby={error ? "password-erro" : hint ? "password-dica" : undefined}
         />
         <button
           type="button"
           className="lv-auth__eye"
-          onClick={() => setVisible((value) => !value)}
+          onClick={() => setVisible((current) => !current)}
           aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
         >
           {visible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
         </button>
       </div>
+      {hint && !error ? (
+        <p id="password-dica" className="lv-auth__hint">
+          {hint}
+        </p>
+      ) : null}
       {error ? (
-        <p id="password-erro" className="lv-auth__field-error">
+        <p id="password-erro" className="lv-auth__field-error" role="alert">
           {error}
         </p>
       ) : null}
@@ -104,17 +137,29 @@ function FormError({ message }: { message?: string }) {
 }
 
 export function SignInForm() {
-  const [state, formAction, pending] = useActionState(signInAction, initial);
+  const [state, setState] = useState<AuthState>(initial);
+  const [pending, startTransition] = useTransition();
+  const [values, setValues] = useState({ email: "", password: "" });
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    setState(initial);
+    startTransition(async () => {
+      const result = await signInAction(initial, formData);
+      if (result) setState(result);
+    });
+  }
 
   return (
     <div className="lv-auth__form-wrap">
       <div className="lv-auth__head">
         <p className="lv-eyebrow">Bem-vindo de volta</p>
-        <h1>Entre na sua conta</h1>
+        <h2>Entre na sua conta</h2>
         <p>Acesse o painel da sua empresa.</p>
       </div>
 
-      <form action={formAction} className="lv-auth__form" noValidate>
+      <form className="lv-auth__form" noValidate onSubmit={handleSubmit}>
         <FormError message={state.error} />
         <Field
           label="E-mail"
@@ -123,15 +168,39 @@ export function SignInForm() {
           autoComplete="email"
           placeholder="voce@empresa.com.br"
           required
+          value={values.email}
+          onChange={(value) => setValues((current) => ({ ...current, email: value }))}
           error={state.fieldErrors?.email?.[0]}
         />
-        <PasswordField error={state.fieldErrors?.password?.[0]} />
+        <PasswordField
+          label="Senha"
+          error={state.fieldErrors?.password?.[0]}
+          value={values.password}
+          onChange={(value) => setValues((current) => ({ ...current, password: value }))}
+          autoComplete="current-password"
+        />
         <div className="lv-auth__meta">
           <Link href="/recuperar">Esqueci minha senha</Link>
         </div>
-        <button type="submit" className="lv-btn lv-btn--mint lv-auth__submit" disabled={pending}>
-          {pending ? "Entrando…" : "Entrar"}
-          {!pending ? <ArrowRight size={18} aria-hidden="true" /> : null}
+        <button
+          type="submit"
+          data-ripple=""
+          className="lv-btn lv-btn--mint lv-auth__cta lv-auth__submit"
+          disabled={pending}
+          aria-busy={pending || undefined}
+        >
+          {pending ? (
+            <span className="lv-foam lv-foam--btn" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          ) : null}
+          <span className={pending ? "invisible inline-flex items-center gap-2" : "inline-flex items-center gap-2"}>
+            {pending ? "Entrando…" : "Entrar"}
+            {!pending ? <ArrowRight size={18} aria-hidden="true" /> : null}
+          </span>
+          {pending ? <span className="sr-only">Carregando</span> : null}
         </button>
       </form>
 
@@ -143,20 +212,36 @@ export function SignInForm() {
 }
 
 export function SignUpForm() {
-  const [state, formAction, pending] = useActionState(signUpAction, initial);
-  const [phone, setPhone] = useState("");
+  const [state, setState] = useState<AuthState>(initial);
+  const [pending, startTransition] = useTransition();
+  const [values, setValues] = useState({ name: "", company: "", email: "", phone: "", password: "" });
+  const [consent, setConsent] = useState(false);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    setState(initial);
+    startTransition(async () => {
+      const result = await signUpAction(initial, formData);
+      if (result) setState(result);
+    });
+  }
+
+  function update(field: keyof typeof values, value: string) {
+    setValues((current) => ({ ...current, [field]: value }));
+  }
 
   return (
     <div className="lv-auth__form-wrap">
       <div className="lv-auth__head">
         <p className="lv-eyebrow">Comece agora</p>
-        <h1>Crie sua conta</h1>
+        <h2>Crie sua conta</h2>
         <p className="lv-auth__head-sub">
           14 dias de teste no plano Equipe. Sem cartão. No próximo passo você escolhe a operação da empresa.
         </p>
       </div>
 
-      <form action={formAction} className="lv-auth__form" noValidate>
+      <form className="lv-auth__form" noValidate onSubmit={handleSubmit}>
         <FormError message={state.error} />
         <Field
           label="Seu nome"
@@ -164,6 +249,8 @@ export function SignUpForm() {
           autoComplete="name"
           placeholder="Seu nome completo"
           required
+          value={values.name}
+          onChange={(value) => update("name", value)}
           error={state.fieldErrors?.name?.[0]}
         />
         <Field
@@ -172,6 +259,8 @@ export function SignUpForm() {
           autoComplete="organization"
           placeholder="Nome da sua empresa"
           required
+          value={values.company}
+          onChange={(value) => update("company", value)}
           error={state.fieldErrors?.company?.[0]}
         />
         <div className="lv-auth__row">
@@ -182,6 +271,8 @@ export function SignUpForm() {
             autoComplete="email"
             placeholder="voce@empresa.com.br"
             required
+            value={values.email}
+            onChange={(value) => update("email", value)}
             error={state.fieldErrors?.email?.[0]}
           />
           <Field
@@ -192,8 +283,8 @@ export function SignUpForm() {
             autoComplete="tel"
             placeholder="(11) 99999-0000"
             required
-            value={phone}
-            onChange={(value) => setPhone(maskPhone(value))}
+            value={values.phone}
+            onChange={(value) => update("phone", maskPhone(value))}
             error={state.fieldErrors?.phone?.[0]}
           />
         </div>
@@ -204,10 +295,19 @@ export function SignUpForm() {
           autoComplete="new-password"
           required
           hint="Mínimo de 8 caracteres."
+          value={values.password}
+          onChange={(value) => update("password", value)}
           error={state.fieldErrors?.password?.[0]}
         />
         <label className="lv-auth__consent">
-          <input type="checkbox" name="consent" required />
+          <input
+            type="checkbox"
+            name="consent"
+            required
+            checked={consent}
+            onChange={(event) => setConsent(event.target.checked)}
+            aria-invalid={state.fieldErrors?.consent?.[0] ? true : undefined}
+          />
           <span>
             Concordo com o tratamento dos meus dados para criação da conta e operação do serviço, conforme a LGPD.
           </span>
@@ -217,8 +317,24 @@ export function SignUpForm() {
             {state.fieldErrors.consent[0]}
           </p>
         ) : null}
-        <button type="submit" className="lv-btn lv-btn--mint lv-auth__submit" disabled={pending}>
-          {pending ? "Criando conta…" : "Criar conta"}
+        <button
+          type="submit"
+          data-ripple=""
+          className="lv-btn lv-btn--mint lv-auth__cta lv-auth__submit"
+          disabled={pending}
+          aria-busy={pending || undefined}
+        >
+          {pending ? (
+            <span className="lv-foam lv-foam--btn" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          ) : null}
+          <span className={pending ? "invisible inline-flex items-center gap-2" : "inline-flex items-center gap-2"}>
+            {pending ? "Criando conta…" : "Criar conta"}
+          </span>
+          {pending ? <span className="sr-only">Carregando</span> : null}
         </button>
       </form>
 
@@ -234,7 +350,7 @@ export function RecoverForm() {
     <div className="lv-auth__form-wrap">
       <div className="lv-auth__head">
         <p className="lv-eyebrow">Recuperação</p>
-        <h1>Recupere seu acesso</h1>
+        <h2>Recupere seu acesso</h2>
         <p>A recuperação automática por e-mail ainda não está ativa.</p>
       </div>
 

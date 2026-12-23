@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "lucide-react";
+import { AlertTriangle, Info, Sparkles, X, XCircle } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -37,44 +37,98 @@ export function useToast() {
 }
 
 const toneIcon = {
-  success: CheckCircle2,
+  success: Sparkles,
   error: XCircle,
   info: Info,
   warning: AlertTriangle,
 } as const;
 
-const toneStyles: Record<ToastTone, string> = {
+const toneIconStyles: Record<ToastTone, string> = {
   success: "text-success bg-tone-success",
   error: "text-danger bg-tone-danger",
   info: "text-info bg-tone-info",
   warning: "text-warning bg-tone-warning",
 };
 
+const toneBarStyles: Record<ToastTone, string> = {
+  success: "text-success",
+  error: "text-danger",
+  info: "text-info",
+  warning: "text-warning",
+};
+
+const toastToneClass: Record<ToastTone, string> = {
+  success: "lv-toast--success",
+  error: "",
+  info: "",
+  warning: "",
+};
+
+const MAX_TOASTS = 3;
+const DEFAULT_DURATION = 5000;
+
+interface TimerState {
+  handle?: number;
+  remaining: number;
+  startedAt: number;
+}
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const timers = useRef(new Map<string, number>());
+  const timers = useRef(new Map<string, TimerState>());
 
   const dismiss = useCallback((id: string) => {
-    const handle = timers.current.get(id);
-    if (handle) window.clearTimeout(handle);
+    const timer = timers.current.get(id);
+    if (timer?.handle) window.clearTimeout(timer.handle);
     timers.current.delete(id);
     setToasts((current) => current.filter((item) => item.id !== id));
   }, []);
 
-  const toast = useCallback<ToastContextValue["toast"]>(
-    ({ title, description, tone = "success", duration = 5000 }) => {
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((current) => [...current.slice(-2), { id, title, description, tone, duration }]);
-      const handle = window.setTimeout(() => dismiss(id), duration);
-      timers.current.set(id, handle);
+  const schedule = useCallback(
+    (id: string, duration: number) => {
+      const state = timers.current.get(id) ?? { remaining: duration, startedAt: Date.now() };
+      state.remaining = duration;
+      state.startedAt = Date.now();
+      state.handle = window.setTimeout(() => dismiss(id), duration);
+      timers.current.set(id, state);
     },
     [dismiss],
+  );
+
+  const pause = useCallback((id: string) => {
+    const state = timers.current.get(id);
+    if (!state?.handle) return;
+    window.clearTimeout(state.handle);
+    state.handle = undefined;
+    state.remaining = Math.max(0, state.remaining - (Date.now() - state.startedAt));
+  }, []);
+
+  const resume = useCallback(
+    (id: string) => {
+      const state = timers.current.get(id);
+      if (!state || state.handle) return;
+      state.startedAt = Date.now();
+      state.handle = window.setTimeout(() => dismiss(id), state.remaining);
+    },
+    [dismiss],
+  );
+
+  const toast = useCallback<ToastContextValue["toast"]>(
+    ({ title, description, tone = "success", duration = DEFAULT_DURATION }) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setToasts((current) => [...current, { id, title, description, tone, duration }].slice(-MAX_TOASTS));
+      // Erro só some no botão Fechar; os demais têm temporizador pausável.
+      if (tone !== "error") schedule(id, duration);
+    },
+    [schedule],
   );
 
   useEffect(() => {
     const handles = timers.current;
     return () => {
-      handles.forEach((handle) => window.clearTimeout(handle));
+      handles.forEach((state) => {
+        if (state.handle) window.clearTimeout(state.handle);
+      });
       handles.clear();
     };
   }, []);
@@ -84,52 +138,51 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <section
-        aria-label="Notificações"
-        className="pointer-events-none fixed inset-x-0 bottom-20 z-toast flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:items-end"
-      >
+      <section className="lv-toasts" aria-label="Notificações" aria-live="polite">
         {toasts.map((item) => {
           const Icon = toneIcon[item.tone];
           return (
             <div
               key={item.id}
-              role="status"
-              aria-live="polite"
-              className="pointer-events-auto w-full max-w-sm animate-toast-in rounded-modal border border-border bg-surface p-4 shadow-e2"
-              onMouseEnter={() => {
-                const handle = timers.current.get(item.id);
-                if (handle) window.clearTimeout(handle);
-              }}
-              onMouseLeave={() => {
-                const handle = window.setTimeout(() => dismiss(item.id), 2000);
-                timers.current.set(item.id, handle);
-              }}
-              onFocus={() => {
-                const handle = timers.current.get(item.id);
-                if (handle) window.clearTimeout(handle);
-              }}
-              onBlur={() => {
-                const handle = window.setTimeout(() => dismiss(item.id), 2000);
-                timers.current.set(item.id, handle);
-              }}
+              role={item.tone === "error" ? "alert" : "status"}
+              className={cn(
+                "lv-toast grid grid-cols-[auto_1fr_auto] items-start gap-3 rounded-card border border-border bg-surface p-4 shadow-e2",
+                toastToneClass[item.tone],
+              )}
+              onMouseEnter={() => pause(item.id)}
+              onMouseLeave={() => resume(item.id)}
+              onFocus={() => pause(item.id)}
+              onBlur={() => resume(item.id)}
             >
-              <div className="flex items-start gap-3">
-                <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-pill", toneStyles[item.tone])}>
-                  <Icon className="size-4" aria-hidden="true" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-body font-bold text-fg">{item.title}</p>
-                  {item.description ? <p className="mt-0.5 text-caption text-fg-soft">{item.description}</p> : null}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => dismiss(item.id)}
-                  aria-label="Fechar notificação"
-                  className="-mt-1 flex size-8 shrink-0 items-center justify-center rounded-pill text-fg-muted transition-fast hover:bg-surface-hover hover:text-fg"
-                >
-                  <X className="size-3.5" aria-hidden="true" />
-                </button>
+              <span
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-pill",
+                  toneIconStyles[item.tone],
+                )}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-body font-bold text-fg">{item.title}</p>
+                {item.description ? (
+                  <p className="mt-0.5 text-caption text-fg-soft">{item.description}</p>
+                ) : null}
               </div>
+              <button
+                type="button"
+                onClick={() => dismiss(item.id)}
+                aria-label="Fechar notificação"
+                className="-mt-1 flex size-7 shrink-0 items-center justify-center rounded-xs text-fg-muted transition-fast hover:bg-surface-sunken hover:text-fg"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+              {item.tone !== "error" ? (
+                <span
+                  aria-hidden="true"
+                  className={cn("lv-toast__bar", toneBarStyles[item.tone])}
+                  style={{ animationDuration: `${item.duration}ms` }}
+                />
+              ) : null}
             </div>
           );
         })}

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./effects.css";
 
 @theme {
   /* Notebook compacto: mantém a sidebar visível no painel de 1000 px. */
@@ -54,6 +55,8 @@
   --color-on-danger: var(--on-danger);
   --color-on-dark: var(--on-dark);
   --color-on-dark-soft: var(--on-dark-soft);
+  --color-foam: var(--foam);
+  --color-foam-strong: var(--foam-strong);
 
   /* Tipografia */
   --text-brand: var(--fs-brand);
@@ -93,14 +96,14 @@
   --shadow-e1: var(--elev-1);
   --shadow-e2: var(--elev-2);
   --shadow-e3: var(--elev-3);
+  --shadow-glow: var(--elev-glow);
 
   /* Movimento */
   --ease-brand: var(--ease);
   --animate-fade-in: fade-in var(--dur-base) var(--ease) both;
   --animate-rise: rise var(--dur-slow) var(--ease) both;
-  --animate-toast-in: toast-in var(--dur-slow) var(--ease) both;
-  --animate-shimmer: shimmer 1.6s linear infinite;
-  --animate-drawer-in: drawer-in var(--dur-slow) var(--ease) both;
+  --animate-toast-in: toast-in var(--dur-base) var(--ease-out) both;
+  --animate-drawer-in: drawer-in var(--dur-slow) var(--ease-out) both;
 }
 
 @keyframes fade-in {
@@ -142,15 +145,6 @@
   to {
     opacity: 1;
     transform: translateX(0);
-  }
-}
-
-@keyframes shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
   }
 }
 
@@ -300,18 +294,6 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--text-soft);
-  }
-
-  .skeleton {
-    background-image: linear-gradient(
-      90deg,
-      var(--surface-sunken) 0%,
-      var(--surface-hover) 45%,
-      var(--surface-sunken) 90%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 1.6s linear infinite;
-    border-radius: var(--r-field);
   }
 
   .sidebar-scroll {

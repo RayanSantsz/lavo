@@ -52,20 +52,20 @@ export function Stepper({ items, className, showHint = true }: StepperProps) {
             <li key={stage} className="min-w-0">
               <div
                 className={cn(
-                  "h-1.5 rounded-pill",
+                  "lv-step-bar h-1.5 rounded-pill",
                   isSkipped
                     ? "border border-dashed border-border bg-transparent"
                     : isDone
                       ? "bg-primary"
                       : isCurrent
-                        ? "bg-accent"
+                        ? "lv-step-bar--current bg-accent"
                         : "bg-border",
                 )}
                 aria-hidden="true"
               />
               <span
                 className={cn(
-                  "mt-2 block text-caption leading-tight",
+                  "mt-2 block text-caption leading-tight break-words",
                   isCurrent ? "font-bold text-fg" : isSkipped ? "text-fg-muted" : "text-fg-soft",
                 )}
                 aria-current={isCurrent ? "step" : undefined}

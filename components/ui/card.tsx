@@ -89,7 +89,7 @@ export function KpiCard({ label, value, icon: Icon, trend, footnote, href, class
       <Link
         href={href}
         className={cn(
-          "card-surface block p-5 transition-fast hover:border-border-strong hover:shadow-e2 focus-visible:outline-2",
+          "card-surface block p-5 transition-fast hover:-translate-y-0.5 hover:border-border-strong hover:shadow-e2 focus-visible:outline-2",
           className,
         )}
       >

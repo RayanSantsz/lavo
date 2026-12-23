@@ -3,7 +3,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Role, ServiceLine } from "@/domain/entities";
 import { SidebarNav } from "@/components/feature/shell/sidebar-nav";
 import { MobileNav } from "@/components/feature/shell/mobile-nav";
@@ -19,21 +19,70 @@ interface AppShellProps {
   children: ReactNode;
 }
 
+const COLLAPSED_KEY = "lavo:sidebar-recolhida";
+const MOBILE_MENU_ID = "menu-principal-mobile";
+
 export function AppShell({ user, tenantName, planLabel, segments, usage, alerts = [], children }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuReturnFocus = useRef<HTMLElement | null>(null);
   const pathname = usePathname();
   const isDashboard = pathname === "/";
 
+  function openMenu() {
+    menuReturnFocus.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : menuButtonRef.current;
+    setMenuOpen(true);
+  }
+
+  function restoreMenuFocus(event: Event) {
+    event.preventDefault();
+    (menuReturnFocus.current ?? menuButtonRef.current)?.focus();
+  }
+
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem(COLLAPSED_KEY) === "1");
+    } catch {
+      /* armazenamento indisponível: mantém expandida */
+    }
+  }, []);
+
+  function toggleCollapsed() {
+    setCollapsed((value) => {
+      const next = !value;
+      try {
+        localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
+      } catch {
+        /* armazenamento indisponível: mantém só na sessão */
+      }
+      return next;
+    });
+  }
+
   return (
-    <div className="min-h-dvh bg-canvas">
-      <aside className="fixed inset-y-0 left-0 hidden w-[236px] desk:block">
-        <SidebarNav user={user} tenantName={tenantName} planLabel={planLabel} segments={segments} usage={usage} />
+    <div className="lv-shell min-h-dvh bg-canvas" data-collapsed={collapsed ? "true" : "false"}>
+      <aside className="sticky top-0 hidden h-dvh desk:block">
+        <SidebarNav
+          user={user}
+          tenantName={tenantName}
+          planLabel={planLabel}
+          segments={segments}
+          usage={usage}
+          collapsed={collapsed}
+          onToggleCollapse={toggleCollapsed}
+        />
       </aside>
 
       <DialogPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-drawer animate-fade-in bg-overlay" />
-          <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-drawer flex w-[280px] max-w-[85vw] animate-drawer-in flex-col bg-sidebar shadow-e3 focus:outline-none">
+          <DialogPrimitive.Content
+            id={MOBILE_MENU_ID}
+            onCloseAutoFocus={restoreMenuFocus}
+            className="lv-drawer lv-drawer--left fixed inset-y-0 left-0 z-drawer flex w-[min(288px,85vw)] flex-col bg-sidebar shadow-e3 focus:outline-none"
+          >
             <DialogPrimitive.Title className="sr-only">Menu principal</DialogPrimitive.Title>
             <DialogPrimitive.Description className="sr-only">
               Navegação entre os módulos do Lavô.
@@ -54,17 +103,18 @@ export function AppShell({ user, tenantName, planLabel, segments, usage, alerts 
               segments={segments}
               usage={usage}
               onNavigate={() => setMenuOpen(false)}
+              className="rounded-none shadow-none"
             />
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
 
-      <div className="desk:pl-[236px]">
+      <div className="lv-shell__main">
         <Topbar
           user={user}
           tenantName={tenantName}
           alerts={alerts}
-          onOpenMenu={() => setMenuOpen(true)}
+          onOpenMenu={openMenu}
           compact={isDashboard}
         />
         <main id="conteudo" className="mx-auto w-full max-w-[1400px] px-4 pb-28 sm:px-6 desk:px-8 desk:pb-12">
@@ -72,8 +122,12 @@ export function AppShell({ user, tenantName, planLabel, segments, usage, alerts 
         </main>
       </div>
 
-      <MobileNav />
+      <MobileNav
+        menuId={MOBILE_MENU_ID}
+        menuOpen={menuOpen}
+        onOpenMenu={openMenu}
+        menuButtonRef={menuButtonRef}
+      />
     </div>
   );
 }
-

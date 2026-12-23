@@ -1,4 +1,3 @@
-import { Loader2 } from "lucide-react";
 import type { ComponentPropsWithRef, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
@@ -6,17 +5,17 @@ type Variant = "primary" | "secondary" | "text" | "destructive" | "ghost";
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-pill font-semibold whitespace-nowrap transition-fast cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 select-none";
+  "relative isolate inline-flex cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-pill font-semibold whitespace-nowrap transition-fast select-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-primary text-on-primary shadow-e1 hover:bg-primary-hover active:translate-y-px disabled:hover:bg-primary",
+    "bg-primary text-on-primary shadow-e1 enabled:hover:bg-primary-hover",
   secondary:
-    "border border-control-border bg-surface text-fg hover:bg-surface-hover active:translate-y-px",
-  text: "text-accent hover:bg-accent-soft/60 px-3",
+    "border border-control-border bg-surface text-fg enabled:hover:border-accent enabled:hover:bg-foam",
+  text: "px-3 text-accent enabled:hover:bg-accent-soft/60",
   destructive:
-    "bg-danger text-on-danger shadow-e1 hover:bg-danger-hover active:translate-y-px",
-  ghost: "text-fg-soft hover:bg-surface-hover hover:text-fg",
+    "bg-danger text-on-danger shadow-e1 enabled:hover:bg-danger-hover",
+  ghost: "text-fg-soft enabled:hover:bg-surface-hover enabled:hover:text-fg",
 };
 
 const sizes: Record<Size, string> = {
@@ -24,6 +23,16 @@ const sizes: Record<Size, string> = {
   md: "min-h-11 px-6 text-body",
   lg: "min-h-12 px-7 text-subtitle",
 };
+
+function FoamMark() {
+  return (
+    <span className="lv-foam lv-foam--btn" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
 
 export interface ButtonProps extends ComponentPropsWithRef<"button"> {
   variant?: Variant;
@@ -50,14 +59,34 @@ export function Button({
     <button
       ref={ref}
       type={type}
-      className={cn(base, variants[variant], sizes[size], fullWidth && "w-full", className)}
+      data-ripple=""
+      className={cn(
+        base,
+        variants[variant],
+        sizes[size],
+        fullWidth && "w-full",
+        loading && "lv-btn-loading pointer-events-none",
+        className,
+      )}
       aria-busy={loading || undefined}
       disabled={disabled || loading}
       {...props}
     >
-      {loading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : icon}
-      {children}
-      {loading ? <span className="sr-only">Carregando</span> : null}
+      {loading ? (
+        <>
+          <FoamMark />
+          <span className="invisible inline-flex items-center gap-2">
+            {icon}
+            {children}
+          </span>
+          <span className="sr-only">Carregando</span>
+        </>
+      ) : (
+        <>
+          {icon}
+          {children}
+        </>
+      )}
     </button>
   );
 }
@@ -86,6 +115,7 @@ export function IconButton({
     <button
       ref={ref}
       type={type}
+      data-ripple=""
       aria-label={label}
       title={label}
       aria-busy={loading || undefined}
@@ -95,11 +125,12 @@ export function IconButton({
         variants[variant],
         dimension,
         "shrink-0 p-0",
+        loading && "lv-btn-loading pointer-events-none",
         className,
       )}
       {...props}
     >
-      {loading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : children}
+      {loading ? <FoamMark /> : children}
     </button>
   );
 }

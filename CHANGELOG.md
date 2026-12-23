@@ -12,6 +12,12 @@ Cada PR adiciona sua entrada em `[Não lançado]`, na seção certa (`Adicionado
 
 ### Adicionado
 
+- Sistema de movimento e efeitos do Design System (referência README-LAVO): `styles/effects.css`
+  com ripple de água nos botões (delegado em `RippleProvider`), espuma de carregamento, skeleton
+  "rodo", selos de status animados (gota em lavagem, anel, losango, ✓/×), toasts com brilho/barra
+  e pausa no hover, modal/gaveta com entrada própria, ondas e recolhimento animado da sidebar e
+  cartão de autenticação com banner, ondas, bolhas e entrada em cascata; `prefers-reduced-motion`
+  desliga animações e transições.
 - Governança do repositório: `GOVERNANCE.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
   `SECURITY.md`, `PRIVACY.md`, `CHANGELOG.md`, `.github/` (template de PR, templates de issue,
   CODEOWNERS, Dependabot, workflows de CI, auto-merge e labels), `.editorconfig`, `.nvmrc` e
@@ -45,6 +51,17 @@ Cada PR adiciona sua entrada em `[Não lançado]`, na seção certa (`Adicionado
   `scripts/clean-demo-data.mjs` e `scripts/set-password.mjs`; QA 107/107 rotas, perf smoke e E2E
   22/22 em `docs/auditoria/PRODUCAO-REAL.md`.
 
+### Alterado
+
+- Paleta de marca atualizada para o verde `#00CEC8` (ação primária, destaque e landing), com tons
+  escuros acessíveis para texto e foco nos dois temas e contrato de contraste preservado.
+- Navegação mobile com "Mais" para abrir o menu completo e sidebar desktop recolhível (72 px ↔ 236 px)
+  com estado persistido.
+- Sidebar desktop compacta e sem scrollbar visível em qualquer altura de tela; topbar fixa durante o
+  scroll e menu mobile devolvendo o foco ao gatilho.
+- Login e cadastro preservam os dados digitados quando há erro, apontando a mensagem apenas no campo
+  inválido (e-mail já cadastrado inclusive).
+
 ### Removido
 
 - Conta e botão de demonstração (`demoSignInAction`, `server/auth/demo.ts`), imagens `/demo` nas
@@ -52,6 +69,7 @@ Cada PR adiciona sua entrada em `[Não lançado]`, na seção certa (`Adicionado
 
 ### Corrigido
 
+- Removido o `loading.tsx` do segmento autenticado que transformava o 404 real em HTTP 200.
 - Logout agora invalida o token (versão de sessão); técnico não acessa financeiro nem exportação.
 - Cache do provider de arquivo invalida por `mtime` entre bundles.
 - Consentimento de cliente só aceita `"on"` e passa a registrar revogação.

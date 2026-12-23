@@ -177,7 +177,7 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
     });
   } catch (error) {
     if (error instanceof EmailAlreadyExistsError) {
-      return { error: "Já existe uma conta com este e-mail. Tente entrar." };
+      return { fieldErrors: { email: ["Já existe uma conta com este e-mail. Tente entrar."] } };
     }
     console.error("[auth:signup]", error instanceof Error ? error.message : "erro desconhecido");
     return { error: "Não foi possível criar a conta agora. Tente novamente em instantes." };

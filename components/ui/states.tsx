@@ -25,8 +25,13 @@ export function EmptyState({
         className,
       )}
     >
-      <span className="mb-4 flex size-12 items-center justify-center rounded-card bg-accent-soft text-accent">
-        <Icon className="size-6" strokeWidth={1.8} aria-hidden="true" />
+      <span className="lv-empty-art mb-4">
+        <span className="lv-empty-bubble lv-empty-bubble--1" aria-hidden="true" />
+        <span className="lv-empty-bubble lv-empty-bubble--2" aria-hidden="true" />
+        <span className="lv-empty-bubble lv-empty-bubble--3" aria-hidden="true" />
+        <span className="flex size-12 items-center justify-center rounded-card bg-accent-soft text-accent">
+          <Icon className="size-6" strokeWidth={1.8} aria-hidden="true" />
+        </span>
       </span>
       <h2 className="text-title font-bold text-fg">{title}</h2>
       {description ? <p className="mt-1.5 max-w-sm text-body text-fg-soft">{description}</p> : null}
