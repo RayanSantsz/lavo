@@ -56,6 +56,12 @@ describe("shell e navegação", () => {
     expect(mobileNav).toContain("menuButtonRef");
   });
 
+  it("compartilhar OS usa a URL canônica (lavô.com) e não o host do navegador", () => {
+    const orderActions = source("components/feature/orders/order-actions.tsx");
+    expect(orderActions).not.toContain("window.location.origin");
+    expect(orderActions).toContain("publicAppUrl()");
+  });
+
   it("não há loading.tsx de segmento que quebre o status 404", () => {
     expect(existsSync(path.join(root, "app/(app)/loading.tsx"))).toBe(false);
   });

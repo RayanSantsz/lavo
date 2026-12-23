@@ -22,6 +22,7 @@ import { Dropdown, DropdownContent, DropdownItem, DropdownLabel, DropdownSeparat
 import { useToast } from "@/components/ui/toast";
 import { setOrderStatusAction, updateOrderNotesAction } from "@/server/actions/orders";
 import { canCancel, type WorkOrderStatus } from "@/domain/work-order/status";
+import { publicAppUrl } from "@/lib/app-url";
 
 type NextStatus = "aprovada" | "pronta" | "entregue";
 
@@ -80,7 +81,7 @@ export function OrderHeaderActions({
   }
 
   async function share() {
-    const url = `${window.location.origin}/ordens/${orderId}`;
+    const url = `${publicAppUrl()}/ordens/${orderId}`;
     try {
       if (typeof navigator.share === "function") {
         await navigator.share({ title: `Ordem de serviço #${orderNumber} · Lavô`, url });
