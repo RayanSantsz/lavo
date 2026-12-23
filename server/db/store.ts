@@ -2,7 +2,7 @@ import "server-only";
 import { cache as reactCache } from "react";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { Pool, type PoolClient } from "pg";
+import { Client, type PoolClient } from "pg";
 import type { DatabaseShape } from "@/domain/entities";
 import { createSeedDatabase } from "@/server/db/seed";
 import { normalizeDb } from "@/server/db/normalize";
@@ -53,23 +53,30 @@ export function getDbProvider(): DbProvider {
   return PROVIDER;
 }
 
-const globalForPg = globalThis as typeof globalThis & { __lavoPgPool?: Pool };
-const pool =
-  PROVIDER === "postgres"
-    ? (globalForPg.__lavoPgPool ??= new Pool({
-        connectionString: DATABASE_URL,
-        // O pooler do Supabase em modo sessão aceita 15 clientes no total e
-        // cada instância serverless pode carregar cópias duplicadas deste
-        // módulo em bundles diferentes. Um único pool por processo, com uma
-        // conexão ociosa liberada em 5s, evita esgotar o limite
-        // (EMAXCONNSESSION em produção).
-        max: 1,
-        idleTimeoutMillis: 5_000,
-        connectionTimeoutMillis: 10_000,
-        allowExitOnIdle: true,
-        ssl: process.env.LAVO_DB_SSL === "disable" ? false : { rejectUnauthorized: false },
-      }))
-    : null;
+const PG_SSL = process.env.LAVO_DB_SSL === "disable" ? false : { rejectUnauthorized: false };
+
+/**
+ * O pooler do Supabase em modo sessão limita 15 clientes simultâneos, e uma
+ * instância serverless congelada mantém conexões ociosas abertas. Por isso
+ * cada operação abre uma conexão própria e encerra no finally, em vez de
+ * manter um pool ocioso entre requisições (EMAXCONNSESSION em produção).
+ */
+async function connectPostgres(): Promise<Client> {
+  return retryPoolConnect(async () => {
+    const client = new Client({
+      connectionString: DATABASE_URL,
+      connectionTimeoutMillis: 10_000,
+      ssl: PG_SSL,
+    });
+    try {
+      await client.connect();
+      return client;
+    } catch (error) {
+      await client.end().catch(() => undefined);
+      throw error;
+    }
+  });
+}
 
 let cache: DatabaseShape | null = null;
 let cacheStamp = 0;
@@ -124,7 +131,7 @@ async function load(): Promise<DatabaseShape> {
  * Depois do cutover, `lavo_app` não tem CREATE. O caminho antigo fazia DDL na
  * primeira conexão; agora só verifica. Quem cria a tabela é o migrator.
  */
-async function ensurePostgresSchema(client: PoolClient) {
+async function ensurePostgresSchema(client: Client) {
   if (pgSchemaReady) return;
   const result = await client.query<{ name: string | null }>(
     "select to_regclass('public.lavo_state') as name",
@@ -138,9 +145,8 @@ async function ensurePostgresSchema(client: PoolClient) {
 }
 
 async function readPostgres(): Promise<DatabaseShape> {
-  if (!pool) throw new Error("Postgres não configurado.");
   if (process.env.LAVO_DB_TRACE === "1") console.log("[db-trace] postgres");
-  const client = await retryPoolConnect(() => pool.connect());
+  const client = await connectPostgres();
   try {
     await ensurePostgresSchema(client);
     const result = await client.query<{ data: DatabaseShape }>(
@@ -153,7 +159,7 @@ async function readPostgres(): Promise<DatabaseShape> {
     }
     return normalizeDb(result.rows[0].data);
   } finally {
-    client.release();
+    await client.end().catch(() => undefined);
   }
 }
 
@@ -166,7 +172,7 @@ interface ShadowSummary {
 }
 
 async function runShadow(
-  client: PoolClient,
+  client: Client,
   before: DatabaseShape,
   after: DatabaseShape,
   nowIso: string,
@@ -198,7 +204,8 @@ async function runShadow(
     }
     try {
       const result = await shadowApplyTenant(
-        client,
+        // O shadow só usa `query`; o Client dedicado tem a mesma interface do PoolClient.
+        client as unknown as PoolClient,
         tenantId,
         tenantSlice(before, tenantId),
         tenantSlice(after, tenantId),
@@ -231,8 +238,7 @@ async function runShadow(
 }
 
 async function mutatePostgres<T>(mutator: (db: DatabaseShape) => T | Promise<T>): Promise<T> {
-  if (!pool) throw new Error("Postgres não configurado.");
-  const client = await retryPoolConnect(() => pool.connect());
+  const client = await connectPostgres();
   try {
     await client.query("begin");
     await ensurePostgresSchema(client);
@@ -263,7 +269,7 @@ async function mutatePostgres<T>(mutator: (db: DatabaseShape) => T | Promise<T>)
     await client.query("rollback").catch(() => undefined);
     throw error;
   } finally {
-    client.release();
+    await client.end().catch(() => undefined);
   }
 }
 
