@@ -8,14 +8,14 @@
 
 Do primeiro orçamento ao pagamento final: clientes, agenda, ordens de serviço, fotos, estoque e financeiro em uma única base.
 
-**App:** [lavo-six.vercel.app](https://lavo-six.vercel.app) · acesso por conta própria em `/cadastro`
+**App:** [lavô.com](https://xn--lav-mna.com) · acesso por conta própria em `/cadastro`
 
 [![Fase 1](https://img.shields.io/badge/fase-1%20%C2%B7%20MVP-47d7b8?style=flat-square)](#-fase-1-do-projeto)
 [![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19.3-087ea4?style=flat-square&logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Testes](https://img.shields.io/badge/testes-354-6e9f18?style=flat-square&logo=vitest&logoColor=white)](#-qualidade-e-testes)
+[![Testes](https://img.shields.io/badge/testes-395-6e9f18?style=flat-square&logo=vitest&logoColor=white)](#-qualidade-e-testes)
 
 </div>
 
