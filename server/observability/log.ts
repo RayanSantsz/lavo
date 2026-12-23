@@ -16,9 +16,18 @@ export interface ErrorContextLike {
   revalidateReason?: string;
 }
 
+/**
+ * Redige tokens públicos antes de qualquer log ou webhook: `/orcamento/<token>`
+ * é segredo bearer e não pode aparecer em log de erro nem alerta.
+ */
 export function requestPathname(path: string): string {
   try {
-    return new URL(path, "http://lavo.local").pathname;
+    const { pathname } = new URL(path, "http://lavo.local");
+    if (pathname === "/orcamento" || pathname.startsWith("/orcamento/")) {
+      const rest = pathname.split("/").slice(3).join("/");
+      return rest ? `/orcamento/[token]/${rest}` : "/orcamento/[token]";
+    }
+    return pathname;
   } catch {
     return "/";
   }

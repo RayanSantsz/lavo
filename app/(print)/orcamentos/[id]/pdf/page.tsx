@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { headers } from "next/headers";
+import { notFound } from "next/navigation";
 import { ArrowLeft, FileText } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
 import { getQuoteDetail, getTenant } from "@/server/data/queries";
+import { can, orderReadScope } from "@/domain/permissions";
+import { publicAppUrl } from "@/lib/app-url";
 import { effectiveQuoteStatus, itemSubtotal, quoteNumberLabel } from "@/domain/quote";
 import type { ServiceCategory } from "@/domain/entities";
 import { formatBRL, formatDate } from "@/lib/format";
@@ -25,8 +27,9 @@ const CATEGORY_LABEL = SERVICE_CATEGORY_LABEL;
 
 export default async function QuotePdfPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
+  if (!can(user.role, "quotes:send")) notFound();
   const { id } = await params;
-  const detail = await getQuoteDetail(user.tenantId, id);
+  const detail = await getQuoteDetail(user.tenantId, id, orderReadScope(user.role, user.id));
 
   if (!detail) {
     return (
@@ -50,12 +53,7 @@ export default async function QuotePdfPage({ params }: { params: Promise<{ id: s
   const tenant = await getTenant(user.tenantId);
   const status = effectiveQuoteStatus(quote);
 
-  const requestHeaders = await headers();
-  const host = requestHeaders.get("host") ?? "localhost:3001";
-  const protocol =
-    requestHeaders.get("x-forwarded-proto") ??
-    (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
-  const publicUrl = `${protocol}://${host}/orcamento/${quote.publicToken}`;
+  const publicUrl = `${publicAppUrl()}/orcamento/${quote.publicToken}`;
 
   const subtotalCents = quote.items.reduce((total, item) => total + itemSubtotal(item), 0);
   const address = customer.address;

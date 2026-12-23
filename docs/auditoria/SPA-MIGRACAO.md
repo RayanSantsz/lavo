@@ -1,7 +1,8 @@
 # Migração da SPA — Fases B–E
 
-**Status em 21/12/2026:** Fase B concluída (fundação da SPA); Fase C iniciada (fatia 1: domínio
-puro portado e testado). O app Next segue em produção; nada foi publicado; o DDL da 0002 no
+**Status em 21/12/2026:** Fase B concluída (fundação da SPA); Fase C em andamento (domínio puro
+portado e testado + testes de UI/guardas do login; bundle inicial em 147 kB gzip com rotas lazy).
+O app Next segue em produção; nada foi publicado; o DDL da 0002 no
 Supabase continua **em espera** de decisão do dono.
 
 ## Quadro de fases
@@ -10,7 +11,7 @@ Supabase continua **em espera** de decisão do dono.
 | --- | --- | --- | --- |
 | A | Governança, PR, CI e ferramentas | Concluída (`20bdb5b`) | `npm run verify` verde; workflows em `.github/` |
 | B | Fundação SPA em `web/` | Concluída (`3db0d1c`) | build, typecheck, lint, 4 testes, captura `/entrar` 1440/390 |
-| C | Domínio, dados, RLS/RPC/auth | Em andamento (fatia 1) | 141 testes de domínio; ADR-017 |
+| C | Domínio, dados, RLS/RPC/auth | Em andamento | 150 testes (domínio + guardas/login); bundle inicial 147 kB gzip; ADR-017 |
 | D | Telas por módulo com paridade visual | Não iniciada | — |
 | E | APIs, Storage e cutover | Não iniciada | — |
 

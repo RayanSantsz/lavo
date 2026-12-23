@@ -75,8 +75,7 @@ Regras e entidades puras portadas do app Next, organizadas por feature (sem Reac
 
 ## Pendente (não fazer deploy ainda)
 
-- **Fase C (continuação):** schemas Zod por feature, repositórios/RPCs Supabase, RLS/onboarding
-  sobre o Supabase Auth (revisão da 0002) e serviços de domínio.
+- **Fase C (concluída até a fundação):** domínio puro portado (150 testes com guardas e login), rotas lazy com bundle inicial ~147 kB gzip, telas de login com olho da senha alinhado (44×44) e testes de UI/guardas. Próximo: schemas Zod por feature, repositórios/RPCs Supabase, RLS/onboarding sobre o Supabase Auth (revisão da 0002) e serviços de domínio.
 - **Fase D:** telas por módulo com paridade visual (QA 390/768/1440) e o herói da landing
   congelado preservado.
 - **Fase E:** fotos (Storage/URL assinada), busca, CEP/CNPJ, CSV/PDF, exportação LGPD, health e

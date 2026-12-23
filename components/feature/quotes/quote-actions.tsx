@@ -167,15 +167,17 @@ export function QuoteActions({
         </LinkButton>
       ) : null}
 
-      <LinkButton
-        variant="secondary"
-        href={`/orcamentos/${quoteId}/pdf`}
-        target="_blank"
-        rel="noopener noreferrer"
-        icon={<FileDown className="size-4" aria-hidden="true" />}
-      >
-        PDF
-      </LinkButton>
+      {canSend ? (
+        <LinkButton
+          variant="secondary"
+          href={`/orcamentos/${quoteId}/pdf`}
+          target="_blank"
+          rel="noopener noreferrer"
+          icon={<FileDown className="size-4" aria-hidden="true" />}
+        >
+          PDF
+        </LinkButton>
+      ) : null}
     </div>
   );
 }

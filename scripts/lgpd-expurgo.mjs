@@ -19,6 +19,12 @@ import pg from "pg";
 import { loadEnvFile } from "node:process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import {
+  encryptJsonBackup,
+  isEncryptedJsonBackup,
+  loadBackupKey,
+} from "./lib/backup-crypto.mjs";
+import { loadDatabaseFile } from "./import-jsonb.mjs";
 
 for (const file of [".env.local", ".env"]) {
   try {
@@ -60,18 +66,36 @@ async function removePhotoFiles(keys) {
   return removed;
 }
 
+if (process.env.LAVO_DB_PROVIDER === "relational" && !fileArg) {
+  console.error(
+    "Expurgo LGPD no banco ativo ainda não é suportado no provider relacional: as tabelas normalizadas exigem uma rotina própria por tenant. Nada foi alterado.",
+  );
+  process.exit(1);
+}
+
 let report;
 let target = "";
-let persist = null;
+// Só o banco ativo (Postgres ou .data/db.json) pode apagar arquivos de upload.
+// `--file backup.json --apply` altera apenas a cópia de backup.
+let removeUploads = false;
 
 if (fileArg) {
-  const raw = JSON.parse(await fs.readFile(path.resolve(fileArg), "utf8"));
+  const resolvedFile = path.resolve(fileArg);
+  const payload = await fs.readFile(resolvedFile);
+  const encrypted = isEncryptedJsonBackup(payload);
+  const raw = loadDatabaseFile(resolvedFile).database;
   report = applyLgpdRetention(raw, now);
-  target = `arquivo ${path.relative(process.cwd(), path.resolve(fileArg))}${apply ? " (gravando)" : " (dry-run)"}`;
+  target = `arquivo ${path.relative(process.cwd(), resolvedFile)}${apply ? " (gravando)" : " (dry-run)"}`;
   if (apply && report.anonymizedCustomers.length + report.purgedAudit + report.scrubbedAudit > 0) {
-    await fs.writeFile(path.resolve(fileArg), JSON.stringify(raw, null, 2), "utf8");
+    const json = JSON.stringify(raw, null, 2);
+    await fs.writeFile(
+      resolvedFile,
+      encrypted ? encryptJsonBackup(Buffer.from(json, "utf8"), loadBackupKey()) : json,
+      "utf8",
+    );
   }
 } else if (process.env.LAVO_DB_PROVIDER === "postgres" && process.env.DATABASE_URL) {
+  removeUploads = true;
   const pool = new pg.Pool({
     connectionString: process.env.DATABASE_URL,
     max: 1,
@@ -117,6 +141,7 @@ if (fileArg) {
     await pool.end();
   }
 } else {
+  removeUploads = true;
   const dataDir = process.env.LAVO_DATA_DIR
     ? path.resolve(process.env.LAVO_DATA_DIR)
     : path.join(process.cwd(), ".data");
@@ -131,12 +156,13 @@ if (fileArg) {
   }
 }
 
-const removedFiles = apply ? await removePhotoFiles(report.removedPhotos) : 0;
+const removedFiles = apply && removeUploads ? await removePhotoFiles(report.removedPhotos) : 0;
 console.log(
   JSON.stringify(
     {
       target,
       mode: apply ? "apply" : "dry-run",
+      uploadFilesRemoval: apply && removeUploads ? "enabled" : "skipped",
       now: now.toISOString(),
       anonymizedCustomers: report.anonymizedCustomers.length,
       removedSites: report.removedSites,

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth/session";
 import { getBilling, getDashboard } from "@/server/data/queries";
-import { can } from "@/domain/permissions";
+import { can, orderReadScope } from "@/domain/permissions";
 import { AppShell } from "@/components/feature/shell/app-shell";
 
 export const metadata: Metadata = {
@@ -11,7 +11,10 @@ export const metadata: Metadata = {
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const [billing, dashboard] = await Promise.all([getBilling(user.tenantId), getDashboard(user.tenantId)]);
+  const [billing, dashboard] = await Promise.all([
+    getBilling(user.tenantId),
+    getDashboard(user.tenantId, orderReadScope(user.role, user.id)),
+  ]);
   if (!billing) redirect("/entrar");
   if (billing.tenant.onboardingCompleted === false) redirect("/onboarding");
 

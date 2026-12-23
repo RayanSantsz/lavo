@@ -101,3 +101,73 @@ jobs:
           LAVO_STAGE_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
           LAVO_STAGE_SSL: disable
         run: node scripts/stage-relacional.mjs --reset
+
+  web:
+    name: SPA web (Node 22.x)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.x
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Instalar dependências da SPA
+        run: npm ci
+
+      - name: Lint da SPA
+        run: npm run lint
+
+      - name: Tipos da SPA
+        run: npm run typecheck
+
+      - name: Testes da SPA
+        run: npm test
+
+      - name: Build da SPA
+        run: npm run build
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      AUTH_SECRET: ci-only-0000000000000000000000000000000000000000000000000000000000000000
+      NEXT_TELEMETRY_DISABLED: "1"
+      LAVO_DB_PROVIDER: file
+      CI: "true"
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.x
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Testes E2E (desktop + mobile)
+        run: npm run test:e2e
+
+      - name: Guardar relatório em falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          if-no-files-found: ignore
+          retention-days: 7

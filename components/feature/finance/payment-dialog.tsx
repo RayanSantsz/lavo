@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { Checkbox, CurrencyField, Select, TextField } from "@/components/ui/field";
+import { CurrencyField, Select, TextField } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { createPaymentAction, type PaymentActionState } from "@/server/actions/finance";
 import { dateKey, formatBRL } from "@/lib/format";
@@ -176,12 +176,9 @@ export function PaymentDialog({
           ) : null}
         </label>
 
-        <Checkbox
-          name="status"
-          value="pago"
-          label="Já recebido"
-          description="Marca a conta como paga agora, com a data de hoje."
-        />
+        <p className="rounded-field border border-border bg-surface-sunken px-3 py-2 text-caption text-fg-soft">
+          A conta entra como pendente. Para dar baixa, use “Marcar como pago” na OS ou no financeiro.
+        </p>
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="text" onClick={() => setOpen(false)}>

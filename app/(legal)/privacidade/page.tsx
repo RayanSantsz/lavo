@@ -184,7 +184,7 @@ export default function PrivacyPage() {
         <p className="text-body text-fg-soft">
           A empresa contratante deve indicar o seu encarregado de proteção de dados e divulgá-lo aos seus clientes. Para
           dúvidas sobre o tratamento de dados da conta e da plataforma, use o canal de suporte disponível na sua conta
-          ou o e-mail <strong className="text-fg">suporte@lavo.com.br</strong>.
+          ou o e-mail <strong className="text-fg">contato@lavoservicos.com.br</strong>.
         </p>
       </section>
 

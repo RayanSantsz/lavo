@@ -94,7 +94,6 @@ const TECHNICIAN: Action[] = [
   "dashboard:view",
   "customers:read",
   "quotes:read",
-  "orders:read",
   "orders:read:own",
   "orders:transition",
   "equipment:read",
@@ -126,6 +125,14 @@ export function assertCan(role: Role, action: Action) {
   if (!can(role, action)) {
     throw new Error("Você não tem permissão para esta ação.");
   }
+}
+
+/**
+ * Escopo de leitura de OS: `orders:read` enxerga todas; `orders:read:own` só
+ * as atribuídas ao próprio usuário. `{}` significa sem filtro de responsável.
+ */
+export function orderReadScope(role: Role, userId: string): { assigneeId?: string } {
+  return can(role, "orders:read") ? {} : { assigneeId: userId };
 }
 
 export function visibleNavFor(role: Role) {

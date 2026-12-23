@@ -28,7 +28,7 @@ import {
   Wind,
 } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
-import { can } from "@/domain/permissions";
+import { can, orderReadScope } from "@/domain/permissions";
 import { getCustomerDetail, getTenant, getWorkOrderDetail, listEquipment, listMaintenanceContracts } from "@/server/data/queries";
 import { isActiveStatus } from "@/domain/work-order/status";
 import { quoteNumberLabel, workOrderNumberLabel } from "@/domain/quote";
@@ -71,7 +71,8 @@ export default async function CustomerDetailPage({
   const user = await requireUser();
   const { id } = await params;
   const query = await searchParams;
-  const detail = await getCustomerDetail(user.tenantId, id);
+  const scope = orderReadScope(user.role, user.id);
+  const detail = await getCustomerDetail(user.tenantId, id, scope);
 
   if (!detail) notFound();
 
@@ -87,6 +88,7 @@ export default async function CustomerDetailPage({
   const canDelete = can(user.role, "customers:delete");
   const canQuote = can(user.role, "quotes:write");
   const canOrder = can(user.role, "orders:write");
+  const canFinanceRead = can(user.role, "finance:read");
 
   const activeTab: TabKey = TABS.some((tab) => tab.key === query.aba) ? (query.aba as TabKey) : "resumo";
 
@@ -119,7 +121,7 @@ export default async function CustomerDetailPage({
       : "CPF não informado";
 
   const latestOrder = orders[0];
-  const latestOrderDetail = latestOrder ? await getWorkOrderDetail(user.tenantId, latestOrder.id) : null;
+  const latestOrderDetail = latestOrder ? await getWorkOrderDetail(user.tenantId, latestOrder.id, scope) : null;
   const latestPhotos = latestOrderDetail?.photos ?? [];
   const realBefore = latestPhotos.find((photo) => photo.kind === "antes" && !photo.key.startsWith("seed/"));
   const realAfter = latestPhotos.find((photo) => photo.kind === "depois" && !photo.key.startsWith("seed/"));
@@ -145,7 +147,9 @@ export default async function CustomerDetailPage({
       id: `order-${order.id}`,
       date: order.createdAt,
       title: `Ordem de serviço #${order.number} ${order.status === "entregue" ? "concluída" : "em andamento"}`,
-      description: `${order.piecesLabel} — ${formatBRL(order.totalCents)}`,
+      description: canFinanceRead
+        ? `${order.piecesLabel} — ${formatBRL(order.totalCents)}`
+        : order.piecesLabel,
       kind: "order" as const,
       done: order.status === "entregue",
       href: `/ordens/${order.id}`,
@@ -154,7 +158,9 @@ export default async function CustomerDetailPage({
       id: `quote-${quote.id}`,
       date: quote.createdAt,
       title: `Orçamento ${quoteNumberLabel(quote.number)} ${quote.status === "aprovado" ? "aprovado" : "registrado"}`,
-      description: `${quote.itemsCount} ${quote.itemsCount === 1 ? "item" : "itens"} — ${formatBRL(quote.totalCents)}`,
+      description: canFinanceRead
+        ? `${quote.itemsCount} ${quote.itemsCount === 1 ? "item" : "itens"} — ${formatBRL(quote.totalCents)}`
+        : `${quote.itemsCount} ${quote.itemsCount === 1 ? "item" : "itens"}`,
       kind: "quote" as const,
       done: quote.status === "aprovado",
       href: `/orcamentos/${quote.id}`,
@@ -366,10 +372,18 @@ export default async function CustomerDetailPage({
             </Card>
 
             <div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1">
-              <div className="grid grid-cols-3 gap-2">
+              <div className={`grid gap-2 ${canFinanceRead ? "grid-cols-3" : "grid-cols-2"}`}>
                 {[
                   { icon: Users, value: String(orders.length), label: "atendimentos" },
-                  { icon: Wallet, value: formatBRL(investedCents, { compact: true }).replace("R$", "").trim(), label: "investidos (R$)" },
+                  ...(canFinanceRead
+                    ? [
+                        {
+                          icon: Wallet,
+                          value: formatBRL(investedCents, { compact: true }).replace("R$", "").trim(),
+                          label: "investidos (R$)",
+                        },
+                      ]
+                    : []),
                   {
                     icon: CalendarClock,
                     value: lastServiceAt ? formatDate(lastServiceAt).slice(0, 5) : "—",
@@ -467,6 +481,7 @@ export default async function CustomerDetailPage({
                       <ArrowRight className="size-4 shrink-0 text-fg-muted" aria-hidden="true" />
                     </a>
                   </li>
+                  {canOrder ? (
                   <li>
                     <Link
                       href={`/ordens/nova?cliente=${customer.id}`}
@@ -484,6 +499,7 @@ export default async function CustomerDetailPage({
                       <ArrowRight className="size-4 shrink-0 text-fg-muted" aria-hidden="true" />
                     </Link>
                   </li>
+                  ) : null}
                   {openOrders > 0 ? (
                     <li>
                       <Link
@@ -712,7 +728,7 @@ export default async function CustomerDetailPage({
                         <TH>OS / peças</TH>
                         <TH>Status</TH>
                         <TH>Prazo</TH>
-                        <TH align="right">Total</TH>
+                        {canFinanceRead ? <TH align="right">Total</TH> : null}
                       </TR>
                     </THead>
                     <TBody>
@@ -728,9 +744,11 @@ export default async function CustomerDetailPage({
                             <StatusBadge status={order.displayStatus} />
                           </TD>
                           <TD className="tabular">{formatDate(order.deadline)}</TD>
-                          <TD align="right" className="font-semibold text-fg tabular">
-                            {formatBRL(order.totalCents, { compact: true })}
-                          </TD>
+                          {canFinanceRead ? (
+                            <TD align="right" className="font-semibold text-fg tabular">
+                              {formatBRL(order.totalCents, { compact: true })}
+                            </TD>
+                          ) : null}
                         </TR>
                       ))}
                     </TBody>
@@ -748,9 +766,11 @@ export default async function CustomerDetailPage({
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1.5">
                         <StatusBadge status={order.displayStatus} />
-                        <span className="text-caption font-semibold text-fg tabular">
-                          {formatBRL(order.totalCents, { compact: true })}
-                        </span>
+                        {canFinanceRead ? (
+                          <span className="text-caption font-semibold text-fg tabular">
+                            {formatBRL(order.totalCents, { compact: true })}
+                          </span>
+                        ) : null}
                       </span>
                     </Link>
                   </li>
@@ -793,7 +813,8 @@ export default async function CustomerDetailPage({
                   <Link href={`/orcamentos/${quote.id}`} className="min-w-0 flex-1 rounded-field">
                     <span className="block text-body font-semibold text-fg">{quoteNumberLabel(quote.number)}</span>
                     <span className="block truncate text-caption text-fg-soft tabular">
-                      Validade {formatDate(quote.validUntil)} · {formatBRL(quote.totalCents)}
+                      Validade {formatDate(quote.validUntil)}
+                      {canFinanceRead ? ` · ${formatBRL(quote.totalCents)}` : ""}
                     </span>
                   </Link>
                   <span className="flex shrink-0 flex-col items-end gap-1.5">

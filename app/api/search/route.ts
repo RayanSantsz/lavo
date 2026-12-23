@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/server/auth/session";
+import { can, orderReadScope } from "@/domain/permissions";
 import { createRateLimiter } from "@/server/auth/rate-limit";
 import { listCustomers, listQuotes, listWorkOrders } from "@/server/data/queries";
 import { withRequestCache } from "@/server/db/request-cache";
@@ -31,10 +32,11 @@ async function handleSearch(request: Request) {
     return NextResponse.json({ customers: [], quotes: [], orders: [] }, { headers: NO_STORE });
   }
 
+  const scope = orderReadScope(user.role, user.id);
   const [customers, quotes, orders] = await Promise.all([
-    listCustomers(user.tenantId, { q }),
-    listQuotes(user.tenantId, { q }),
-    listWorkOrders(user.tenantId, { q }),
+    listCustomers(user.tenantId, { q }, scope),
+    listQuotes(user.tenantId, { q }, scope),
+    listWorkOrders(user.tenantId, { q, assigneeId: scope.assigneeId }),
   ]);
 
   return NextResponse.json(

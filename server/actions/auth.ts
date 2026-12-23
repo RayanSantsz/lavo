@@ -50,7 +50,7 @@ const DUMMY_PASSWORD_HASH = hashPassword("lavo-timing-equalizer");
 const RATE_LIMIT_MESSAGE = "Muitas tentativas. Aguarde um minuto e tente novamente.";
 const GENERIC_LOGIN_ERROR = "E-mail ou senha incorretos. Verifique os dados e tente novamente.";
 const GENERIC_RECOVERY_MESSAGE =
-  "Se existir uma conta com este e-mail, enviaremos um link de recuperação em alguns minutos.";
+  "A recuperação automática de senha ainda não está disponível. Fale com o proprietário ou gerente da conta para redefinir o acesso.";
 
 async function requestIp(): Promise<string> {
   const store = await headers();
@@ -218,6 +218,7 @@ export async function recoverAction(_prev: AuthState, formData: FormData): Promi
     return { error: "Muitas tentativas. Aguarde alguns minutos e tente novamente." };
   }
 
-  // Mensagem idêntica exista ou não a conta: nada de enumeração de e-mails.
-  return { message: GENERIC_RECOVERY_MESSAGE };
+  // Sem provedor de e-mail não há envio real; a resposta é explícita para não
+  // simular sucesso nem prometer um link que nunca chega.
+  return { error: GENERIC_RECOVERY_MESSAGE };
 }

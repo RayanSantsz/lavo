@@ -19,6 +19,7 @@ export function resolveDbProvider(input: ProviderInput): DbProvider {
   const requested = (input.requested ?? "").trim().toLowerCase();
   const nodeEnv = input.nodeEnv ?? process.env.NODE_ENV;
   const isTest = nodeEnv === "test";
+  const isProduction = nodeEnv === "production";
 
   if (requested === "relational") {
     if (!input.hasDatabaseUrl) {
@@ -39,6 +40,20 @@ export function resolveDbProvider(input: ProviderInput): DbProvider {
       throw new Error("LAVO_DB_PROVIDER=postgres exige DATABASE_URL configurada.");
     }
     return "postgres";
+  }
+
+  if (requested && requested !== "file") {
+    throw new Error(
+      `LAVO_DB_PROVIDER inválido: "${input.requested}". Use file, postgres ou relational.`,
+    );
+  }
+
+  // Em produção com banco configurado, esquecer a flag não pode cair em file
+  // silenciosamente (o filesystem da Vercel é efêmero e some a cada deploy).
+  if (isProduction && input.hasDatabaseUrl && requested !== "file") {
+    throw new Error(
+      "Em produção com DATABASE_URL definida, defina LAVO_DB_PROVIDER=postgres ou relational.",
+    );
   }
 
   return "file";

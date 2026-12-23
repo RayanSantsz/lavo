@@ -13,13 +13,35 @@ afterEach(() => {
 });
 
 describe("resolução do provider", () => {
-  it("mantém file como default", () => {
-    expect(resolveDbProvider({ nodeEnv: "production", hasDatabaseUrl: true, allowTestDb: false })).toBe(
+  it("mantém file como default fora de produção com banco configurado", () => {
+    expect(resolveDbProvider({ nodeEnv: "test", hasDatabaseUrl: false, allowTestDb: false })).toBe(
       "file",
     );
-    expect(resolveDbProvider({ requested: "", nodeEnv: "test", hasDatabaseUrl: false, allowTestDb: false })).toBe(
+    expect(resolveDbProvider({ nodeEnv: "development", hasDatabaseUrl: true, allowTestDb: false })).toBe(
       "file",
     );
+    expect(
+      resolveDbProvider({
+        requested: "file",
+        nodeEnv: "production",
+        hasDatabaseUrl: true,
+        allowTestDb: false,
+      }),
+    ).toBe("file");
+  });
+
+  it("falha explícito em produção quando há DATABASE_URL e a flag foi omitida ou inválida", () => {
+    expect(() =>
+      resolveDbProvider({ nodeEnv: "production", hasDatabaseUrl: true, allowTestDb: false }),
+    ).toThrow(/LAVO_DB_PROVIDER=postgres ou relational/);
+    expect(() =>
+      resolveDbProvider({
+        requested: "postgresql",
+        nodeEnv: "production",
+        hasDatabaseUrl: true,
+        allowTestDb: false,
+      }),
+    ).toThrow(/inválido/);
   });
 
   it("postgres não abre banco em teste sem opt-in", () => {

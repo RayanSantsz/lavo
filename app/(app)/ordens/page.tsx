@@ -39,6 +39,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
   const user = await requireUser();
   const params = await searchParams;
   const canReadAll = can(user.role, "orders:read");
+  const canWrite = can(user.role, "orders:write");
   const canTransition = can(user.role, "orders:transition");
 
   const q = params.q?.trim() ?? "";
@@ -60,7 +61,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
         })
       : null;
 
-  const board = view === "kanban" ? await listWorkOrdersForBoard(user.tenantId, { q: q || undefined }) : null;
+  const board = view === "kanban" ? await listWorkOrdersForBoard(user.tenantId, { q: q || undefined, assigneeId }) : null;
   const columns = board
     ? COLUMN_STATUSES.map((columnStatus) => ({
         status: columnStatus,
@@ -99,9 +100,11 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
                 Orçamentos
               </LinkButton>
             ) : null}
-            <LinkButton href="/ordens/nova" icon={<Plus className="size-4" aria-hidden="true" />}>
-              Nova OS
-            </LinkButton>
+            {canWrite ? (
+              <LinkButton href="/ordens/nova" icon={<Plus className="size-4" aria-hidden="true" />}>
+                Nova OS
+              </LinkButton>
+            ) : null}
           </>
         }
       />
@@ -190,9 +193,11 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
               title="Nenhuma ordem ainda"
               description="Crie a primeira OS para acompanhar produção, prazos e entrega."
               action={
-                <LinkButton href="/ordens/nova" icon={<Plus className="size-4" aria-hidden="true" />}>
-                  Nova OS
-                </LinkButton>
+                canWrite ? (
+                  <LinkButton href="/ordens/nova" icon={<Plus className="size-4" aria-hidden="true" />}>
+                    Nova OS
+                  </LinkButton>
+                ) : undefined
               }
             />
           )

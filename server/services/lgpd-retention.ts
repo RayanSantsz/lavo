@@ -39,6 +39,9 @@ const PII_KEYS = new Set([
   "accessNotes",
   "originLabel",
   "destinationLabel",
+  "approver",
+  "approvedBy",
+  "reason",
 ]);
 
 function scrubValue(value: unknown): { value: unknown; changed: boolean } {
@@ -121,6 +124,12 @@ export function applyLgpdRetention(db: DatabaseShape, now: Date = new Date()): R
     for (const site of db.sites) {
       if (site.tenantId === tenantId && site.customerId === customer.id) removedSiteIds.add(site.id);
     }
+    const equipmentIds = new Set(
+      db.equipment
+        .filter((equipment) => equipment.tenantId === tenantId && equipment.customerId === customer.id)
+        .map((equipment) => equipment.id),
+    );
+    for (const id of equipmentIds) touchedEntityIds.add(id);
     for (const order of db.workOrders) {
       if (!orderIds.has(order.id)) continue;
       const hadPii = Boolean(order.address || order.notes || order.internalNotes);
@@ -153,7 +162,8 @@ export function applyLgpdRetention(db: DatabaseShape, now: Date = new Date()): R
       if (photo.tenantId !== tenantId) continue;
       const linked =
         (photo.workOrderId && orderIds.has(photo.workOrderId)) ||
-        (photo.quoteId && quoteIds.has(photo.quoteId));
+        (photo.quoteId && quoteIds.has(photo.quoteId)) ||
+        (photo.equipmentId && equipmentIds.has(photo.equipmentId));
       if (!linked) continue;
       removedPhotoIds.add(photo.id);
       report.removedPhotos.push(photo.key);

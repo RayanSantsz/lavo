@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/server/auth/session";
-import { can } from "@/domain/permissions";
+import { can, orderReadScope } from "@/domain/permissions";
 import { getCustomerDetail } from "@/server/data/queries";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Editar cliente" };
 export default async function EditCustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const { id } = await params;
-  const detail = await getCustomerDetail(user.tenantId, id);
+  const detail = await getCustomerDetail(user.tenantId, id, orderReadScope(user.role, user.id));
 
   if (!detail) notFound();
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Plus, Users } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
+import { can, orderReadScope } from "@/domain/permissions";
 import { listCustomers } from "@/server/data/queries";
 import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/link-button";
@@ -28,11 +29,16 @@ export default async function CustomersPage({ searchParams }: CustomersPageProps
   const type = params.tipo === "PF" || params.tipo === "PJ" ? params.tipo : undefined;
   const page = Number.parseInt(params.pagina ?? "1", 10);
 
-  const data = await listCustomers(user.tenantId, {
-    q: q || undefined,
-    type,
-    page: Number.isFinite(page) ? page : 1,
-  });
+  const data = await listCustomers(
+    user.tenantId,
+    {
+      q: q || undefined,
+      type,
+      page: Number.isFinite(page) ? page : 1,
+    },
+    orderReadScope(user.role, user.id),
+  );
+  const canWrite = can(user.role, "customers:write");
 
   const isFiltered = Boolean(q) || Boolean(type);
 
@@ -57,9 +63,11 @@ export default async function CustomersPage({ searchParams }: CustomersPageProps
         title="Clientes"
         description="Encontre o contato, confira o histórico e abra uma nova OS sem sair da ficha."
         actions={
-          <LinkButton href="/clientes/novo" icon={<Plus className="size-4" aria-hidden="true" />}>
-            Novo cliente
-          </LinkButton>
+          canWrite ? (
+            <LinkButton href="/clientes/novo" icon={<Plus className="size-4" aria-hidden="true" />}>
+              Novo cliente
+            </LinkButton>
+          ) : undefined
         }
       />
 
@@ -117,9 +125,11 @@ export default async function CustomersPage({ searchParams }: CustomersPageProps
             title="Nenhum cliente cadastrado"
             description="Cadastre o primeiro cliente para criar orçamentos e ordens de serviço."
             action={
-              <LinkButton href="/clientes/novo" icon={<Plus className="size-4" aria-hidden="true" />}>
-                Novo cliente
-              </LinkButton>
+              canWrite ? (
+                <LinkButton href="/clientes/novo" icon={<Plus className="size-4" aria-hidden="true" />}>
+                  Novo cliente
+                </LinkButton>
+              ) : undefined
             }
           />
         )

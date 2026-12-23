@@ -41,8 +41,8 @@ export default function HelpPage() {
           {
             icon: LifeBuoy,
             title: "Fale com o suporte",
-            text: "Em breve o canal de atendimento estará disponível. Enquanto isso, use o e-mail de contato da sua empresa.",
-            href: "mailto:suporte@lavo.com.br",
+            text: "Privacidade e LGPD: fale com a equipe pelo e-mail de contato da empresa.",
+            href: "mailto:contato@lavoservicos.com.br",
             cta: "Enviar e-mail",
           },
         ].map((item) => (
