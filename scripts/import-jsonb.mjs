@@ -35,6 +35,11 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import pg from "pg";
+import {
+  decryptJsonBackup,
+  isEncryptedJsonBackup,
+  loadBackupKey,
+} from "./lib/backup-crypto.mjs";
 
 const { Client } = pg;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -2260,6 +2265,21 @@ export async function importDatabase({
       counts,
       notes ?? `tenants=${selected.length}; mirror=${mirror ? "on" : "off"}; reset=${reset ? "on" : "off"}`,
     );
+
+    // Checksum canônico DENTRO da transação: divergência reverte tudo (dados,
+    // espelho e registro da execução) antes do commit. Nunca sobra import parcial.
+    for (const plan of plans) {
+      await client.query("set local role lavo_migrator");
+      const sourceHash = hashTenantView(buildTenantView(database, plan.tenantId));
+      const dbHash = hashTenantView(await readSnapshotInTransaction(client, schema, plan.tenantId));
+      if (sourceHash !== dbHash) {
+        throw new Error(
+          `checksum pós-import divergente para ${plan.tenantId}; transação revertida ` +
+            `(origem=${sourceHash.slice(0, 12)} banco=${dbHash.slice(0, 12)})`,
+        );
+      }
+    }
+
     return { counts, tenantIds: selected, runId, sourceSha256: sha };
   });
 }
@@ -2279,12 +2299,14 @@ function pickCollections(snapshot) {
   return out;
 }
 
+async function readSnapshotInTransaction(client, schema, tenantId) {
+  await setApp(client, tenantId, schema);
+  const { rows } = await client.query(`select ${ident(schema)}.app_tenant_snapshot() as data`);
+  return pickCollections(rows[0]?.data ?? {});
+}
+
 async function readTenantSnapshot(client, schema, tenantId) {
-  return withTransaction(client, async () => {
-    await setApp(client, tenantId, schema);
-    const { rows } = await client.query(`select ${ident(schema)}.app_tenant_snapshot() as data`);
-    return pickCollections(rows[0]?.data ?? {});
-  });
+  return withTransaction(client, () => readSnapshotInTransaction(client, schema, tenantId));
 }
 
 export async function verifyTenant({ client, schema, database, tenantId }) {
@@ -2318,8 +2340,10 @@ export async function verifyDatabase({ client, schema, database, tenantIds = nul
 // ---------------------------------------------------------------------------
 
 export function latestBackupFile(dir = BACKUP_DIR) {
-  const names = readdirSync(dir).filter((name) => /^lavo-state-.*\.json$/.test(name));
-  if (!names.length) fail("backup", `nenhum $lavo-state-*.json em ${dir}`);
+  const names = readdirSync(dir).filter((name) =>
+    /^lavo-state-.*\.json(?:\.enc)?$/.test(name),
+  );
+  if (!names.length) fail("backup", `nenhum $lavo-state-*.json(.enc) em ${dir}`);
   const files = names
     .map((name) => {
       const file = path.join(dir, name);
@@ -2331,12 +2355,17 @@ export function latestBackupFile(dir = BACKUP_DIR) {
 
 export function loadDatabaseFile(file) {
   const resolved = path.resolve(file);
-  const raw = readFileSync(resolved);
+  let raw = readFileSync(resolved);
+  if (isEncryptedJsonBackup(raw)) {
+    raw = decryptJsonBackup(raw, loadBackupKey());
+  } else if (resolved.endsWith(".enc")) {
+    throw new Error(`Backup cifrado inválido (cabeçalho desconhecido): ${file}`);
+  }
   let database;
   try {
     database = JSON.parse(raw.toString("utf8"));
   } catch (error) {
-    fail("backup", `JSON inválido: ${error.message}`);
+    throw new Error(`JSON inválido em ${file}: ${error.message}`);
   }
   validateDatabase(database);
   const sourceSha256 = createHash("sha256").update(raw).digest("hex");

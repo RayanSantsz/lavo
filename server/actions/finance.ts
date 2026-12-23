@@ -1,6 +1,5 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { mutateDbForTenant } from "@/server/db/store";
 import { requireActionUser } from "@/server/auth/session";
@@ -9,7 +8,7 @@ import { paymentFormSchema } from "@/lib/schemas";
 import { parseCurrencyToCents } from "@/lib/masks";
 import { recordAudit } from "@/server/services/audit";
 import { parseDateOnly } from "@/server/services/dates";
-import type { Payment } from "@/domain/entities";
+import { createPendingPayment } from "@/server/services/payment-orders";
 
 export interface PaymentActionState {
   ok?: boolean;
@@ -93,7 +92,6 @@ export async function createPaymentAction(
     amountCents: readCents(formData.get("amountCents")),
     method: String(formData.get("method") ?? "").trim(),
     dueDate: String(formData.get("dueDate") ?? "").trim(),
-    status: String(formData.get("status") ?? "").trim() || undefined,
   });
 
   if (!parsed.success) {
@@ -106,59 +104,42 @@ export async function createPaymentAction(
   }
 
   const nowIso = new Date().toISOString();
-  const status = parsed.data.status ?? "pendente";
 
-  let outcome: { error?: string; paymentId?: string; workOrderId?: string };
+  let outcome: {
+    error?: string;
+    fieldErrors?: Record<string, string[]>;
+    paymentId?: string;
+    workOrderId?: string;
+  };
   try {
-    outcome = await mutateDbForTenant<{ error?: string; paymentId?: string; workOrderId?: string }>(user.tenantId, (db) => {
-      const order = db.workOrders.find(
-        (entry) => entry.tenantId === user.tenantId && entry.id === parsed.data.workOrderId,
-      );
-      if (!order) return { error: "Ordem de serviço não encontrada." };
-      if (order.status === "cancelada") {
-        return { error: "Não é possível lançar pagamento em uma ordem cancelada." };
-      }
-
-      const payment: Payment = {
-        id: `pay_${randomUUID()}`,
-        tenantId: user.tenantId,
-        workOrderId: order.id,
+    outcome = await mutateDbForTenant<{
+      error?: string;
+      fieldErrors?: Record<string, string[]>;
+      paymentId?: string;
+      workOrderId?: string;
+    }>(user.tenantId, (db) => {
+      // Regras de saldo, idempotência e status ficam no serviço puro (testado).
+      const planned = createPendingPayment(db, user.tenantId, {
+        workOrderId: parsed.data.workOrderId,
         amountCents: parsed.data.amountCents,
         method: parsed.data.method,
-        status,
-        dueDate: dueDate.toISOString(),
-        paidAt: status === "pago" ? nowIso : undefined,
-        createdAt: nowIso,
-      };
-
-      db.payments.push(payment);
-      recordAudit(
-        db,
-        {
-          tenantId: user.tenantId,
-          actorId: user.id,
-          action: "payment.created",
-          entity: "Payment",
-          entityId: payment.id,
-          after: {
-            workOrderId: payment.workOrderId,
-            amountCents: payment.amountCents,
-            method: payment.method,
-            status: payment.status,
-            dueDate: payment.dueDate,
-          },
-        },
+        dueDate,
+        actorId: user.id,
         nowIso,
-      );
-
-      return { paymentId: payment.id, workOrderId: order.id };
+      });
+      if (!planned.ok) {
+        return { error: planned.error, fieldErrors: planned.fieldErrors };
+      }
+      return { paymentId: planned.paymentId, workOrderId: planned.workOrderId };
     });
   } catch (error) {
     console.error("[finance:create-payment]", error);
     return { error: "Não foi possível criar o pagamento. Tente novamente em instantes." };
   }
 
-  if (outcome.error) return { error: outcome.error };
+  if (outcome.error) {
+    return { error: outcome.error, fieldErrors: outcome.fieldErrors };
+  }
 
   revalidatePath("/financeiro");
   revalidatePath("/");

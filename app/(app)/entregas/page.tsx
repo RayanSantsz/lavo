@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AlertTriangle, CalendarDays, MapPin, Navigation, Truck } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
-import { can } from "@/domain/permissions";
+import { can, orderReadScope } from "@/domain/permissions";
 import { listDeliveries } from "@/server/data/queries";
 import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/link-button";
@@ -29,7 +29,7 @@ function buildDayRoute(items: DeliveryCardData[]) {
 
 export default async function DeliveriesPage() {
   const user = await requireUser();
-  const data = await listDeliveries(user.tenantId);
+  const data = await listDeliveries(user.tenantId, new Date(), orderReadScope(user.role, user.id));
 
   const canRegister = can(user.role, "orders:transition");
   const today = new Date();

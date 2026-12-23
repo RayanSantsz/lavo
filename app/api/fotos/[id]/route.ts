@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/server/auth/session";
+import { canReadPhotoInDb } from "@/server/auth/scope";
 import { readDbForTenant } from "@/server/db/store";
 import {
   isAllowedImageType,
@@ -39,6 +40,11 @@ async function handlePhoto(_request: Request, params: Promise<{ id: string }>) {
   const photo = db.photos.find((entry) => entry.id === id && entry.tenantId === user.tenantId);
 
   if (!photo) {
+    return NextResponse.json({ error: "Foto não encontrada." }, { status: 404 });
+  }
+  // Técnico (orders:read:own) só acessa foto de OS atribuída a ele ou de
+  // orçamento que originou uma OS sua. Resto responde 404, sem vazar existência.
+  if (!canReadPhotoInDb(user.role, user.id, db, user.tenantId, photo)) {
     return NextResponse.json({ error: "Foto não encontrada." }, { status: 404 });
   }
   if (!isAllowedImageType(photo.contentType) || !isUploadKeyForTenant(photo.key, user.tenantId)) {

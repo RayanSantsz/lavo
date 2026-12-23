@@ -151,13 +151,16 @@ export type QuoteTravelInput = z.infer<typeof quoteTravelSchema>;
 export type CustomerInput = z.infer<typeof customerSchema>;
 export type QuoteInput = z.infer<typeof quoteSchema>;
 
-/** Formulário de pagamento: mesmo schema da entidade, com status opcional. */
+/** Formulário de pagamento: a conta sempre nasce pendente; a baixa tem ação própria. */
 export const paymentFormSchema = z.object({
-  workOrderId: z.string().min(1, "Selecione a ordem de serviço."),
-  amountCents: z.coerce.number().int().min(1, "Informe um valor maior que zero."),
+  workOrderId: z.string().trim().min(1, "Selecione a ordem de serviço."),
+  amountCents: z.coerce
+    .number()
+    .int()
+    .min(1, "Informe um valor maior que zero.")
+    .max(1_000_000_000, "Valor acima do limite permitido."),
   method: z.enum(["pix", "cartao", "dinheiro", "boleto"], { message: "Selecione a forma de pagamento." }),
   dueDate: z.string().min(1, "Informe a data de vencimento."),
-  status: z.enum(["pendente", "pago"]).optional(),
 });
 
 /** Movimento de estoque via formulário. `ajuste` define o saldo (aceita 0). */

@@ -60,7 +60,6 @@ const TECHNICIAN: Action[] = [
   "dashboard:view",
   "customers:read",
   "quotes:read",
-  "orders:read",
   "orders:read:own",
   "orders:transition",
   "schedule:read",
@@ -106,6 +105,7 @@ describe("matriz de permissões por papel", () => {
   it("técnico lê o próprio trabalho e nunca cancela nem vê financeiro", () => {
     expect(can("technician", "orders:transition")).toBe(true);
     expect(can("technician", "orders:read:own")).toBe(true);
+    expect(can("technician", "orders:read")).toBe(false);
     expect(can("technician", "orders:cancel")).toBe(false);
     expect(can("technician", "finance:read")).toBe(false);
     expect(can("technician", "finance:write")).toBe(false);

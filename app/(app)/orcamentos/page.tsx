@@ -3,7 +3,7 @@ import Link from "next/link";
 import { FileText, Plus, Sparkles } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
 import { getBilling, listQuotes, type QuoteListItem } from "@/server/data/queries";
-import { can } from "@/domain/permissions";
+import { can, orderReadScope } from "@/domain/permissions";
 import { QUOTE_STATUS_CONFIG, quoteNumberLabel } from "@/domain/quote";
 import type { QuoteStatus } from "@/domain/entities";
 import { PageHeader } from "@/components/ui/page-header";
@@ -43,16 +43,21 @@ export default async function QuotesPage({
 
   let quotes: Awaited<ReturnType<typeof listQuotes>> | null = null;
   try {
-    quotes = await listQuotes(user.tenantId, {
-      q,
-      status: statusFilter,
-      page: Number.isFinite(requestedPage) ? requestedPage : 1,
-    });
+    quotes = await listQuotes(
+      user.tenantId,
+      {
+        q,
+        status: statusFilter,
+        page: Number.isFinite(requestedPage) ? requestedPage : 1,
+      },
+      orderReadScope(user.role, user.id),
+    );
   } catch {
     quotes = null;
   }
 
-  const billing = await getBilling(user.tenantId).catch(() => null);
+  const canBilling = can(user.role, "billing:read");
+  const billing = canBilling ? await getBilling(user.tenantId).catch(() => null) : null;
   const canWrite = can(user.role, "quotes:write");
   const hasFilters = Boolean(q) || Boolean(statusFilter);
   const usagePercent = billing?.usage.workOrdersPercent ?? 0;

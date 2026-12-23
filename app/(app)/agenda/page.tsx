@@ -17,7 +17,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
-import { can } from "@/domain/permissions";
+import { can, orderReadScope } from "@/domain/permissions";
 import {
   getSettings,
   listSchedule,
@@ -194,7 +194,10 @@ export default async function SchedulePage({
   const team = (settings?.users ?? []).filter(
     (member) => member.active && (member.role === "technician" || member.role === "attendant"),
   );
-  const teamId = team.some((member) => member.id === params.equipe) ? params.equipe : undefined;
+  const canReadAllOrders = can(user.role, "orders:read");
+  const requestedTeamId = team.some((member) => member.id === params.equipe) ? params.equipe : undefined;
+  // Técnico só enxerga a própria agenda, mesmo trocando o parâmetro da URL.
+  const teamId = canReadAllOrders ? requestedTeamId : user.id;
 
   const schedule = await listSchedule(user.tenantId, { from: rangeStart, to: rangeEnd, assigneeId: teamId });
 
@@ -347,6 +350,7 @@ export default async function SchedulePage({
         </div>
 
         <div className="flex flex-1 flex-wrap items-center justify-end gap-1.5">
+          {canReadAllOrders ? (
           <details className="group relative">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-field border border-border bg-surface px-3 text-body font-semibold text-fg transition-fast hover:bg-surface-hover [&::-webkit-details-marker]:hidden">
               <Users className="size-4 text-fg-muted" strokeWidth={1.8} aria-hidden="true" />
@@ -364,6 +368,7 @@ export default async function SchedulePage({
               ))}
             </div>
           </details>
+          ) : null}
 
           {canCreateOrder ? (
             <LinkButton href="/ordens/nova" icon={<Plus className="size-4" aria-hidden="true" />}>

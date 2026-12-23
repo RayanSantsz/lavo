@@ -92,8 +92,13 @@ P3 degradação com contorno; P4 cosmético.
 ```powershell
 node scripts/lgpd-expurgo.mjs              # dry-run (não grava)
 node scripts/lgpd-expurgo.mjs --apply      # executa no banco atual
-node scripts/lgpd-expurgo.mjs --file .data/backups/lavo-state-....json --apply
+node scripts/lgpd-expurgo.mjs --file .data/backups/lavo-state-....json.enc --apply
 ```
+
+- O expurgo no banco ativo (`postgres` ou `.data/db.json`) apaga também os arquivos
+  das fotos removidas; com `--file` (backup) **nenhum upload é apagado**.
+- No provider `relational` o expurgo do banco ativo falha explicitamente (ainda não
+  há rotina por tenant nas tabelas normalizadas); `--file` continua funcionando.
 
 - **Incidente LGPD:** conter o acesso, avaliar risco e dados afetados, registrar
   horário/escopo/responsável, comunicar a empresa contratante (controladora) e

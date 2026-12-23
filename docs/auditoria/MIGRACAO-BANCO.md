@@ -1445,12 +1445,12 @@ set data = excluded.data, updated_at = now();
 **Como voltar o provider:**
 
 1. **Congelar escrita** (modo manutenção). Sem isso, o rollback perde o que entrar entre a leitura e a troca.
-2. Rodar `scripts/rollback-relational.mjs`:
+2. Rodar `npm run db:rollback -- --file <snapshot.json.enc>` (dry-run) e depois com `--apply` (`scripts/rollback-relational.mjs`):
    - lê todos os `lavo_state_tenant`;
    - monta o documento global `DatabaseShape` (merge por tenant);
-   - confere contagens e SHA-256 contra o último snapshot conhecido;
-   - grava `lavo_state/main` em uma transação.
-3. Deploy com `LAVO_DB_PROVIDER=postgres` (jsonb). O código antigo lê `lavo_state/main`.
+   - confere contagens e SHA-256 contra o snapshot conhecido (`--file`; divergência aborta salvo `--allow-divergence`);
+   - grava `lavo_state/main`, desliga RLS/FORCE em `lavo_state` e devolve SELECT/INSERT/UPDATE ao `lavo_app` (anon/authenticated sem grant), tudo em uma transação com verificação pós-escrita antes do commit.
+3. Deploy com `LAVO_DB_PROVIDER=postgres` (jsonb). O código antigo lê `lavo_state/main` como `lavo_app`.
 4. Smoke: login, dashboard, OS, link público.
 5. Desativar manutenção.
 6. **Não dropar as tabelas.** Elas ficam para forense e para uma segunda tentativa. Revogar escrita do app nelas, se necessário.

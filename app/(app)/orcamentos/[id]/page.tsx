@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { headers } from "next/headers";
 import { ArrowRight, CalendarClock, Camera, Check, FileText, MapPin, User } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
 import { getBilling, getQuoteDetail } from "@/server/data/queries";
-import { can } from "@/domain/permissions";
+import { can, orderReadScope } from "@/domain/permissions";
+import { publicAppUrl } from "@/lib/app-url";
 import { QUOTE_STATUS_CONFIG, effectiveQuoteStatus, itemSubtotal, quoteNumberLabel } from "@/domain/quote";
 import { dateKey, formatBRL, formatDate, formatDateTime } from "@/lib/format";
 import { formatPhoneBR, formatQuantidade } from "@/lib/masks";
@@ -45,7 +45,7 @@ export default async function QuoteDetailPage({
   const query = await searchParams;
   const saved = firstValue(query.salvo) === "1";
 
-  const detail = await getQuoteDetail(user.tenantId, id);
+  const detail = await getQuoteDetail(user.tenantId, id, orderReadScope(user.role, user.id));
 
   if (!detail) notFound();
 
@@ -55,17 +55,12 @@ export default async function QuoteDetailPage({
   const subtotalCents = quote.items.reduce((total, item) => total + itemSubtotal(item), 0);
   const expired = status === "expirado";
 
-  const requestHeaders = await headers();
-  const host = requestHeaders.get("host") ?? "localhost:3001";
-  const protocol =
-    requestHeaders.get("x-forwarded-proto") ??
-    (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
   const canSend = can(user.role, "quotes:send");
-  const publicUrl = canSend ? `${protocol}://${host}/orcamento/${quote.publicToken}` : "";
+  const publicUrl = canSend ? `${publicAppUrl()}/orcamento/${quote.publicToken}` : "";
 
   const canConvert = can(user.role, "orders:write");
 
-  const billing = await getBilling(user.tenantId).catch(() => null);
+  const billing = canConvert ? await getBilling(user.tenantId).catch(() => null) : null;
   const orderLimitReached = billing
     ? billing.usage.workOrders >= billing.plan.limits.workOrdersPerMonth
     : false;

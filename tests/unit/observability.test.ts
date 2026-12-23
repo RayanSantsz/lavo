@@ -28,6 +28,19 @@ describe("log estruturado de erro", () => {
     expect(requestPathname("http://[inválido")).toBe("/");
     expect(requestPathname("/financeiro?aba=receber")).toBe("/financeiro");
   });
+
+  it("redige o token público de orçamento em path e alerta", () => {
+    expect(requestPathname("/orcamento/abcDEF123_-xyz")).toBe("/orcamento/[token]");
+    expect(requestPathname("/orcamento/abcDEF123_-xyz/obrigado")).toBe("/orcamento/[token]/obrigado");
+    const log = buildErrorLog({
+      error: new Error("falha"),
+      request: { path: "/orcamento/tok_secreto_123?x=1", method: "GET" },
+      context: { routerKind: "App Router", routePath: "/orcamento/[token]", routeType: "render" },
+      at: new Date("2026-12-15T12:00:00.000Z"),
+    });
+    expect(log.path).toBe("/orcamento/[token]");
+    expect(JSON.stringify(log)).not.toContain("tok_secreto_123");
+  });
 });
 
 describe("alerta de 5xx", () => {

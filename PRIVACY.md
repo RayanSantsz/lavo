@@ -32,6 +32,6 @@ auditoria e logs técnicos. Mapa completo em [`docs/SECURITY.md`](docs/SECURITY.
 
 ## Contato
 
-Dúvidas de privacidade: canal de suporte da conta ou `suporte@lavo.com.br`. A empresa contratante
+Dúvidas de privacidade: canal de suporte da conta ou `contato@lavoservicos.com.br`. A empresa contratante
 indica seu encarregado (DPO). O texto legal publicado deve ser revisto pelo jurídico do dono antes
 do go-live.

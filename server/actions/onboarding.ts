@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { ServiceLine } from "@/domain/entities";
 import { catalogTemplateFor } from "@/domain/catalog-templates";
 import { requireActionUser } from "@/server/auth/session";
+import { assertCan } from "@/domain/permissions";
 import { mutateDbForTenant } from "@/server/db/store";
 import { recordAudit } from "@/server/services/audit";
 
@@ -21,6 +22,7 @@ export async function completeOnboardingAction(
   formData: FormData,
 ): Promise<OnboardingState> {
   const user = await requireActionUser();
+  assertCan(user.role, "settings:write");
   const parsed = segmentSchema.safeParse(String(formData.get("segment") ?? ""));
   if (!parsed.success) {
     return { error: "Escolha como sua empresa trabalha para continuar." };
@@ -35,6 +37,9 @@ export async function completeOnboardingAction(
     outcome = await mutateDbForTenant<{ error?: string }>(user.tenantId, (db) => {
       const tenant = db.tenants.find((entry) => entry.id === user.tenantId);
       if (!tenant) return { error: "Empresa não encontrada." };
+      if (tenant.onboardingCompleted) {
+        return { error: "A configuração inicial desta empresa já foi concluída." };
+      }
 
       const before = {
         segments: tenant.segments ?? [],

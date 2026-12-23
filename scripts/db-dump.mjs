@@ -329,8 +329,6 @@ try {
     bytes: statSync(encFile).size,
     dumpSha256: dumpSha,
     encryption: "aes-256-gcm",
-    keyFile,
-    keyFingerprint: sha256(key).slice(0, 16),
     pgDumpVersion: run(pgDump, ["--version"], env, "pg_dump --version").stdout.trim(),
     pgRestoreEntries: entries,
     source: {

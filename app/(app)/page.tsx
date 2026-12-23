@@ -18,7 +18,7 @@ import {
   Wind,
 } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
-import { can } from "@/domain/permissions";
+import { can, orderReadScope } from "@/domain/permissions";
 import { getDashboard } from "@/server/data/queries";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -113,7 +113,7 @@ function AppointmentStatus({ index, item }: { index: number; item: ScheduleItem 
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const data = await getDashboard(user.tenantId);
+  const data = await getDashboard(user.tenantId, orderReadScope(user.role, user.id));
   const canFinance = can(user.role, "finance:read");
   const appointments = data.todayServices;
   const attendanceCount = data.todayServices.length + data.deliveriesToday;
@@ -408,7 +408,7 @@ export default async function DashboardPage() {
                       <TH>Cliente</TH>
                       <TH>Serviço</TH>
                       <TH>Bairro</TH>
-                      <TH align="right">Valor</TH>
+                      {canFinance ? <TH align="right">Valor</TH> : null}
                       <TH>Status</TH>
                     </TR>
                   </THead>
@@ -423,9 +423,11 @@ export default async function DashboardPage() {
                         <TD className="font-medium text-fg">{order.customerName}</TD>
                         <TD>{order.piecesLabel}</TD>
                         <TD>{order.district ?? "—"}</TD>
-                        <TD align="right" className="font-semibold text-fg tabular">
-                          {formatBRL(order.totalCents)}
-                        </TD>
+                        {canFinance ? (
+                          <TD align="right" className="font-semibold text-fg tabular">
+                            {formatBRL(order.totalCents)}
+                          </TD>
+                        ) : null}
                         <TD>
                           <StatusBadge status={order.displayStatus} />
                         </TD>
@@ -448,7 +450,11 @@ export default async function DashboardPage() {
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1.5">
                       <StatusBadge status={order.displayStatus} />
-                      <span className="text-caption font-semibold text-fg tabular">{formatBRL(order.totalCents)}</span>
+                      {canFinance ? (
+                        <span className="text-caption font-semibold text-fg tabular">
+                          {formatBRL(order.totalCents)}
+                        </span>
+                      ) : null}
                     </span>
                   </Link>
                 </li>
@@ -484,11 +490,15 @@ export default async function DashboardPage() {
                   icon: FileText,
                   label: `${data.pendingQuotes} ${data.pendingQuotes === 1 ? "orçamento pendente" : "orçamentos pendentes"} de resposta`,
                 },
-                {
-                  href: "/financeiro",
-                  icon: CreditCard,
-                  label: `${data.overduePayments} ${data.overduePayments === 1 ? "pagamento em atraso" : "pagamentos em atraso"}`,
-                },
+                ...(canFinance
+                  ? [
+                      {
+                        href: "/financeiro",
+                        icon: CreditCard,
+                        label: `${data.overduePayments} ${data.overduePayments === 1 ? "pagamento em atraso" : "pagamentos em atraso"}`,
+                      },
+                    ]
+                  : []),
                 {
                   href: "/estoque",
                   icon: Package,

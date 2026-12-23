@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { createSeedDatabase } from "@/server/db/seed";
-import { buildPaymentOrderOptions } from "@/server/services/payment-orders";
+import {
+  buildPaymentOrderOptions,
+  createPendingPayment,
+} from "@/server/services/payment-orders";
 import type { Payment } from "@/domain/entities";
 
 const TENANT = "tnt_nimbus";
@@ -91,5 +94,117 @@ describe("OS elegíveis para conta a receber", () => {
     if (!other) return;
     const rows = buildPaymentOrderOptions(db, TENANT, []);
     expect(rows.some((row) => row.id === other.id)).toBe(false);
+  });
+});
+
+describe("createPendingPayment (saldo, idempotência e status no servidor)", () => {
+  const dueDate = new Date("2026-12-20T21:00:00.000Z");
+
+  it("rejeita valor acima do saldo disponível e conta já coberta", () => {
+    const { db, delivered } = setup();
+    const paymentsBefore = db.payments.length;
+    const above = createPendingPayment(db, TENANT, {
+      workOrderId: delivered.id,
+      amountCents: delivered.totalCents + 1,
+      method: "pix",
+      dueDate,
+      actorId: "usr_owner",
+    });
+    expect(above.ok).toBe(false);
+    if (!above.ok) expect(above.error).toMatch(/saldo disponível/);
+    expect(db.payments.length).toBe(paymentsBefore);
+
+    const full = createPendingPayment(db, TENANT, {
+      workOrderId: delivered.id,
+      amountCents: delivered.totalCents,
+      method: "pix",
+      dueDate,
+      actorId: "usr_owner",
+    });
+    expect(full.ok).toBe(true);
+
+    const second = createPendingPayment(db, TENANT, {
+      workOrderId: delivered.id,
+      amountCents: 100,
+      method: "boleto",
+      dueDate: new Date("2026-12-21T21:00:00.000Z"),
+      actorId: "usr_owner",
+    });
+    expect(second.ok).toBe(false);
+    if (!second.ok) expect(second.error).toMatch(/não tem saldo disponível/);
+  });
+
+  it("retry idempotente devolve a mesma conta sem duplicar", () => {
+    const { db, delivered } = setup();
+    const input = {
+      workOrderId: delivered.id,
+      amountCents: Math.min(5_000, delivered.totalCents),
+      method: "pix" as const,
+      dueDate,
+      actorId: "usr_owner",
+    };
+    const first = createPendingPayment(db, TENANT, input);
+    const countAfterFirst = db.payments.length;
+    const retry = createPendingPayment(db, TENANT, input);
+    expect(first.ok).toBe(true);
+    expect(retry.ok).toBe(true);
+    if (first.ok && retry.ok) {
+      expect(retry.paymentId).toBe(first.paymentId);
+      expect(retry.duplicate).toBe(true);
+      expect(first.duplicate).toBe(false);
+    }
+    expect(db.payments.length).toBe(countAfterFirst);
+  });
+
+  it("nasce sempre pendente, sem paidAt, e registra auditoria", () => {
+    const { db, delivered } = setup();
+    const created = createPendingPayment(db, TENANT, {
+      workOrderId: delivered.id,
+      amountCents: 100,
+      method: "pix",
+      dueDate,
+      actorId: "usr_owner",
+    });
+    expect(created.ok).toBe(true);
+    const payment = db.payments.find((entry) => entry.tenantId === TENANT && entry.amountCents === 100 && entry.workOrderId === delivered.id);
+    expect(payment?.status).toBe("pendente");
+    expect(payment?.paidAt).toBeUndefined();
+    expect(db.auditLogs.some((log) => log.action === "payment.created" && log.entityId === payment?.id)).toBe(true);
+  });
+
+  it("recusa valor inválido, OS cancelada e OS de outro tenant", () => {
+    const { db, delivered } = setup();
+    const canceled = db.workOrders.find((order) => order.tenantId === TENANT && order.status === "cancelada");
+    if (!canceled) {
+      delivered.status = "cancelada";
+    }
+    const target = canceled ?? delivered;
+    const invalid = createPendingPayment(db, TENANT, {
+      workOrderId: delivered.id === target.id ? "os_inexistente" : delivered.id,
+      amountCents: 0,
+      method: "pix",
+      dueDate,
+      actorId: "usr_owner",
+    });
+    expect(invalid.ok).toBe(false);
+    const onCanceled = createPendingPayment(db, TENANT, {
+      workOrderId: target.id,
+      amountCents: 100,
+      method: "pix",
+      dueDate,
+      actorId: "usr_owner",
+    });
+    expect(onCanceled.ok).toBe(false);
+    const other = db.workOrders.find((order) => order.tenantId !== TENANT);
+    if (other) {
+      const cross = createPendingPayment(db, TENANT, {
+        workOrderId: other.id,
+        amountCents: 100,
+        method: "pix",
+        dueDate,
+        actorId: "usr_owner",
+      });
+      expect(cross.ok).toBe(false);
+    }
   });
 });

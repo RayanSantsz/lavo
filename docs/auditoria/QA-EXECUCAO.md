@@ -1,6 +1,6 @@
 # QA de telas — execução automática
 
-**Gerado em:** 21/12/2026, 22:50:17  
+**Gerado em:** 22/12/2026, 22:39:31  
 **Ambiente:** `http://localhost:3001`  
 **Usuário:** `marcos@lavo.com.br`  
 **Autenticação:** sessão válida  
@@ -84,7 +84,7 @@ Nenhuma.
 - `/contratos/ctr_01` — Detalhe do contrato
 - `/contratos/ctr_01/editar` — Editar contrato
 - `/contratos/ctr_01/pmoc` — PMOC do contrato
-- `/orcamento/vOCEK7I5KxKdlJVdWRun8ElgVTXCD8mt` — Link público do orçamento
+- `/orcamento/w4piaQFO05RXlLn2LB1WgyflfcVZK68Y` — Link público do orçamento
 
 ## Limites
 

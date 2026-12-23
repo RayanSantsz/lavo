@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
-import { recoverAction, signInAction, signUpAction, type AuthState } from "@/server/actions/auth";
+import { signInAction, signUpAction, type AuthState } from "@/server/actions/auth";
 
 const initial: AuthState = {};
 
@@ -65,24 +65,26 @@ function PasswordField({ error }: { error?: string }) {
   return (
     <div className="lv-field lv-auth__pass">
       <label htmlFor="password">Senha</label>
-      <input
-        id="password"
-        name="password"
-        type={visible ? "text" : "password"}
-        autoComplete="current-password"
-        placeholder="••••••••"
-        required
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? "password-erro" : undefined}
-      />
-      <button
-        type="button"
-        className="lv-auth__eye"
-        onClick={() => setVisible((value) => !value)}
-        aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
-      >
-        {visible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
-      </button>
+      <div className="lv-auth__pass-control">
+        <input
+          id="password"
+          name="password"
+          type={visible ? "text" : "password"}
+          autoComplete="current-password"
+          placeholder="••••••••"
+          required
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "password-erro" : undefined}
+        />
+        <button
+          type="button"
+          className="lv-auth__eye"
+          onClick={() => setVisible((value) => !value)}
+          aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
+        >
+          {visible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+        </button>
+      </div>
       {error ? (
         <p id="password-erro" className="lv-auth__field-error">
           {error}
@@ -228,37 +230,21 @@ export function SignUpForm() {
 }
 
 export function RecoverForm() {
-  const [state, formAction, pending] = useActionState(recoverAction, initial);
-
   return (
     <div className="lv-auth__form-wrap">
       <div className="lv-auth__head">
         <p className="lv-eyebrow">Recuperação</p>
         <h1>Recupere seu acesso</h1>
-        <p>Informe o e-mail da conta. Enviaremos um link seguro para criar uma nova senha.</p>
+        <p>A recuperação automática por e-mail ainda não está ativa.</p>
       </div>
 
-      {state.message ? (
-        <div role="status" className="lv-auth__success">
-          <p>Verifique seu e-mail</p>
-          <span>{state.message}</span>
-        </div>
-      ) : (
-        <form action={formAction} className="lv-auth__form" noValidate>
-          <FormError message={state.error} />
-          <Field
-            label="E-mail"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            error={state.fieldErrors?.email?.[0]}
-          />
-          <button type="submit" className="lv-btn lv-btn--mint lv-auth__submit" disabled={pending}>
-            {pending ? "Enviando…" : "Enviar link de recuperação"}
-          </button>
-        </form>
-      )}
+      <div role="status" className="lv-auth__success">
+        <p>Recuperação automática ainda indisponível</p>
+        <span>
+          Ainda não enviamos e-mails de recuperação. Peça ao proprietário ou gerente da sua empresa para
+          redefinir sua senha com o comando de suporte do Lavô.
+        </span>
+      </div>
 
       <p className="lv-auth__switch">
         Lembrou a senha? <Link href="/entrar">Entrar</Link>

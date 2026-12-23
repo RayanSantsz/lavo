@@ -109,7 +109,7 @@ export default function TermsPage() {
         <h2 className="text-heading font-bold text-fg">9. Contato</h2>
         <p className="text-body text-fg-soft">
           Dúvidas sobre estes termos podem ser enviadas pelo canal de suporte disponível na sua conta ou pelo e-mail{" "}
-          <strong className="text-fg">suporte@lavo.com.br</strong>. Para assuntos de privacidade e dados pessoais,
+          <strong className="text-fg">contato@lavoservicos.com.br</strong>. Para assuntos de privacidade e dados pessoais,
           consulte a{" "}
           <Link href="/privacidade" className="font-semibold text-accent hover:underline">
             Política de privacidade

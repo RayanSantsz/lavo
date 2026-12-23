@@ -31,7 +31,7 @@ import {
   Wind,
 } from "lucide-react";
 import { requireUser } from "@/server/auth/session";
-import { can } from "@/domain/permissions";
+import { can, orderReadScope } from "@/domain/permissions";
 import { getStock, getWorkOrderDetail } from "@/server/data/queries";
 import {
   STAGE_CONFIG,
@@ -259,7 +259,7 @@ function ChecklistRow({
 export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const { id } = await params;
-  const detail = await getWorkOrderDetail(user.tenantId, id);
+  const detail = await getWorkOrderDetail(user.tenantId, id, orderReadScope(user.role, user.id));
 
   if (!detail) notFound();
 
@@ -274,6 +274,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const canCancelOrder = can(user.role, "orders:cancel");
   const canManageSchedule = can(user.role, "schedule:write");
   const canFinance = can(user.role, "finance:write");
+  const canFinanceRead = can(user.role, "finance:read");
 
   const numberLabel = workOrderNumberLabel(order.number);
   const isReforma = order.items.some((item) => item.services.includes("reforma"));
@@ -559,6 +560,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           totalCents={order.totalCents}
           method={method}
           methodStatus={methodStatus}
+          showFinance={canFinanceRead}
           mapsHref={mapsHref}
           whatsappHref={whatsappHref}
           isReforma={isReforma}
@@ -603,7 +605,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                               {SERVICE_LABEL[service]}
                             </Badge>
                           ))}
-                          <span className="text-caption font-semibold text-fg-soft tabular">{formatBRL(item.priceCents)}</span>
+                          {canFinanceRead ? (
+                            <span className="text-caption font-semibold text-fg-soft tabular">{formatBRL(item.priceCents)}</span>
+                          ) : null}
                         </p>
                         {unit ? (
                           <p className="mt-1 flex flex-wrap items-center gap-1 text-caption text-fg-soft">
@@ -666,7 +670,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               })}
             </div>
 
-            {isReforma ? (
+            {isReforma && canFinanceRead ? (
               <div className="mt-3 grid gap-3 rounded-field bg-accent-soft p-3 sm:grid-cols-2">
                 <div>
                   <p className="text-caption text-fg-soft">Total do orçamento</p>
@@ -940,6 +944,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               totalCents={order.totalCents}
               method={method}
               methodStatus={methodStatus}
+              showFinance={canFinanceRead}
               mapsHref={mapsHref}
               whatsappHref={whatsappHref}
               isReforma={isReforma}
@@ -996,6 +1001,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             ) : null}
           </Card>
 
+          {canFinanceRead ? (
           <Card className="p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-heading font-bold text-fg">
@@ -1068,6 +1074,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               <span className="font-semibold text-fg tabular">Em aberto {formatBRL(balanceCents)}</span>
             </p>
           </Card>
+          ) : null}
 
           <Card className="p-4">
             <div className="flex items-center justify-between gap-2">
@@ -1169,7 +1176,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 className="mt-2 flex min-h-11 items-center justify-between gap-2 rounded-field border border-border px-3 hover:bg-surface-hover"
               >
                 <span className="text-body font-semibold text-fg">{quoteNumberLabel(quote.number)}</span>
-                <span className="text-caption text-fg-soft tabular">{formatBRL(quote.totalCents)}</span>
+                {canFinanceRead ? (
+                  <span className="text-caption text-fg-soft tabular">{formatBRL(quote.totalCents)}</span>
+                ) : null}
               </Link>
             </Card>
           ) : null}
@@ -1213,7 +1222,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                       : isClimatizacao ? "Finalize a visita quando todos os equipamentos concluírem o checklist." : "Finalize o atendimento quando todas as peças concluírem a produção."}
             </p>
             <p className="text-caption text-fg-soft">
-              {numberLabel} · {customer.name} · {formatBRL(order.totalCents)}
+              {numberLabel} · {customer.name}
+              {canFinanceRead ? ` · ${formatBRL(order.totalCents)}` : ""}
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:w-72">
@@ -1251,6 +1261,7 @@ function OrderSummaryCard({
   mapsHref,
   whatsappHref,
   isReforma,
+  showFinance,
 }: {
   piecesLabel: string;
   customerName: string;
@@ -1262,6 +1273,7 @@ function OrderSummaryCard({
   mapsHref: string | null;
   whatsappHref: string;
   isReforma: boolean;
+  showFinance: boolean;
 }) {
   return (
     <Card className="p-4">
@@ -1293,6 +1305,7 @@ function OrderSummaryCard({
             </div>
           ) : null}
         </dl>
+        {showFinance ? (
         <div className="mt-3 flex items-end justify-between gap-2 border-t border-accent/30 pt-3">
           <div>
             <p className="text-caption text-fg-soft">Total</p>
@@ -1316,6 +1329,7 @@ function OrderSummaryCard({
             )}
           </div>
         </div>
+        ) : null}
       </div>
 
       <div className="mt-3 flex flex-col gap-2">

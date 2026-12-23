@@ -312,7 +312,7 @@ export function CustomerForm({ customer }: { customer?: Customer }) {
             <input
               type="checkbox"
               name="consent"
-              defaultChecked={customer?.consent.granted ?? true}
+              defaultChecked={customer?.consent.granted ?? false}
               className="mt-0.5 size-4 shrink-0 rounded-xs border-control-border accent-accent"
             />
             <span>

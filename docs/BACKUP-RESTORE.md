@@ -31,12 +31,31 @@ O manifesto guarda as contagens de cada tabela, o `updated_at` e o SHA-256 canô
 ## Comandos
 
 ```powershell
-npm run db:dump              # gera, cifra e espelha um backup agora
+npm run db:dump              # gera, cifra e espelha um dump PG agora
 npm run db:drill             # restaura o último dump em lavo_drill e compara
 npm run db:staging           # restaura o último dump em lavo_staging
 npm run db:staging:check     # portão de RLS/grants; exige a 0002 aplicada
-npm run db:decrypt -- <arquivo.dump.enc> <saida.dump>
+npm run db:backup            # exporta lavo_state cifrado (.json.enc, AES-256-GCM)
+npm run db:decrypt -- <arquivo.dump.enc|arquivo.json.enc> <saida>
 ```
+
+O `db:backup` grava `.data/backups/lavo-state-<timestamp>.json.enc` usando a mesma
+chave de `D:\Lavo-backups\keys\lavo-backup.key` (ou `LAVO_BACKUP_DIR`). O JSON em
+texto claro nunca vai para o disco; importador, comparador e `lgpd-expurgo --file`
+decifram o arquivo automaticamente. Backups `.json` antigos seguem legíveis.
+
+Rollback do relacional (dry-run por padrão; `--apply` grava):
+
+```powershell
+npm run db:rollback -- --file .data/backups/lavo-state-<timestamp>.json.enc
+npm run db:rollback -- --file .data/backups/lavo-state-<timestamp>.json.enc --apply
+```
+
+O script remonta o documento a partir de `lavo_state_tenant`, confere os checksums
+por tenant (e contra o snapshot, se `--file` for informado), grava `lavo_state/main`
+na mesma transação e devolve SELECT/INSERT/UPDATE ao `lavo_app` (RLS desligada;
+`anon`/`authenticated` seguem sem grant). Depois publique com
+`LAVO_DB_PROVIDER=postgres` e rode o smoke.
 
 Cluster local (porta 55432, sem serviço do Windows):
 

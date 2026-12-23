@@ -69,28 +69,30 @@ export function PaginaEntrar() {
 
         <div className="lv-field lv-auth__pass">
           <label htmlFor="senha">Senha</label>
-          <input
-            id="senha"
-            type={mostrarSenha ? "text" : "password"}
-            autoComplete="current-password"
-            placeholder="••••••••"
-            required
-            aria-invalid={errors.senha ? true : undefined}
-            aria-describedby={errors.senha ? "senha-erro" : undefined}
-            {...register("senha")}
-          />
-          <button
-            type="button"
-            className="lv-auth__eye"
-            onClick={() => setMostrarSenha((valor) => !valor)}
-            aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
-          >
-            {mostrarSenha ? (
-              <EyeOff size={17} aria-hidden="true" />
-            ) : (
-              <Eye size={17} aria-hidden="true" />
-            )}
-          </button>
+          <div className="lv-auth__pass-control">
+            <input
+              id="senha"
+              type={mostrarSenha ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="••••••••"
+              required
+              aria-invalid={errors.senha ? true : undefined}
+              aria-describedby={errors.senha ? "senha-erro" : undefined}
+              {...register("senha")}
+            />
+            <button
+              type="button"
+              className="lv-auth__eye"
+              onClick={() => setMostrarSenha((valor) => !valor)}
+              aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+            >
+              {mostrarSenha ? (
+                <EyeOff size={17} aria-hidden="true" />
+              ) : (
+                <Eye size={17} aria-hidden="true" />
+              )}
+            </button>
+          </div>
           {errors.senha ? (
             <p id="senha-erro" className="lv-auth__field-error">
               {errors.senha.message}

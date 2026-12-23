@@ -93,16 +93,30 @@ export interface CustomerListItem {
   consent: boolean;
 }
 
+/** Escopo opcional de leitura: quando `assigneeId` vem preenchido, só o que é
+ *  atribuído a esse usuário (técnico com `orders:read:own`) é visível. */
+export interface ReadScope {
+  assigneeId?: string;
+}
+
 export async function listCustomers(
   tenantId: string,
   params: { q?: string; page?: number; type?: string } = {},
+  scope: ReadScope = {},
 ): Promise<Paginated<CustomerListItem>> {
   return withDb(tenantId, (db) => {
   const term = normalizeSearch(params.q ?? "");
   const digits = onlyDigits(params.q ?? "");
+  const visibleOrders = db.workOrders.filter(
+    (order) => order.tenantId === tenantId && (!scope.assigneeId || order.assigneeId === scope.assigneeId),
+  );
+  const visibleCustomerIds = scope.assigneeId
+    ? new Set(visibleOrders.map((order) => order.customerId))
+    : null;
 
   const items = db.customers
     .filter((entry) => entry.tenantId === tenantId && !entry.deletedAt)
+    .filter((entry) => !visibleCustomerIds || visibleCustomerIds.has(entry.id))
     .filter((entry) => (params.type === "PF" || params.type === "PJ" ? entry.type === params.type : true))
     .filter((entry) => {
       if (!term) return true;
@@ -112,9 +126,7 @@ export async function listCustomers(
       return haystack.includes(term) || (digits.length > 0 && onlyDigits(entry.phone).includes(digits));
     })
     .map((entry) => {
-      const orders = db.workOrders.filter(
-        (order) => order.tenantId === tenantId && order.customerId === entry.id,
-      );
+      const orders = visibleOrders.filter((order) => order.customerId === entry.id);
       const lastOrder = [...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
       return {
         id: entry.id,
@@ -163,24 +175,44 @@ export async function getCustomerExport(
   return withDb(tenantId, (db) => buildCustomerExport(db, tenantId, customerId));
 }
 
-export async function getCustomerDetail(tenantId: string, customerId: string): Promise<CustomerDetail | null> {
+export async function getCustomerDetail(
+  tenantId: string,
+  customerId: string,
+  scope: ReadScope = {},
+): Promise<CustomerDetail | null> {
   return withDb(tenantId, (db) => {
     const customer = findCustomer(db, tenantId, customerId);
     if (!customer || customer.deletedAt) return null;
-    const orders = buildWorkOrderRows(
-      db,
-      db.workOrders.filter((order) => order.tenantId === tenantId && order.customerId === customerId),
-      tenantId,
+    const scoped = Boolean(scope.assigneeId);
+    const visibleOrders = db.workOrders.filter(
+      (order) =>
+        order.tenantId === tenantId &&
+        order.customerId === customerId &&
+        (!scope.assigneeId || order.assigneeId === scope.assigneeId),
     );
-    const quotes = buildQuoteRows(
-      db,
-      db.quotes.filter((quote) => quote.tenantId === tenantId && quote.customerId === customerId),
-      tenantId,
+    // Técnico só alcança cliente para o qual tem ao menos uma OS atribuída.
+    if (scoped && visibleOrders.length === 0) return null;
+    const orders = buildWorkOrderRows(db, visibleOrders, tenantId);
+    const linkedQuoteIds = new Set(
+      visibleOrders
+        .filter((order) => order.status !== "cancelada")
+        .map((order) => order.quoteId)
+        .filter((value): value is string => Boolean(value)),
     );
+    const visibleQuotes = db.quotes.filter(
+      (quote) =>
+        quote.tenantId === tenantId &&
+        quote.customerId === customerId &&
+        (!scoped || linkedQuoteIds.has(quote.id)),
+    );
+    const quotes = buildQuoteRows(db, visibleQuotes, tenantId);
+    const visibleQuoteIds = new Set(visibleQuotes.map((quote) => quote.id));
     const photos = db.photos.filter(
       (photo) =>
         photo.tenantId === tenantId &&
-        (photo.quoteId && quotes.some((quote) => quote.id === photo.quoteId)),
+        (photo.quoteId
+          ? visibleQuoteIds.has(photo.quoteId)
+          : scoped && Boolean(photo.workOrderId && visibleOrders.some((order) => order.id === photo.workOrderId))),
     );
     return { customer, orders, quotes, photos };
   });
@@ -231,12 +263,29 @@ export function buildQuoteRows(
 export async function listQuotes(
   tenantId: string,
   params: { q?: string; page?: number; status?: string } = {},
+  scope: ReadScope = {},
 ): Promise<Paginated<QuoteListItem>> {
   return withDb(tenantId, (db) => {
     const term = normalizeSearch(params.q ?? "");
+    const assignedQuoteIds = scope.assigneeId
+      ? new Set(
+          db.workOrders
+            .filter(
+              (order) =>
+                order.tenantId === tenantId &&
+                order.assigneeId === scope.assigneeId &&
+                order.status !== "cancelada" &&
+                Boolean(order.quoteId),
+            )
+            .map((order) => order.quoteId as string),
+        )
+      : null;
     const rows = buildQuoteRows(
       db,
-      db.quotes.filter((quote) => quote.tenantId === tenantId),
+      db.quotes.filter(
+        (quote) =>
+          quote.tenantId === tenantId && (!assignedQuoteIds || assignedQuoteIds.has(quote.id)),
+      ),
       tenantId,
     ).filter((row) => {
       const matchesTerm =
@@ -259,13 +308,24 @@ export interface QuoteDetail {
   photos: Photo[];
 }
 
-export async function getQuoteDetail(tenantId: string, quoteId: string): Promise<QuoteDetail | null> {
+export async function getQuoteDetail(
+  tenantId: string,
+  quoteId: string,
+  scope: ReadScope = {},
+): Promise<QuoteDetail | null> {
   return withDb(tenantId, (db) => {
     const quote = db.quotes.find((entry) => entry.tenantId === tenantId && entry.id === quoteId);
     if (!quote) return null;
     const customer = findCustomer(db, tenantId, quote.customerId);
     if (!customer) return null;
-    const order = db.workOrders.find((entry) => entry.tenantId === tenantId && entry.quoteId === quote.id && entry.status !== "cancelada");
+    const order = db.workOrders.find(
+      (entry) =>
+        entry.tenantId === tenantId &&
+        entry.quoteId === quote.id &&
+        entry.status !== "cancelada" &&
+        (!scope.assigneeId || entry.assigneeId === scope.assigneeId),
+    );
+    if (scope.assigneeId && !order) return null;
     return {
       quote,
       customer,
@@ -391,8 +451,15 @@ export async function listWorkOrders(
   });
 }
 
-export async function listWorkOrdersForBoard(tenantId: string, params: { q?: string } = {}) {
-  const result = await listWorkOrders(tenantId, { q: params.q, page: 1 });
+export async function listWorkOrdersForBoard(
+  tenantId: string,
+  params: { q?: string; assigneeId?: string } = {},
+) {
+  const result = await listWorkOrders(tenantId, {
+    q: params.q,
+    page: 1,
+    assigneeId: params.assigneeId,
+  });
   const columns: Array<{ status: WorkOrderStatus; items: WorkOrderListItem[] }> = [
     { status: "aprovada", items: [] },
     { status: "em_lavagem", items: [] },
@@ -420,9 +487,18 @@ export interface WorkOrderDetail {
   display: WorkOrderDisplayStatus;
 }
 
-export async function getWorkOrderDetail(tenantId: string, id: string): Promise<WorkOrderDetail | null> {
+export async function getWorkOrderDetail(
+  tenantId: string,
+  id: string,
+  scope: ReadScope = {},
+): Promise<WorkOrderDetail | null> {
   return withDb(tenantId, (db) => {
-    const order = db.workOrders.find((entry) => entry.tenantId === tenantId && entry.id === id);
+    const order = db.workOrders.find(
+      (entry) =>
+        entry.tenantId === tenantId &&
+        entry.id === id &&
+        (!scope.assigneeId || entry.assigneeId === scope.assigneeId),
+    );
     if (!order) return null;
     const customer = findCustomer(db, tenantId, order.customerId);
     if (!customer) return null;
@@ -554,11 +630,19 @@ export interface DeliveryItem extends ScheduleItem {
   totalCents: number;
 }
 
-export async function listDeliveries(tenantId: string, day = new Date()) {
+export async function listDeliveries(
+  tenantId: string,
+  day = new Date(),
+  scope: ReadScope = {},
+) {
   return withDb(tenantId, (db) => {
     const key = dateKey(day);
     const appointments = db.appointments.filter(
-      (entry) => entry.tenantId === tenantId && entry.type === "entrega" && dateKey(entry.startsAt) === key,
+      (entry) =>
+        entry.tenantId === tenantId &&
+        entry.type === "entrega" &&
+        dateKey(entry.startsAt) === key &&
+        (!scope.assigneeId || entry.assigneeId === scope.assigneeId),
     );
     const scheduled = buildScheduleItems(db, appointments, tenantId).map((item) => {
       const order = db.workOrders.find((entry) => entry.id === item.workOrderId);
@@ -578,11 +662,20 @@ export async function listDeliveries(tenantId: string, day = new Date()) {
 
     const readyWithoutSchedule = buildWorkOrderRows(
       db,
-      db.workOrders.filter((order) => order.tenantId === tenantId && order.status === "pronta"),
+      db.workOrders.filter(
+        (order) =>
+          order.tenantId === tenantId &&
+          order.status === "pronta" &&
+          (!scope.assigneeId || order.assigneeId === scope.assigneeId),
+      ),
       tenantId,
     )
       .filter((order) => !appointments.some((appointment) => appointment.workOrderId === order.id))
-      .map((order) => ({
+      .map((order) => {
+        const source = db.workOrders.find(
+          (entry) => entry.tenantId === tenantId && entry.id === order.id,
+        );
+        return {
         id: `unscheduled-${order.id}`,
         type: "entrega" as const,
         startsAt: order.deadline,
@@ -596,13 +689,14 @@ export async function listDeliveries(tenantId: string, day = new Date()) {
         district: order.district,
         city: order.city,
         address: order.address,
-        assigneeId: undefined,
-        assigneeName: undefined,
+        assigneeId: source?.assigneeId,
+        assigneeName: order.assigneeName,
         notes: "Entrega ainda sem horário definido",
         conflict: false,
         totalCents: order.totalCents,
         paymentState: order.paymentState,
-      }));
+        };
+      });
 
     return { scheduled, readyWithoutSchedule, dateKey: key };
   });
@@ -650,14 +744,20 @@ function lastMonths(count: number) {
   });
 }
 
-export async function getDashboard(tenantId: string): Promise<DashboardData> {
+export async function getDashboard(tenantId: string, scope: ReadScope = {}): Promise<DashboardData> {
   return withDb(tenantId, (db) => {
     const now = new Date();
     const currentKey = monthKey(now);
     const previous = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const previousKey = monthKey(previous);
-    const orders = db.workOrders.filter((order) => order.tenantId === tenantId);
-    const payments = db.payments.filter((payment) => payment.tenantId === tenantId);
+    const orders = db.workOrders.filter(
+      (order) => order.tenantId === tenantId && (!scope.assigneeId || order.assigneeId === scope.assigneeId),
+    );
+    const orderIds = new Set(orders.map((order) => order.id));
+    const payments = db.payments.filter(
+      (payment) =>
+        payment.tenantId === tenantId && (!scope.assigneeId || orderIds.has(payment.workOrderId)),
+    );
     const paid = payments.filter((payment) => payment.status === "pago" && payment.paidAt);
 
     const monthRevenueCents = paid
@@ -668,7 +768,10 @@ export async function getDashboard(tenantId: string): Promise<DashboardData> {
       .reduce((sum, payment) => sum + payment.amountCents, 0);
 
     const todayAppointments = db.appointments.filter(
-      (appointment) => appointment.tenantId === tenantId && dateKey(appointment.startsAt) === dateKey(now),
+      (appointment) =>
+        appointment.tenantId === tenantId &&
+        dateKey(appointment.startsAt) === dateKey(now) &&
+        (!scope.assigneeId || appointment.assigneeId === scope.assigneeId),
     );
 
     const activeContracts = db.maintenanceContracts.filter(
@@ -762,16 +865,19 @@ export async function getDashboard(tenantId: string): Promise<DashboardData> {
         (quote) =>
           quote.tenantId === tenantId &&
           (quote.status === "enviado" || quote.status === "rascunho") &&
-          effectiveQuoteStatus(quote) !== "expirado",
+          effectiveQuoteStatus(quote) !== "expirado" &&
+          (!scope.assigneeId || orders.some((order) => order.quoteId === quote.id)),
       ).length,
       overduePayments: payments.filter(
         (payment) =>
           payment.status === "pendente" && new Date(payment.dueDate).getTime() < now.getTime(),
       ).length,
       segments: db.tenants.find((tenant) => tenant.id === tenantId)?.segments ?? ["estofados"],
-      customersCount: db.customers.filter(
-        (customer) => customer.tenantId === tenantId && !customer.deletedAt,
-      ).length,
+      customersCount: scope.assigneeId
+        ? new Set(orders.map((order) => order.customerId)).size
+        : db.customers.filter(
+            (customer) => customer.tenantId === tenantId && !customer.deletedAt,
+          ).length,
       equipmentCount,
       activeContracts: activeContracts.length,
       contractMrrCents,
@@ -793,7 +899,10 @@ export async function getDashboard(tenantId: string): Promise<DashboardData> {
           return {
             label,
             value: db.appointments.filter(
-              (appointment) => appointment.tenantId === tenantId && dateKey(appointment.startsAt) === key,
+              (appointment) =>
+                appointment.tenantId === tenantId &&
+                dateKey(appointment.startsAt) === key &&
+                (!scope.assigneeId || appointment.assigneeId === scope.assigneeId),
             ).length,
             today: key === todayKey,
           };

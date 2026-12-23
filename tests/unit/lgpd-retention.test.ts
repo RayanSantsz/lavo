@@ -51,17 +51,48 @@ describe("retenção e expurgo LGPD", () => {
       updatedAt: daysAgo(50),
     });
     const photoKey = `${tenantId}/${order.id}/antes.jpg`;
-    db.photos.push({
-      id: "ph_lgpd_test",
-      tenantId,
-      workOrderId: order.id,
-      kind: "antes",
-      key: photoKey,
-      contentType: "image/jpeg",
-      size: 10,
-      createdAt: daysAgo(40),
-      createdBy: customer.createdBy,
-    });
+    db.photos.push(
+      {
+        id: "ph_lgpd_test",
+        tenantId,
+        workOrderId: order.id,
+        kind: "antes",
+        key: photoKey,
+        contentType: "image/jpeg",
+        size: 10,
+        createdAt: daysAgo(40),
+        createdBy: customer.createdBy,
+      },
+      {
+        id: "ph_lgpd_equipment",
+        tenantId,
+        equipmentId: db.equipment.find(
+          (entry) => entry.tenantId === tenantId && entry.customerId === customer.id,
+        )?.id ?? "eqp_lgpd_test",
+        kind: "detalhe",
+        key: `${tenantId}/equipment/detalhe.jpg`,
+        contentType: "image/jpeg",
+        size: 10,
+        createdAt: daysAgo(40),
+        createdBy: customer.createdBy,
+      },
+    );
+    if (!db.equipment.some((entry) => entry.tenantId === tenantId && entry.customerId === customer.id)) {
+      db.equipment.push({
+        id: "eqp_lgpd_test",
+        tenantId,
+        customerId: customer.id,
+        siteId: "site_lgpd_test",
+        type: "split_hi_wall",
+        brand: "Teste",
+        model: "X",
+        btu: 9000,
+        status: "ativo",
+        createdAt: daysAgo(50),
+        updatedAt: daysAgo(50),
+        createdBy: customer.createdBy,
+      });
+    }
     db.auditLogs.push(
       {
         id: "aud_pii",
@@ -101,6 +132,16 @@ describe("retenção e expurgo LGPD", () => {
         entityId: "pay_other2",
         createdAt: daysAgo(365 * 6),
       },
+      {
+        id: "aud_reason",
+        tenantId,
+        actorId: customer.createdBy,
+        action: "quote.approved",
+        entity: "Quote",
+        entityId: quote?.id ?? "qte_x",
+        after: { status: "aprovado", approver: "Maria Souza", reason: "Cliente aprovou no portão" },
+        createdAt: daysAgo(5),
+      },
     );
     const paymentsBefore = db.payments.length;
 
@@ -123,6 +164,7 @@ describe("retenção e expurgo LGPD", () => {
     }
     expect(db.sites.some((site) => site.id === "site_lgpd_test")).toBe(false);
     expect(db.photos.some((photo) => photo.id === "ph_lgpd_test")).toBe(false);
+    expect(db.photos.some((photo) => photo.id === "ph_lgpd_equipment")).toBe(false);
     expect(report.removedPhotos).toContain(photoKey);
     expect(db.payments.length).toBe(paymentsBefore);
 
@@ -130,6 +172,10 @@ describe("retenção e expurgo LGPD", () => {
     expect(scrubbed?.before).not.toHaveProperty("name");
     expect(scrubbed?.before).not.toHaveProperty("phone");
     expect(scrubbed?.after).toMatchObject({ changedFields: ["phone"] });
+    const scrubbedReason = db.auditLogs.find((log) => log.id === "aud_reason");
+    expect(scrubbedReason?.after).toEqual({ status: "aprovado" });
+    expect(JSON.stringify(scrubbedReason ?? {})).not.toContain("Maria Souza");
+    expect(JSON.stringify(scrubbedReason ?? {})).not.toContain("Cliente aprovou");
     expect(db.auditLogs.some((log) => log.id === "aud_old")).toBe(false);
     expect(db.auditLogs.some((log) => log.id === "aud_fin_3y")).toBe(true);
     expect(db.auditLogs.some((log) => log.id === "aud_fin_6y")).toBe(false);
