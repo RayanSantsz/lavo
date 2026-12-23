@@ -36,7 +36,7 @@ export function Topbar({
   const total = alerts.reduce((sum, alert) => sum + alert.count, 0);
 
   return (
-    <header className="relative z-sticky flex h-[68px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-sticky flex h-[68px] items-center gap-3 border-b border-border/70 bg-canvas/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
       <button
         type="button"
         onClick={onOpenMenu}

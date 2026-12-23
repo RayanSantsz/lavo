@@ -1,0 +1,685 @@
+/* =============================================================================
+   Lavô — efeitos, movimento e interações
+   Referência: README-LAVO (tokens, keyframes e estados adaptados à paleta Lavô).
+   Todos os tempos, curvas, cores e raios vêm de styles/tokens.css.
+   ========================================================================== */
+
+/* ---------- Ripple de água (elementos com [data-ripple]) ------------------- */
+.lv-ripple {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+  background: currentColor;
+  opacity: 0;
+  transform: scale(0);
+  animation: lv-ripple var(--duration-ripple) var(--ease-out);
+}
+
+.lv-ripple::after {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  opacity: 0.6;
+}
+
+@keyframes lv-ripple {
+  from {
+    transform: scale(0);
+    opacity: 0.28;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* O botão carregando não fica esmaecido como o desabilitado comum. */
+.lv-btn-loading:disabled {
+  opacity: 1;
+}
+
+/* ---------- Bolhas de espuma (loader e botão carregando) ------------------ */
+.lv-foam {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.lv-foam i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--r-pill);
+  border: 1.6px solid currentColor;
+  animation: lv-bubble 1200ms var(--ease-in-out) infinite;
+}
+
+.lv-foam i:nth-child(2) {
+  width: 9px;
+  height: 9px;
+  animation-delay: 160ms;
+}
+
+.lv-foam i:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+.lv-foam--btn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: inherit;
+}
+
+.lv-foam--lg {
+  height: 36px;
+  gap: 8px;
+}
+
+.lv-foam--lg i {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+
+.lv-foam--lg i:nth-child(2) {
+  width: 18px;
+  height: 18px;
+}
+
+@keyframes lv-bubble {
+  0%,
+  100% {
+    transform: translateY(0) scale(0.85);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(-7px) scale(1);
+    opacity: 1;
+  }
+}
+
+/* ---------- Skeleton "rodo" (faixa de brilho que limpa a tela) ------------ */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  border-radius: var(--r-field);
+  background: var(--surface-sunken);
+  background-image: none;
+  animation: none;
+  min-height: 12px;
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -30%;
+  width: 30%;
+  background: linear-gradient(90deg, transparent 0%, var(--foam) 70%, var(--foam-strong) 96%, transparent 100%);
+  animation: lv-squeegee 1400ms var(--ease-in-out) infinite;
+}
+
+@keyframes lv-squeegee {
+  from {
+    left: -30%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+/* ---------- Selos de status (ponto) --------------------------------------- */
+.lv-dot--hollow {
+  background: transparent !important;
+  border: 1.5px solid currentColor;
+  width: 9px !important;
+  height: 9px !important;
+}
+
+.lv-dot--drip {
+  width: 9px !important;
+  height: 9px !important;
+  border-radius: 50% 0 50% 50% !important;
+  transform: rotate(-45deg);
+  animation: lv-drip 1600ms var(--ease-in-out) infinite;
+}
+
+.lv-dot--diamond {
+  border-radius: 2px !important;
+  transform: rotate(45deg);
+}
+
+.lv-dot--check,
+.lv-dot--cancel {
+  background: transparent !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: auto !important;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lv-dot--check::before {
+  content: "✓";
+}
+
+.lv-dot--cancel::before {
+  content: "×";
+  font-size: 14px;
+}
+
+@keyframes lv-drip {
+  0%,
+  100% {
+    transform: rotate(-45deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-45deg) translate(1.5px, 1.5px) scale(0.85);
+  }
+}
+
+/* ---------- Progresso "nível d'água" (listras correndo) ------------------- */
+.lv-step-bar {
+  position: relative;
+  overflow: hidden;
+  transition: width var(--duration-slow) var(--ease-out), background-color var(--duration-base);
+}
+
+.lv-step-bar--current::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    115deg,
+    transparent 0 10px,
+    var(--foam-strong) 10px 13px,
+    transparent 13px 26px
+  );
+  opacity: 0.55;
+  animation: lv-flow 1800ms linear infinite;
+}
+
+@keyframes lv-flow {
+  from {
+    transform: translateX(-26px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* ---------- Toast ---------------------------------------------------------- */
+.lv-toasts {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: var(--z-toast);
+  display: grid;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.lv-toasts > * {
+  pointer-events: auto;
+}
+
+.lv-toast {
+  position: relative;
+  overflow: hidden;
+  width: min(360px, calc(100vw - 32px));
+  animation: lv-toast-in var(--duration-base) var(--ease-out) both;
+}
+
+.lv-toast--success::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40%;
+  width: 30%;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent, var(--foam) 50%, transparent);
+  opacity: 0.8;
+  animation: lv-shine 900ms var(--ease-out) 200ms 1 both;
+}
+
+.lv-toast__bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: currentColor;
+  transform-origin: left;
+  animation: lv-drain 5000ms linear forwards;
+}
+
+.lv-toast:hover .lv-toast__bar,
+.lv-toast:focus-within .lv-toast__bar {
+  animation-play-state: paused;
+}
+
+@keyframes lv-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lv-shine {
+  from {
+    left: -40%;
+  }
+  to {
+    left: 120%;
+  }
+}
+
+@keyframes lv-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Gaveta aberta no desktop: o toast sai da frente do rodapé de ações. */
+@media (min-width: 961px) {
+  body:has(.lv-drawer) .lv-toasts {
+    right: calc(380px + 24px);
+  }
+}
+
+@media (max-width: 960px) {
+  .lv-toasts {
+    left: 16px;
+    right: 16px;
+    top: calc(68px + 12px);
+    bottom: auto;
+  }
+
+  .lv-toast {
+    width: auto;
+  }
+}
+
+/* ---------- Modal e gaveta ------------------------------------------------- */
+.lv-modal {
+  animation: lv-pop-center var(--duration-slow) var(--ease-out) both;
+}
+
+@keyframes lv-pop-center {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.lv-drawer {
+  animation: lv-slide-right var(--duration-slow) var(--ease-out) both;
+}
+
+.lv-drawer--left {
+  animation-name: lv-slide-left;
+}
+
+@keyframes lv-slide-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes lv-slide-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ---------- Alternador de tema (ícone gira ao trocar) --------------------- */
+.lv-theme-icon {
+  display: inline-flex;
+  animation: lv-theme-turn var(--duration-slow) var(--ease-out);
+}
+
+@keyframes lv-theme-turn {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Cartão de veículo / kanban ------------------------------------ */
+.lv-vcard {
+  transition: box-shadow var(--duration-base), transform var(--duration-base) var(--ease-out);
+}
+
+.lv-vcard:hover {
+  box-shadow: var(--elev-2);
+  transform: translateY(-2px);
+}
+
+.lv-vcard.is-ready {
+  box-shadow: var(--elev-glow), var(--elev-1);
+  border-color: var(--success);
+}
+
+/* ---------- Estado vazio: bolhas flutuantes ------------------------------- */
+.lv-empty-art {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lv-empty-bubble {
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  opacity: 0.45;
+  pointer-events: none;
+  animation: lv-float 3200ms var(--ease-in-out) infinite;
+}
+
+.lv-empty-bubble--1 {
+  right: -14px;
+  top: -8px;
+  width: 10px;
+  height: 10px;
+}
+
+.lv-empty-bubble--2 {
+  left: -12px;
+  bottom: -6px;
+  width: 7px;
+  height: 7px;
+  animation-delay: 600ms;
+}
+
+.lv-empty-bubble--3 {
+  right: -6px;
+  bottom: -12px;
+  width: 6px;
+  height: 6px;
+  animation-delay: 1200ms;
+}
+
+@keyframes lv-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* ---------- Shell e sidebar: recolhimento suave + ondas ------------------- */
+@media (min-width: 60rem) {
+  .lv-shell {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    transition: grid-template-columns var(--duration-slow) var(--ease-out);
+  }
+
+  .lv-shell[data-collapsed="true"] {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+}
+
+.lv-shell__main {
+  min-width: 0;
+}
+
+.lv-sidebar {
+  --side-item-h: clamp(28px, calc((100dvh - 220px) / 14), 44px);
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
+  transition: padding var(--duration-slow) var(--ease-out);
+}
+
+.lv-side-nav {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.lv-side-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.lv-sidebar.is-collapsed {
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
+}
+
+.lv-sidebar__brand {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: clamp(48px, 8vh, 80px);
+  padding: 0 var(--space-3);
+  transition: gap var(--duration-slow) var(--ease-out), padding var(--duration-slow) var(--ease-out);
+}
+
+.lv-sidebar.is-collapsed .lv-sidebar__brand {
+  justify-content: center;
+  gap: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.lv-side-label {
+  display: inline-block;
+  max-width: 170px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width var(--duration-slow) var(--ease-out),
+    opacity var(--duration-base) var(--ease-out);
+}
+
+.lv-sidebar.is-collapsed .lv-side-label {
+  max-width: 0;
+  opacity: 0;
+}
+
+.lv-side-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--side-item-h);
+  min-height: var(--side-item-h);
+  padding: 0 var(--space-3);
+  border-radius: var(--r-field);
+  color: var(--sidebar-text);
+  text-decoration: none;
+  font-weight: 500;
+  line-height: 1.25;
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast),
+    gap var(--duration-slow) var(--ease-out),
+    padding var(--duration-slow) var(--ease-out);
+}
+
+.lv-side-item:hover {
+  background: var(--sidebar-hover);
+  color: #fff;
+}
+
+.lv-side-item[aria-current="page"] {
+  background: var(--sidebar-active);
+  color: #fff;
+  font-weight: 600;
+}
+
+.lv-side-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: calc(-1 * var(--space-3));
+  top: calc((var(--side-item-h) - 20px) / 2);
+  width: 6px;
+  height: 20px;
+  border-radius: 0 var(--r-pill) var(--r-pill) 0;
+  background: var(--accent-bright);
+}
+
+.lv-sidebar.is-collapsed .lv-side-item {
+  justify-content: center;
+  gap: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.lv-sidebar.is-collapsed .lv-side-item[aria-current="page"]::before {
+  display: none;
+}
+
+.lv-sidebar.is-collapsed .lv-side-hide {
+  display: none;
+}
+
+.lv-sidebar__footer {
+  position: relative;
+  z-index: 1;
+  padding-bottom: 12px;
+}
+
+.lv-side-waves {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  height: 78px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lv-side-wave {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 200%;
+  height: 78px;
+  display: block;
+  will-change: transform;
+}
+
+@media (max-height: 700px) {
+  .lv-sidebar {
+    --side-item-h: clamp(26px, calc((100dvh - 196px) / 14), 44px);
+  }
+
+  .lv-sidebar__brand {
+    height: 48px;
+  }
+
+  .lv-sidebar__footer {
+    padding-bottom: 6px;
+  }
+}
+
+.lv-side-wave--front {
+  animation: lv-side-wave 14s linear infinite;
+}
+
+.lv-side-wave--front path {
+  fill: var(--sidebar-active);
+}
+
+.lv-side-wave--back {
+  animation: lv-side-wave 22s linear infinite reverse;
+}
+
+.lv-side-wave--back path {
+  fill: var(--accent-bright);
+  opacity: 0.12;
+}
+
+@keyframes lv-side-wave {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- Movimento reduzido: tudo para -------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .lv-ripple,
+  .lv-foam i,
+  .skeleton::after,
+  .lv-dot--drip,
+  .lv-step-bar--current::after,
+  .lv-toast,
+  .lv-toast--success::after,
+  .lv-toast__bar,
+  .lv-modal,
+  .lv-drawer,
+  .lv-theme-icon,
+  .lv-empty-bubble,
+  .lv-side-wave {
+    animation: none !important;
+  }
+
+  .lv-ripple,
+  .lv-toast--success::after,
+  .lv-empty-bubble {
+    display: none;
+  }
+
+  .skeleton::after {
+    left: 35%;
+    opacity: 0.5;
+  }
+
+  .lv-vcard,
+  .lv-sidebar,
+  .lv-sidebar__brand,
+  .lv-side-label,
+  .lv-side-item,
+  .lv-shell {
+    transition: none !important;
+  }
+}

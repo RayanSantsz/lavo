@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import "@/styles/globals.css";
+import { RippleProvider } from "@/components/ui/ripple-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { getThemePreference } from "@/server/theme";
 import { messages } from "@/messages/pt-BR";
@@ -44,6 +45,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         >
           Pular para o conteúdo
         </a>
+        <RippleProvider />
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

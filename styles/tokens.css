@@ -20,15 +20,15 @@
   --text: #082621;
   --text-soft: #50655f;
   --text-muted: #5f746e;
-  --on-primary: #ffffff;
+  --on-primary: #04201d;
 
   /* Marca */
-  --primary: #064d45;
-  --primary-hover: #043e37;
-  --accent: #0c7c6b;
-  --accent-hover: #0a6a5b;
-  --accent-bright: #2fd0b4;
-  --accent-soft: #d9f7f1;
+  --primary: #00cec8;
+  --primary-hover: #00b8b5;
+  --accent: #007a77;
+  --accent-hover: #006664;
+  --accent-bright: #00cec8;
+  --accent-soft: #d2fbf8;
   --panel-dark: #07211e;
 
   /* Navegação (sempre escura) */
@@ -51,7 +51,7 @@
   --tone-warning: #fbf0da;
   --tone-danger: #fbe3df;
   --tone-info: #dcebfd;
-  --tone-accent: #d9f7f1;
+  --tone-accent: #d2fbf8;
   --on-tone-neutral: #50655f;
 
   /* Raio */
@@ -84,12 +84,25 @@
   --elev-1: 0 1px 2px rgb(8 38 33 / 0.04), 0 1px 2px rgb(8 38 33 / 0.03);
   --elev-2: 0 12px 32px -14px rgb(8 38 33 / 0.16), 0 2px 6px rgb(8 38 33 / 0.04);
   --elev-3: 0 30px 70px -22px rgb(8 38 33 / 0.28), 0 6px 18px rgb(8 38 33 / 0.08);
+  --elev-glow: 0 0 0 4px rgb(0 206 200 / 0.28);
 
-  /* Movimento */
+  /* Movimento (referência: README-LAVO — efeitos, transições e interações) */
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-fast: 120ms;
   --dur-base: 200ms;
   --dur-slow: 320ms;
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --duration-ripple: 600ms;
+  --duration-wave: 2400ms;
+
+  /* Espuma, foco e efeitos de água */
+  --foam: #dcfaf8;
+  --foam-strong: #b5f4f1;
+  --focus-ring: #007a77;
 
   /* Camadas */
   --z-sticky: 10;
@@ -123,14 +136,14 @@
   --text: #e8f5f1;
   --text-soft: #a5b8b2;
   --text-muted: #8ca19b;
-  --on-primary: #06231e;
+  --on-primary: #04201d;
 
-  --primary: #e8f5f1;
-  --primary-hover: #f6fffc;
-  --accent: #4fe0c4;
-  --accent-hover: #74ebd4;
-  --accent-bright: #4fe0c4;
-  --accent-soft: #10352d;
+  --primary: #00cec8;
+  --primary-hover: #3ddcd7;
+  --accent: #00cec8;
+  --accent-hover: #4de0db;
+  --accent-bright: #00cec8;
+  --accent-soft: #0b3331;
   --panel-dark: #04100d;
 
   --sidebar: #04100d;
@@ -150,12 +163,17 @@
   --tone-warning: #2d2614;
   --tone-danger: #2e1c19;
   --tone-info: #14263a;
-  --tone-accent: #10352d;
+  --tone-accent: #0b3331;
   --on-tone-neutral: #a5b8b2;
 
   --elev-1: 0 0 0 1px rgb(232 245 241 / 0.03);
   --elev-2: 0 14px 36px -16px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(232 245 241 / 0.04);
   --elev-3: 0 34px 80px -30px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(232 245 241 / 0.06);
+  --elev-glow: 0 0 0 4px rgb(0 206 200 / 0.34);
+
+  --foam: #0b3533;
+  --foam-strong: #124a47;
+  --focus-ring: #00cec8;
 
   --overlay: rgb(0 0 0 / 0.62);
   --on-danger: #160b09;

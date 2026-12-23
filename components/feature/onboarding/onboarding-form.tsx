@@ -43,7 +43,7 @@ export function OnboardingForm({ companyName }: { companyName: string }) {
     <div className="lv-auth__form-wrap">
       <div className="lv-auth__head">
         <p className="lv-eyebrow">Passo 1 de 1</p>
-        <h1>Como sua empresa trabalha?</h1>
+        <h2>Como sua empresa trabalha?</h2>
         <p>
           {companyName}, escolha a operação principal. Isso define o catálogo inicial e os módulos que você verá.
         </p>
@@ -91,11 +91,23 @@ export function OnboardingForm({ companyName }: { companyName: string }) {
 
         <button
           type="submit"
-          className="lv-btn lv-btn--mint lv-auth__submit"
+          data-ripple=""
+          className="lv-btn lv-btn--mint lv-auth__cta lv-auth__submit"
           disabled={!selected || pending}
+          aria-busy={pending || undefined}
         >
-          {pending ? "Preparando seu Lavô…" : "Começar no Lavô"}
-          {!pending ? <ArrowRight size={18} aria-hidden="true" /> : null}
+          {pending ? (
+            <span className="lv-foam lv-foam--btn" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          ) : null}
+          <span className={pending ? "invisible inline-flex items-center gap-2" : "inline-flex items-center gap-2"}>
+            {pending ? "Preparando seu Lavô…" : "Começar no Lavô"}
+            {!pending ? <ArrowRight size={18} aria-hidden="true" /> : null}
+          </span>
+          {pending ? <span className="sr-only">Carregando</span> : null}
         </button>
       </form>
 

@@ -22,28 +22,42 @@ const dotClasses: Record<StatusTone, string> = {
   danger: "bg-danger",
 };
 
+/** Selos de status do Lavô: aguardando (anel), lavagem (gota), produção (losango), pronto (✓), cancelada (×). */
+const statusDotClass: Partial<Record<WorkOrderDisplayStatus, string>> = {
+  orcada: "lv-dot--hollow",
+  em_lavagem: "lv-dot--drip",
+  em_reforma: "lv-dot--diamond",
+  em_manutencao: "lv-dot--diamond",
+  pronta: "lv-dot--check",
+  cancelada: "lv-dot--cancel",
+};
+
 export function Badge({
   tone = "neutral",
   children,
   dot = true,
+  dotClassName,
   className,
   srLabel,
 }: {
   tone?: StatusTone;
   children: ReactNode;
   dot?: boolean;
+  dotClassName?: string;
   className?: string;
   srLabel?: string;
 }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-caption font-semibold leading-none whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-caption leading-none font-semibold whitespace-nowrap",
         toneClasses[tone],
         className,
       )}
     >
-      {dot ? <span aria-hidden="true" className={cn("size-1.5 rounded-pill", dotClasses[tone])} /> : null}
+      {dot ? (
+        <span aria-hidden="true" className={cn("size-1.5 rounded-pill", dotClasses[tone], dotClassName)} />
+      ) : null}
       {srLabel ? <span className="sr-only">{srLabel}: </span> : null}
       {children}
     </span>
@@ -66,6 +80,7 @@ export function StatusBadge({
       className={className}
       srLabel={withSrLabel ? "Status" : undefined}
       dot
+      dotClassName={statusDotClass[status]}
     >
       {config.label}
     </Badge>

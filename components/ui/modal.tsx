@@ -45,7 +45,7 @@ export function Modal({
         <DialogPrimitive.Overlay className="fixed inset-0 z-modal animate-fade-in bg-overlay backdrop-blur-[2px]" />
         <DialogPrimitive.Content
           className={cn(
-            "fixed top-1/2 left-1/2 z-modal max-h-[88vh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-modal border border-border bg-surface p-6 shadow-e3 animate-rise focus:outline-none",
+            "lv-modal fixed top-1/2 left-1/2 z-modal max-h-[88vh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-modal border border-border bg-surface p-6 shadow-e3 focus:outline-none",
             sizes[size],
             className,
           )}

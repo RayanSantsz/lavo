@@ -57,7 +57,7 @@ export function KanbanBoard({
             ) : (
               <ul className="flex flex-col gap-2">
                 {column.items.map((order) => (
-                  <li key={order.id} className="card-surface p-3">
+                  <li key={order.id} className={cn("card-surface lv-vcard p-3", order.status === "pronta" && "is-ready")}>
                     <div className="flex items-start justify-between gap-1.5">
                       <Link href={`/ordens/${order.id}`} className="min-w-0 flex-1 rounded-field">
                         <span className="flex flex-wrap items-center gap-1.5">

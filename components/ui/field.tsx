@@ -8,14 +8,14 @@ import { formatCep, formatCurrencyInput, formatDocument, formatPhoneBR } from "@
 export type Mask = "phone" | "cep" | "document" | "currency";
 
 const inputBase =
-  "w-full rounded-field border border-control-border bg-surface px-3 text-body text-fg transition-fast placeholder:text-fg-muted hover:border-border-strong focus:border-accent focus:outline-2 focus:outline-accent focus:outline-offset-0 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-fg-muted read-only:bg-surface-sunken read-only:text-fg-soft";
+  "w-full rounded-field border border-control-border bg-surface px-3 text-body text-fg transition-fast placeholder:text-fg-muted hover:border-accent focus:border-accent focus:ring-[3px] focus:ring-foam-strong focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-fg-muted read-only:bg-surface-sunken read-only:text-fg-soft";
 
 export function inputClasses({ invalid, valid, className }: { invalid?: boolean; valid?: boolean; className?: string } = {}) {
   return cn(
     inputBase,
     "min-h-11 py-2",
-    invalid && "border-danger focus:border-danger focus:outline-danger",
-    valid && "border-success focus:border-success focus:outline-success",
+    invalid && "border-danger focus:border-danger focus:ring-tone-danger",
+    valid && "border-success focus:border-success focus:ring-tone-success",
     className,
   );
 }

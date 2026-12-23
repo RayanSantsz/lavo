@@ -97,7 +97,7 @@ Navegador
 - **`domain/`** concentra regras puras: permissões, planos, status de OS, cálculo de orçamento e validações.
 - **`server/`** contém a aplicação: server actions, sessão, consultas com escopo de tenant, store e storage.
 - **`app/`** expõe as rotas e os Server Components; **`components/`** guarda UI e componentes de domínio.
-- **`styles/tokens.css`** é a fonte única de cor, tipografia, raio, sombra e espaçamento.
+- **`styles/tokens.css`** é a fonte única de cor, tipografia, raio, sombra, movimento e espaçamento; **`styles/effects.css`** concentra ripple, espuma, skeleton, toasts, modal/gaveta, sidebar e `prefers-reduced-motion`.
 - O `tenantId` vem **somente da sessão**; nunca do corpo da requisição.
 - Toda ação segue `requireActionUser()` → `assertCan(role, action)` → `mutateDb()` → `AuditLog`.
 
@@ -259,7 +259,7 @@ npm run typecheck     # tsc --noEmit
 npm run check:tokens  # guardião do design system
 ```
 
-**Estado atual:** `verify` verde com **354 testes** (7 skipped de integração relational sem staging), `build` de produção concluído e catálogo visual protegido por `check:tokens`. A suíte E2E roda em servidor/banco isolado e cobre o fluxo crítico (login, cliente, orçamento, link público, OS, entrega e financeiro) em desktop e mobile, além do escopo do técnico. O `qa:telas` percorre todas as rotas em 390/768/1440 e grava o relatório em `docs/auditoria/QA-EXECUCAO.md`; o login segue a referência `docs/reference/login-referencia.png`. A SPA em `web/` tem lint, typecheck, testes de UI/guardas e build no CI. Performance: uma leitura por página e `npm run perf:smoke` para medir. LGPD: `/termos`, `/privacidade`, exportação do titular e `scripts/lgpd-expurgo.mjs`; observabilidade em `instrumentation.ts` + `docs/RUNBOOK.md`.
+**Estado atual:** `verify` verde com **395 testes** (7 skipped de integração relational sem staging), `build` de produção concluído e catálogo visual protegido por `check:tokens`. A suíte E2E roda em servidor/banco isolado e cobre o fluxo crítico (login, cliente, orçamento, link público, OS, entrega e financeiro) em desktop e mobile, além do escopo do técnico. O `qa:telas` percorre todas as rotas em 390/768/1440 e grava o relatório em `docs/auditoria/QA-EXECUCAO.md`; o login segue a referência `docs/reference/login-referencia.png`. A SPA em `web/` tem lint, typecheck, testes de UI/guardas e build no CI. Performance: uma leitura por página e `npm run perf:smoke` para medir. LGPD: `/termos`, `/privacidade`, exportação do titular e `scripts/lgpd-expurgo.mjs`; observabilidade em `instrumentation.ts` + `docs/RUNBOOK.md`.
 
 ### O que é testado
 
