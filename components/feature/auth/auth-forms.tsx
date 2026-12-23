@@ -288,13 +288,16 @@ export function SignUpForm() {
             error={state.fieldErrors?.phone?.[0]}
           />
         </div>
-        <PasswordField
+        <Field
           label="Senha"
-          error={state.fieldErrors?.password?.[0]}
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          required
+          hint="Mínimo de 8 caracteres."
           value={values.password}
           onChange={(value) => update("password", value)}
-          autoComplete="new-password"
-          hint="Mínimo de 8 caracteres."
+          error={state.fieldErrors?.password?.[0]}
         />
         <label className="lv-auth__consent">
           <input
