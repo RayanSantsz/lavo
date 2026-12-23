@@ -10,7 +10,7 @@ test.describe("cadastro e onboarding", () => {
     await page.getByLabel("Empresa").fill(`Clima QA ${stamp}`);
     await page.getByLabel("E-mail").fill(email);
     await page.getByLabel("Telefone").fill("(71) 99999-1234");
-    await page.getByLabel("Senha").fill("lavo1234");
+    await page.getByLabel("Senha").fill("Qa!senha-123");
     await page.locator('input[name="consent"]').check();
     await page.getByRole("button", { name: "Criar conta" }).click();
 

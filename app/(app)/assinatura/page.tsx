@@ -180,7 +180,7 @@ export default async function BillingPage() {
           </LinkButton>
           <CancelSubscriptionButton />
         </div>
-        <p className="text-caption text-fg-muted">Valores ilustrativos de demonstração. Cobrança real será conectada ao provedor.</p>
+        <p className="text-caption text-fg-muted">Valores mensais dos planos definidos pela Lavô.</p>
       </div>
     </div>
   );

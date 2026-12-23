@@ -34,18 +34,22 @@ try {
   const client = await pool.connect();
   try {
     const version = await client.query("select version() as version, current_database() as database");
-    await client.query(`
-      create table if not exists lavo_state (
-        id text primary key,
-        data jsonb not null,
-        updated_at timestamptz not null default now()
-      )
-    `);
-    const state = await client.query("select id, updated_at from lavo_state where id = 'main'");
+    // Somente leitura: a criação da tabela é responsabilidade do migrator.
+    const table = await client.query("select to_regclass('public.lavo_state') as name");
+    const state = table.rows[0]?.name
+      ? await client.query("select id, updated_at from lavo_state where id = 'main'")
+      : { rowCount: 0, rows: [] };
     console.log("Postgres OK");
     console.log("database:", version.rows[0]?.database);
     console.log("server:", String(version.rows[0]?.version).split(",")[0]);
-    console.log("lavo_state/main:", state.rowCount ? `existe (${state.rows[0].updated_at.toISOString()})` : "será criado no primeiro acesso");
+    console.log(
+      "lavo_state:",
+      table.rows[0]?.name
+        ? state.rowCount
+          ? `main existe (${state.rows[0].updated_at.toISOString()})`
+          : "tabela existe, main ausente"
+        : "tabela ausente (aplique a migração pelo migrator)",
+    );
   } finally {
     client.release();
   }

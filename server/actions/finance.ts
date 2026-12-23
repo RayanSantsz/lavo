@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { mutateDb } from "@/server/db/store";
+import { mutateDbForTenant } from "@/server/db/store";
 import { requireActionUser } from "@/server/auth/session";
 import { assertCan } from "@/domain/permissions";
 import { paymentFormSchema } from "@/lib/schemas";
@@ -12,6 +12,7 @@ import { parseDateOnly } from "@/server/services/dates";
 import type { Payment } from "@/domain/entities";
 
 export interface PaymentActionState {
+  ok?: boolean;
   error?: string;
   fieldErrors?: Record<string, string[]>;
 }
@@ -32,7 +33,7 @@ export async function markPaymentPaidAction(paymentId: string): Promise<{ error?
 
   let outcome: { error?: string; workOrderId?: string };
   try {
-    outcome = await mutateDb<{ error?: string; workOrderId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; workOrderId?: string }>(user.tenantId, (db) => {
       const payment = db.payments.find((entry) => entry.tenantId === user.tenantId && entry.id === paymentId);
       if (!payment) return { error: "Pagamento não encontrado." };
 
@@ -109,7 +110,7 @@ export async function createPaymentAction(
 
   let outcome: { error?: string; paymentId?: string; workOrderId?: string };
   try {
-    outcome = await mutateDb<{ error?: string; paymentId?: string; workOrderId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; paymentId?: string; workOrderId?: string }>(user.tenantId, (db) => {
       const order = db.workOrders.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === parsed.data.workOrderId,
       );
@@ -166,5 +167,5 @@ export async function createPaymentAction(
     revalidatePath("/entregas");
   }
 
-  return {};
+  return { ok: true };
 }

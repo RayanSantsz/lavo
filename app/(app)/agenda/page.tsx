@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -455,14 +454,6 @@ export default async function SchedulePage({
               </p>
             ) : (
               <>
-                <Image
-                  src="/demo/rota-salvador.jpg"
-                  alt="Mapa ilustrativo da rota da equipe em Salvador"
-                  width={720}
-                  height={360}
-                  className="mt-3 h-40 w-full rounded-card border border-border object-cover sm:h-44"
-                />
-
                 <ol className="mt-4 flex flex-col">
                   {visibleStops.map((stop, index) => {
                     const previousStop = index > 0 ? visibleStops[index - 1] : undefined;

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { DEV_FALLBACK_SECRET, resolveAuthSecret } from "@/server/auth/secret";
-import { demoLoginEnabled } from "@/server/auth/demo";
+import { isLegacySeedPassword, shouldRefuseLegacySeedLogin } from "@/server/auth/legacy-seed";
 import { createRateLimiter, getClientIp } from "@/server/auth/rate-limit";
 import { normalizePublicToken } from "@/server/auth/public-token";
 import { stripImageMetadata } from "@/server/storage/image-metadata";
@@ -43,17 +43,23 @@ describe("segredo de sessão", () => {
   });
 });
 
-describe("login de demonstração", () => {
-  it("fica desligado em produção por padrão", () => {
-    expect(demoLoginEnabled({ NODE_ENV: "production" })).toBe(false);
+describe("credencial legada do seed", () => {
+  it("recusa a senha pública do seed em banco persistente", () => {
+    expect(shouldRefuseLegacySeedLogin("postgres", true)).toBe(true);
+    expect(shouldRefuseLegacySeedLogin("relational", true)).toBe(true);
   });
 
-  it("liga em produção só com decisão explícita", () => {
-    expect(demoLoginEnabled({ NODE_ENV: "production", LAVO_ENABLE_DEMO: "1" })).toBe(true);
+  it("permite o fixture local de testes (provider file)", () => {
+    expect(shouldRefuseLegacySeedLogin("file", true)).toBe(false);
   });
 
-  it("fica ligado em desenvolvimento", () => {
-    expect(demoLoginEnabled({ NODE_ENV: "development" })).toBe(true);
+  it("não afeta quem tem senha própria", () => {
+    expect(shouldRefuseLegacySeedLogin("postgres", false)).toBe(false);
+  });
+
+  it("reconhece exatamente a senha pública do seed", () => {
+    expect(isLegacySeedPassword("lavo1234", "lavo1234")).toBe(true);
+    expect(isLegacySeedPassword("outra-senha", "lavo1234")).toBe(false);
   });
 });
 
@@ -217,6 +223,7 @@ describe("cabeçalhos de segurança", () => {
     expect(csp).toContain("script-src 'self' 'unsafe-inline'");
     expect(csp).not.toContain("unsafe-eval");
     expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("frame-src 'self' https://www.google.com");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("upgrade-insecure-requests");
     expect(hsts).toContain("max-age=31536000");

@@ -10,6 +10,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Download,
   FileText,
   Home,
   ImageIcon,
@@ -19,7 +20,6 @@ import {
   Pencil,
   Phone,
   Plus,
-  Quote as QuoteIcon,
   Sofa,
   Star,
   Truck,
@@ -39,6 +39,7 @@ import { Table, TableWrap, TBody, TD, TH, THead, TR } from "@/components/ui/tabl
 import { EmptyState } from "@/components/ui/states";
 import { DeleteCustomerButton } from "@/components/feature/customers/delete-customer";
 import { CustomerMenu } from "@/components/feature/customers/customer-menu";
+import { AddressMap } from "@/components/feature/maps/address-map";
 import { formatBRL, formatDate, formatDateTime, initials } from "@/lib/format";
 import { formatDocument, formatPhoneBR, onlyDigits } from "@/lib/masks";
 import { cn } from "@/lib/cn";
@@ -126,7 +127,6 @@ export default async function CustomerDetailPage({
 
   const lastServiceAt = latestOrder?.createdAt;
   const isRecurring = orders.length + quotes.length >= 2;
-  const isDemoProfile = customer.name.toLowerCase().includes("fernanda");
 
   const preferenceText =
     [latestOrder?.piecesLabel, customer.notes?.trim()].filter(Boolean).join(" · ") ||
@@ -201,22 +201,12 @@ export default async function CustomerDetailPage({
       <Card className="p-4 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            {isDemoProfile ? (
-              <Image
-                src="/demo/cliente-fernanda.jpg"
-                alt={`Foto de ${customer.name}`}
-                width={112}
-                height={112}
-                className="size-20 shrink-0 rounded-pill border border-border object-cover sm:size-24"
-              />
-            ) : (
-              <span
-                className="flex size-20 shrink-0 items-center justify-center rounded-pill bg-accent-soft text-title font-extrabold text-accent sm:size-24"
-                aria-hidden="true"
-              >
-                {initials(customer.name)}
-              </span>
-            )}
+            <span
+              className="flex size-20 shrink-0 items-center justify-center rounded-pill bg-accent-soft text-title font-extrabold text-accent sm:size-24"
+              aria-hidden="true"
+            >
+              {initials(customer.name)}
+            </span>
 
             <div className="min-w-0">
               <h2 className="text-title font-extrabold text-fg">{customer.name}</h2>
@@ -278,6 +268,17 @@ export default async function CustomerDetailPage({
               >
                 Novo orçamento
               </LinkButton>
+            ) : null}
+            {canWrite ? (
+              <a
+                href={`/api/clientes/${customer.id}/exportar`}
+                aria-label="Exportar dados do cliente (LGPD)"
+                title="Exportar dados do cliente (LGPD)"
+                download
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-field border border-control-border bg-surface text-fg-soft transition-fast hover:bg-surface-hover hover:text-fg"
+              >
+                <Download className="size-4" strokeWidth={1.8} aria-hidden="true" />
+              </a>
             ) : null}
             <CustomerMenu
               customerId={customer.id}
@@ -401,6 +402,19 @@ export default async function CustomerDetailPage({
                   ) : null}
                 </div>
               </Card>
+
+              {customer.address ? (
+                <Card className="p-4">
+                  <h2 className="flex items-center gap-2 text-heading font-bold text-fg">
+                    <MapPin className="size-4 text-fg-soft" strokeWidth={1.8} aria-hidden="true" />
+                    Localização
+                  </h2>
+                  <p className="mt-1 text-caption text-fg-soft">
+                    {customer.address.street}, {customer.address.number} · {customer.address.district}
+                  </p>
+                  <AddressMap address={customer.address} className="mt-3" height={196} />
+                </Card>
+              ) : null}
 
               {showClimatizacao ? (
                 <Card className="p-4">
@@ -580,36 +594,14 @@ export default async function CustomerDetailPage({
                   <Star className="size-4 text-fg-soft" strokeWidth={1.8} aria-hidden="true" />
                   Satisfação
                 </h2>
-                {isDemoProfile ? (
-                  <>
-                    <div className="mt-2 flex items-baseline gap-2">
-                      <p className="text-display font-extrabold text-fg tabular">5.0</p>
-                      <span className="flex items-center gap-0.5" aria-label="5 de 5 estrelas">
-                        {Array.from({ length: 5 }).map((_, index) => (
-                          <Star key={index} className="size-4 fill-accent text-accent" aria-hidden="true" />
-                        ))}
-                      </span>
-                    </div>
-                    <div className="mt-3 rounded-field bg-accent-soft p-3">
-                      <QuoteIcon className="size-4 text-accent" strokeWidth={1.8} aria-hidden="true" />
-                      <p className="mt-1 text-body text-fg">
-                        Serviço impecável! O sofá ficou como novo, a equipe foi pontual, cuidadosa e muito atenciosa.
-                      </p>
-                      <p className="mt-2 text-caption text-fg-soft">
-                        {customer.name} · avaliação de demonstração
-                      </p>
-                    </div>
-                  </>
-                ) : (
-                  <div className="mt-3 rounded-field border border-dashed border-border px-3 py-6 text-center">
-                    <Star className="mx-auto size-5 text-fg-muted" strokeWidth={1.8} aria-hidden="true" />
-                    <p className="mt-2 text-body font-semibold text-fg">Ainda sem avaliação</p>
-                    <p className="text-caption text-fg-soft">
-                      A satisfação é coletada depois da entrega. Envie o link de avaliação pelo WhatsApp quando a OS for
-                      concluída.
-                    </p>
-                  </div>
-                )}
+                <div className="mt-3 rounded-field border border-dashed border-border px-3 py-6 text-center">
+                  <Star className="mx-auto size-5 text-fg-muted" strokeWidth={1.8} aria-hidden="true" />
+                  <p className="mt-2 text-body font-semibold text-fg">Ainda sem avaliação</p>
+                  <p className="text-caption text-fg-soft">
+                    A satisfação é coletada depois da entrega. Envie o link de avaliação pelo WhatsApp quando a OS for
+                    concluída.
+                  </p>
+                </div>
               </Card>
             </div>
 
@@ -640,13 +632,10 @@ export default async function CustomerDetailPage({
                           className="aspect-[4/3] w-full object-cover"
                         />
                       ) : (
-                        <Image
-                          src="/demo/antes-cliente.jpg"
-                          alt="Sofá antes da limpeza (imagem de demonstração)"
-                          width={640}
-                          height={420}
-                          className="aspect-[4/3] w-full object-cover"
-                        />
+                        <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 bg-surface-sunken px-3 text-center text-caption text-fg-muted">
+                          <ImageIcon className="size-5" aria-hidden="true" />
+                          Sem foto de antes
+                        </div>
                       )}
                       <figcaption className="absolute bottom-2 left-2 rounded-pill bg-fg/85 px-2.5 py-1 text-caption font-semibold text-canvas">
                         Antes
@@ -663,13 +652,10 @@ export default async function CustomerDetailPage({
                           className="aspect-[4/3] w-full object-cover"
                         />
                       ) : (
-                        <Image
-                          src="/demo/depois-cliente.jpg"
-                          alt="Sofá depois da limpeza (imagem de demonstração)"
-                          width={640}
-                          height={420}
-                          className="aspect-[4/3] w-full object-cover"
-                        />
+                        <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 bg-surface-sunken px-3 text-center text-caption text-fg-muted">
+                          <ImageIcon className="size-5" aria-hidden="true" />
+                          Sem foto de depois
+                        </div>
                       )}
                       <figcaption className="absolute bottom-2 left-2 rounded-pill bg-accent px-2.5 py-1 text-caption font-semibold text-on-primary">
                         Depois
@@ -679,7 +665,7 @@ export default async function CustomerDetailPage({
                   <p className="mt-2 text-caption text-fg-muted">
                     {hasRealPhotos
                       ? "Fotos anexadas na OS mais recente."
-                      : "Imagens de demonstração. As fotos reais aparecem quando a equipe anexa antes e depois na OS."}
+                      : "As fotos reais aparecem quando a equipe anexa antes e depois na OS."}
                   </p>
                 </>
               ) : (
@@ -854,8 +840,8 @@ export default async function CustomerDetailPage({
             <EmptyState
               compact
               icon={ImageIcon}
-              title="Nenhum anexo real"
-              description="As fotos enviadas na OS aparecem aqui. Neste cliente, apenas imagens de demonstração estão disponíveis."
+              title="Nenhum anexo"
+              description="As fotos enviadas nas ordens de serviço aparecem aqui."
               className="mt-4 border-0 shadow-none"
             />
           )}

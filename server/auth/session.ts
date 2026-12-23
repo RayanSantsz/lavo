@@ -4,7 +4,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import type { Role, SessionUser } from "@/domain/entities";
-import { readDb } from "@/server/db/store";
+import { readDbForTenant } from "@/server/db/store";
+import { TenantSnapshotError } from "@/server/db/relational/writer";
 import {
   SESSION_AUDIENCE,
   SESSION_COOKIE_NAME,
@@ -23,10 +24,11 @@ interface SessionPayload {
   sub: string;
   tenantId: string;
   role: Role;
+  sv: number;
 }
 
 export async function createSession(user: SessionUser) {
-  const token = await new SignJWT({ tenantId: user.tenantId, role: user.role })
+  const token = await new SignJWT({ tenantId: user.tenantId, role: user.role, sv: user.sessionVersion ?? 0 })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(user.id)
     .setIssuer(SESSION_ISSUER)
@@ -47,6 +49,15 @@ export async function createSession(user: SessionUser) {
 
 export async function destroySession() {
   const store = await cookies();
+  // `delete` sozinho nem sempre emite Set-Cookie em server action com redirect;
+  // o set explícito com maxAge 0 garante a remoção no navegador.
+  store.set(SESSION_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 0,
+  });
   store.delete(SESSION_COOKIE_NAME);
 }
 
@@ -61,7 +72,8 @@ async function readSession(): Promise<SessionPayload | null> {
       audience: SESSION_AUDIENCE,
     });
     if (!payload.sub || typeof payload.tenantId !== "string" || !isRole(payload.role)) return null;
-    return { sub: payload.sub, tenantId: payload.tenantId, role: payload.role };
+    const sv = typeof payload.sv === "number" ? payload.sv : 0;
+    return { sub: payload.sub, tenantId: payload.tenantId, role: payload.role, sv };
   } catch {
     return null;
   }
@@ -71,15 +83,25 @@ async function readSession(): Promise<SessionPayload | null> {
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const session = await readSession();
   if (!session) return null;
-  const db = await readDb();
+  let db;
+  try {
+    db = await readDbForTenant(session.tenantId);
+  } catch (error) {
+    // Token assinado para tenant removido/inexistente: sessão inválida, não 500.
+    if (error instanceof TenantSnapshotError) return null;
+    throw error;
+  }
   const user = db.users.find((entry) => entry.id === session.sub && entry.active);
   if (!user || user.tenantId !== session.tenantId) return null;
+  // Logout e troca de senha incrementam a versão e derrubam tokens antigos.
+  if ((user.sessionVersion ?? 0) !== session.sv) return null;
   return {
     id: user.id,
     tenantId: user.tenantId,
     name: user.name,
     email: user.email,
     role: user.role,
+    sessionVersion: user.sessionVersion ?? 0,
   };
 });
 

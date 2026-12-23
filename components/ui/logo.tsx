@@ -4,13 +4,13 @@ import { cn } from "@/lib/cn";
 interface LogoMarkProps {
   className?: string;
   size?: number;
-  /** Quando true, desenha o tile de app (fundo primÃ¡rio, raio 14). */
+  /** Quando true, desenha o tile de app (fundo primário, raio 14). */
   tile?: boolean;
 }
 
 /**
- * Novo sÃ­mbolo do LavÃ´: sofÃ¡ com a gota d'Ã¡gua.
- * O arquivo Ã© o recorte transparente da marca oficial.
+ * Novo símbolo do Lavô: sofá com a gota d'água.
+ * O arquivo é o recorte transparente da marca oficial.
  */
 export function LogoMark({ className, size = 28, tile = false }: LogoMarkProps) {
   if (tile) {
@@ -57,7 +57,7 @@ export function Logo({ className, compact = false }: { className?: string; compa
           compact ? "text-title" : "text-brand leading-none",
         )}
       >
-        LavÃ´
+        Lavô
       </span>
     </span>
   );

@@ -18,3 +18,4 @@ storage/uploads
 
 .vercel
 .env*
+!web/.env.example

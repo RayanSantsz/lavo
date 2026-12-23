@@ -28,7 +28,8 @@ export function buildSecurityHeaders({ production }: SecurityHeaderOptions): Sec
     "font-src 'self' data:",
     "connect-src 'self' https://viacep.com.br https://brasilapi.com.br",
     "frame-ancestors 'none'",
-    "frame-src 'none'",
+    // O mapa do Google Maps é um iframe; o resto continua bloqueado.
+    "frame-src 'self' https://www.google.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

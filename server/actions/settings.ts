@@ -2,7 +2,7 @@
 
 import { randomBytes, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { mutateDb } from "@/server/db/store";
+import { mutateDbForTenant } from "@/server/db/store";
 import { requireActionUser } from "@/server/auth/session";
 import { assertCan } from "@/domain/permissions";
 import { catalogItemSchema, inviteUserSchema, tenantSettingsSchema } from "@/lib/schemas";
@@ -46,7 +46,7 @@ export async function updateTenantAction(
 
   let outcome: { error?: string };
   try {
-    outcome = await mutateDb<{ error?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string }>(user.tenantId, (db) => {
       const tenant = db.tenants.find((entry) => entry.id === user.tenantId);
       if (!tenant) return { error: "Empresa não encontrada." };
 
@@ -119,7 +119,7 @@ export async function createCatalogItemAction(
 
   let outcome: { error?: string; itemId?: string };
   try {
-    outcome = await mutateDb<{ error?: string; itemId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; itemId?: string }>(user.tenantId, (db) => {
       const duplicated = db.catalog.find(
         (entry) =>
           entry.tenantId === user.tenantId &&
@@ -197,7 +197,7 @@ export async function inviteUserAction(
 
   let outcome: { error?: string; userId?: string };
   try {
-    outcome = await mutateDb<{ error?: string; userId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; userId?: string }>(user.tenantId, (db) => {
       // Só o proprietário cria outro proprietário (evita escalada de privilégio).
       if (parsed.data.role === "owner" && user.role !== "owner") {
         return { error: "Apenas o proprietário pode convidar outro proprietário." };
@@ -250,7 +250,7 @@ export async function inviteUserAction(
       return { userId: created.id };
     });
   } catch (error) {
-    console.error("[settings:invite]", error);
+    console.error("[settings:invite]", error instanceof Error ? error.message : "erro desconhecido");
     return { error: "Não foi possível criar o usuário. Tente novamente." };
   }
 
@@ -276,7 +276,7 @@ export async function changePlanAction(
 
   let outcome: { error?: string; plan?: PlanCode };
   try {
-    outcome = await mutateDb<{ error?: string; plan?: PlanCode }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; plan?: PlanCode }>(user.tenantId, (db) => {
       const subscription = db.subscriptions.find((entry) => entry.tenantId === user.tenantId);
       if (!subscription) return { error: "Assinatura não encontrada." };
       if (subscription.plan === target) return { plan: subscription.plan };
@@ -338,7 +338,7 @@ export async function updateSegmentsAction(
   const nowIso = new Date().toISOString();
   let outcome: { error?: string };
   try {
-    outcome = await mutateDb<{ error?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string }>(user.tenantId, (db) => {
       const tenant = db.tenants.find((entry) => entry.id === user.tenantId);
       if (!tenant) return { error: "Empresa não encontrada." };
       const before = { segments: tenant.segments ?? ["estofados"] };
@@ -401,7 +401,7 @@ export async function addAcCatalogTemplateAction(): Promise<{ error?: string; ad
   const nowIso = new Date().toISOString();
   let outcome: { error?: string; added?: number };
   try {
-    outcome = await mutateDb<{ error?: string; added?: number }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; added?: number }>(user.tenantId, (db) => {
       const existing = new Set(
         db.catalog
           .filter((entry) => entry.tenantId === user.tenantId)

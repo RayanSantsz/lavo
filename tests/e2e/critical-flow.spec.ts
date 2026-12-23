@@ -4,11 +4,12 @@ import { expect, test } from "@playwright/test";
  * Fluxo crítico do Lavô: entrar -> cliente -> orçamento -> link público ->
  * aprovação -> OS -> etapas -> entrega.
  *
- * A base é o seed de demonstração (tenant Lavô Serviços). O teste cria um
+ * A base é o fixture local de testes (tenant Lavô Serviços). O teste cria um
  * cliente novo por execução; rode `npm run db:seed` para limpar a base.
  */
 
-const DEMO_EMAIL = "marcos@lavo.com.br";
+const QA_EMAIL = "marcos@lavo.com.br";
+const QA_PASSWORD = "lavo1234";
 
 test.describe("autenticação", () => {
   test("senha errada mostra erro sem entrar", async ({ page }) => {
@@ -22,9 +23,11 @@ test.describe("autenticação", () => {
     await expect(page).toHaveURL(/\/entrar/);
   });
 
-  test("login demo leva ao dashboard", async ({ page }) => {
+  test("login leva ao dashboard", async ({ page }) => {
     await page.goto("/entrar");
-    await page.getByRole("button", { name: /Entrar como demo/i }).click();
+    await page.getByLabel("E-mail").fill(QA_EMAIL);
+    await page.locator('input[name="password"]').fill(QA_PASSWORD);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
 
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("heading", { level: 1, name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
@@ -39,9 +42,11 @@ test.describe("fluxo crítico: cliente → orçamento → OS → entrega", () =>
     const customerName = `Ana QA ${testInfo.project.name} ${stamp}`;
     const customerPhone = `(71) 9${String(stamp).slice(-8)}`;
 
-    // 1. Entrar com a demonstração
+    // 1. Entrar com a conta do fixture de QA
     await page.goto("/entrar");
-    await page.getByRole("button", { name: /Entrar como demo/i }).click();
+    await page.getByLabel("E-mail").fill(QA_EMAIL);
+    await page.locator('input[name="password"]').fill(QA_PASSWORD);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
 
     // 2. Novo cliente
@@ -106,5 +111,23 @@ test.describe("fluxo crítico: cliente → orçamento → OS → entrega", () =>
     // 7. Entrega
     await page.getByRole("button", { name: "Registrar entrega" }).click();
     await expect(page.getByText("Entregue", { exact: true }).first()).toBeVisible();
+
+    // 8. OS entregue -> lançar conta a receber (valor já vem do saldo)
+    await page.getByRole("button", { name: "Lançar", exact: true }).click();
+    const paymentDialog = page.getByRole("dialog");
+    await expect(paymentDialog.getByRole("heading", { name: "Lançar conta a receber" })).toBeVisible();
+    await expect(paymentDialog.locator('input[name="amountCents"]')).toHaveValue("180,00");
+    await paymentDialog.getByRole("button", { name: "Lançar conta", exact: true }).click();
+    await expect(page.getByText("Conta lançada")).toBeVisible();
+
+    // 9. Baixa do pagamento pendente na própria OS
+    await page.getByRole("button", { name: "Marcar como pago" }).click();
+    await expect(page.getByText("Pagamento confirmado")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Marcar como pago" })).toHaveCount(0);
+
+    // 10. A conta aparece no financeiro
+    await page.goto(`/financeiro?aba=receber&q=${encodeURIComponent(customerName)}`);
+    await expect(page.getByText(customerName).first()).toBeVisible();
+    await expect(page.getByText(/OS-\d+/).first()).toBeVisible();
   });
 });

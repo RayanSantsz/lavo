@@ -13,7 +13,7 @@ import { navGroupsForRole, navItem } from "@/lib/nav";
 import type { NavKey } from "@/messages/pt-BR";
 import { ROLE_LABEL } from "@/domain/permissions";
 import { cn } from "@/lib/cn";
-import { signOutAction } from "@/server/actions/auth";
+import { SignOutButton } from "@/components/feature/shell/sign-out-button";
 
 interface SidebarProps {
   user: { name: string; email: string; role: Role };
@@ -147,15 +147,10 @@ export function SidebarNav({ user, tenantName, segments, onNavigate, className }
               Plano e assinatura
             </DropdownLink>
             <DropdownSeparator />
-            <form action={signOutAction}>
-              <button
-                type="submit"
-                className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-field px-3 text-left text-body text-danger outline-none transition-fast hover:bg-tone-danger sm:min-h-9"
-              >
-                <LogOut className="size-4" aria-hidden="true" />
-                Sair da conta
-              </button>
-            </form>
+            <SignOutButton className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-field px-3 text-left text-body text-danger outline-none transition-fast hover:bg-tone-danger sm:min-h-9">
+              <LogOut className="size-4" aria-hidden="true" />
+              Sair da conta
+            </SignOutButton>
           </DropdownContent>
         </Dropdown>
       </div>

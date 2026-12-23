@@ -15,7 +15,7 @@ import { nextVisitDate, periodKey, visitsPerYear } from "@/domain/contracts";
 import { maintenanceContractSchema } from "@/lib/schemas";
 import { planFor } from "@/domain/plans";
 import { requireActionUser } from "@/server/auth/session";
-import { mutateDb } from "@/server/db/store";
+import { mutateDbForTenant } from "@/server/db/store";
 import { recordAudit } from "@/server/services/audit";
 import { generateVisitOrder } from "@/server/services/contracts";
 import { parseDateOnly } from "@/server/services/dates";
@@ -105,7 +105,7 @@ export async function createMaintenanceContractAction(
   const now = new Date().toISOString();
   let outcome: { error?: string; contractId?: string };
   try {
-    outcome = await mutateDb<{ error?: string; contractId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; contractId?: string }>(user.tenantId, (db) => {
       const customer = db.customers.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === parsed.data.customerId && !entry.deletedAt,
       );
@@ -243,7 +243,7 @@ export async function updateMaintenanceContractAction(
   const now = new Date().toISOString();
   let outcome: { error?: string; success?: string };
   try {
-    outcome = await mutateDb<{ error?: string; success?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; success?: string }>(user.tenantId, (db) => {
       const contract = db.maintenanceContracts.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === contractId && !entry.deletedAt,
       );
@@ -334,7 +334,7 @@ export async function endMaintenanceContractAction(contractId: string): Promise<
   const now = new Date().toISOString();
   let outcome: { error?: string };
   try {
-    outcome = await mutateDb<{ error?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string }>(user.tenantId, (db) => {
       const contract = db.maintenanceContracts.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === contractId && !entry.deletedAt,
       );
@@ -385,7 +385,7 @@ export async function generateMaintenanceVisitAction(
 
   let outcome: { error?: string; orderId?: string };
   try {
-    outcome = await mutateDb<{ error?: string; orderId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; orderId?: string }>(user.tenantId, (db) => {
       const contract = db.maintenanceContracts.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === contractId && !entry.deletedAt,
       );

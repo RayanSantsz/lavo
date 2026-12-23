@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth/session";
 import { getBilling, getDashboard } from "@/server/data/queries";
+import { can } from "@/domain/permissions";
 import { AppShell } from "@/components/feature/shell/app-shell";
 
 export const metadata: Metadata = {
@@ -14,9 +15,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!billing) redirect("/entrar");
   if (billing.tenant.onboardingCompleted === false) redirect("/onboarding");
 
+  const canFinance = can(user.role, "finance:read");
   const alerts = [
     { label: "Orçamentos pendentes de resposta", href: "/orcamentos?status=enviado", count: dashboard.pendingQuotes },
-    { label: "Pagamentos em atraso", href: "/financeiro", count: dashboard.overduePayments },
+    ...(canFinance
+      ? [{ label: "Pagamentos em atraso", href: "/financeiro", count: dashboard.overduePayments }]
+      : []),
     { label: "Itens com estoque baixo", href: "/estoque", count: dashboard.lowStock.length },
   ].filter((alert) => alert.count > 0);
 

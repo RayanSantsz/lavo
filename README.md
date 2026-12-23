@@ -8,14 +8,14 @@
 
 Do primeiro orçamento ao pagamento final: clientes, agenda, ordens de serviço, fotos, estoque e financeiro em uma única base.
 
-**Demo:** [lavo-six.vercel.app](https://lavo-six.vercel.app) · **Login demo:** `marcos@lavo.com.br` / `lavo1234`
+**App:** [lavo-six.vercel.app](https://lavo-six.vercel.app) · acesso por conta própria em `/cadastro`
 
 [![Fase 1](https://img.shields.io/badge/fase-1%20%C2%B7%20MVP-47d7b8?style=flat-square)](#-fase-1-do-projeto)
 [![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19.3-087ea4?style=flat-square&logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Testes](https://img.shields.io/badge/testes-229-6e9f18?style=flat-square&logo=vitest&logoColor=white)](#-qualidade-e-testes)
+[![Testes](https://img.shields.io/badge/testes-258-6e9f18?style=flat-square&logo=vitest&logoColor=white)](#-qualidade-e-testes)
 
 </div>
 
@@ -34,7 +34,7 @@ A plataforma conecta essa jornada em uma base só:
 - **Gestão:** estoque com baixa por OS, financeiro, relatórios, margem e ticket médio.
 - **Experiência:** landing pública com direção de arte própria e telas de acesso no mesmo padrão visual.
 
-> **Fase 1 do projeto:** este repositório entrega o **MVP funcional e navegável**. O foco da fase 1 é provar o fluxo ponta a ponta e a experiência do produto com dados de demonstração. A camada de persistência durável (PostgreSQL + Prisma + RLS), o object storage e as integrações externas ficam para a fase 2.
+> **Produção:** o Lavô opera com dados reais no PostgreSQL do Supabase (`LAVO_DB_PROVIDER=postgres`, `DATABASE_URL`), sem conta ou seed de demonstração. A conta é criada em `/cadastro`; storage de fotos e integrações externas seguem na fila.
 
 ---
 
@@ -107,10 +107,11 @@ Navegador
 # Supabase/Postgres durável (fase 1.5)
 # .env.local
 LAVO_DB_PROVIDER="postgres"
-DATABASE_URL="postgresql://postgres.<ref>:<senha>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require"
+DATABASE_URL="postgresql://lavo_app.<ref>:<senha>@aws-0-<region>.pooler.supabase.com:5432/postgres"
 LAVO_DB_SSL="require"
 
 npm run db:check   # valida conexão e cria/verifica lavo_state
+npm run db:backup  # exporta lavo_state para .data/backups/ e valida o JSON
 ```
 
 > A ponte durável evita o `/tmp` efêmero da Vercel e já permite operação real. Ela **não** substitui a fase 2: o modelo relacional, RLS por `tenant_id`, índices e triggers ainda precisam ser ligados ao runtime para isolamento no nível do banco.
@@ -157,7 +158,7 @@ server/
   auth/                  sessão JWT/cookie e hash de senha
   data/queries.ts        consultas com escopo de tenant
   db/store.ts            readDb / mutateDb / resetDb sobre o JSON
-  db/seed.ts             dados de demonstração
+  db/seed.ts             fixture local de testes/QA (nunca carregado pelo runtime)
   storage/local.ts       uploads locais (fase 1)
   services/              regras de aplicação compartilhadas
 styles/                  tokens e CSS global (Tailwind 4)
@@ -177,7 +178,7 @@ docs/                    arquitetura, contratos, domínio, operações e seguran
 
 - **Node.js >= 20.9** (recomendado: Node 22 LTS)
 - **npm** com `package-lock.json` (`npm ci` em CI)
-- Nenhum banco, Docker ou serviço externo para o modo demonstração
+- Para desenvolvimento/QA: `npm run db:seed` cria o fixture explícito em `.data/db.json`; produção usa Supabase/Postgres
 
 ### Passo a passo
 
@@ -204,7 +205,8 @@ Abra **http://localhost:3001**.
 | E-mail | `marcos@lavo.com.br` |
 | Senha | `lavo1234` |
 
-A tela de login também tem o botão **“Entrar como demonstração”**. O tenant inicial é **Estofados Nimbus** (`tnt_nimbus`), com clientes, orçamentos, ordens, agenda, estoque, pagamentos e auditoria fictícios.
+A tela de login **não oferece conta de demonstração**: o acesso é pela conta criada em `/cadastro`.
+Para desenvolvimento e QA local, `npm run db:seed` cria um fixture sintético em `.data/db.json` (nunca usado no Supabase).
 
 > A porta padrão do projeto local é **3001** para não conflitar com outros apps. Em produção, use a porta fornecida pela plataforma.
 
@@ -229,6 +231,7 @@ Copie [`.env.example`](.env.example) para `.env.local` em desenvolvimento e conf
 | `LAVO_UPLOAD_DIR` | Não | Diretório dos uploads. Padrão: `./storage/uploads`. Em Vercel, use `/tmp/lavo-uploads`. |
 | `RESEND_API_KEY` | Não | E-mail transacional (fase 2). |
 | `ASAAS_API_KEY` | Não | Cobrança (fase 2). |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Não | Chave do Google Maps para o mapa no perfil do cliente. Ver [GOOGLE-MAPS](docs/GOOGLE-MAPS.md). |
 | `WHATSAPP_PROVIDER` | Não | `link` (padrão): abre o WhatsApp por link, sem API. |
 | `DATABASE_URL` | Fase 2 | PostgreSQL/Prisma. Ainda não lida pelo runtime. |
 | `DIRECT_URL` | Fase 2 | Conexão direta para `prisma migrate deploy`. |
@@ -242,16 +245,17 @@ Copie [`.env.example`](.env.example) para `.env.local` em desenvolvimento e conf
 ```bash
 npm run verify        # lint + typecheck + check:tokens + testes (gate principal)
 npm run build         # build de produção
-npm run test          # Vitest (229 testes)
+npm run qa:telas      # QA somente leitura de todas as rotas em 390/768/1440
+npm run test          # Vitest (258 testes)
 npm run test:watch    # Vitest em watch
 npm run test:coverage # cobertura
-npm run test:e2e      # Playwright (suíte em estabilização)
+npm run test:e2e      # Playwright em servidor/banco isolado (porta 3101)
 npm run lint          # ESLint 9
 npm run typecheck     # tsc --noEmit
 npm run check:tokens  # guardião do design system
 ```
 
-**Estado atual:** `verify` verde com **253 testes**, `build` de produção concluído e catálogo visual protegido por `check:tokens`. A suíte E2E cobre o fluxo crítico (login, cliente, orçamento, link público, OS e entrega) em desktop e mobile.
+**Estado atual:** `verify` verde com **343 testes** (7 skipped de integração relational sem staging), `build` de produção concluído e catálogo visual protegido por `check:tokens`. A suíte E2E roda em servidor/banco isolado e cobre o fluxo crítico (login, cliente, orçamento, link público, OS, entrega e financeiro) em desktop e mobile. O `qa:telas` percorre todas as rotas em 390/768/1440 e grava o relatório em `docs/auditoria/QA-EXECUCAO.md`; o login segue a referência `docs/reference/login-referencia.png`. Performance: uma leitura por página e `npm run perf:smoke` para medir. LGPD: `/termos`, `/privacidade`, exportação do titular e `scripts/lgpd-expurgo.mjs`; observabilidade em `instrumentation.ts` + `docs/RUNBOOK.md`.
 
 ### O que é testado
 
@@ -274,7 +278,7 @@ O projeto é um app Next.js padrão e pode ser publicado na Vercel com o preset 
    - `LAVO_UPLOAD_DIR=/tmp/lavo-uploads`
 4. Faça o deploy.
 
-> **Importante — fase 1:** o banco JSON e os uploads vivem no filesystem da instância. Na Vercel, `/tmp` é efêmero: o preview funciona para demonstração, mas os dados podem ser recriados a cada cold start e não são compartilhados entre instâncias. Persistência durável, uploads em object storage e RLS entram na fase 2 com PostgreSQL/Prisma.
+> **Produção:** o banco é o PostgreSQL do Supabase (`LAVO_DB_PROVIDER=postgres` + `DATABASE_URL`), com falha fechada se o registro `lavo_state/main` sumir. Uploads de fotos ainda vivem no filesystem efêmero da instância — o Supabase Storage entra na próxima fase.
 
 ---
 
@@ -295,12 +299,21 @@ O projeto é um app Next.js padrão e pode ser publicado na Vercel com o preset 
 - Cabeçalhos de segurança em [`next.config.ts`](next.config.ts): CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` e `Permissions-Policy`.
 - Multi-tenant: `tenantId` exclusivamente da sessão.
 - `.env`, `.env.local`, `.data/` e `storage/uploads/` fora do Git.
-- Dados de demonstração são sintéticos. Antes de dados reais, conclua o plano de LGPD, retenção, expurgo e resposta a incidente em [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
+- Dados reais exigem o plano de LGPD, retenção, expurgo e resposta a incidente descrito em [`docs/OPERATIONS.md`](docs/OPERATIONS.md) e nos textos de [`/privacidade`](app/legal/privacidade/page.tsx).
 
 ---
 
 ## 📚 Documentação
 
+- [GOVERNANCE](GOVERNANCE.md) — decisões, mudanças, releases, segurança e dependências
+- [CONTRIBUTING](CONTRIBUTING.md) — ambiente, padrões, testes e processo de PR
+- [CHANGELOG](CHANGELOG.md) — mudanças por versão
+- [RUNBOOK](docs/RUNBOOK.md) — operação, incidentes, LGPD e cutover
+- [BACKUP-RESTORE](docs/BACKUP-RESTORE.md) — backup cifrado, restauração e drill
+- [WASHO-BENCHMARK](docs/auditoria/WASHO-BENCHMARK.md) — benchmark de stack/governança e plano de alinhamento
+- [PERFORMANCE](docs/auditoria/PERFORMANCE.md) — causa e correção da lentidão (leituras por requisição)
+- [BASELINE](docs/auditoria/BASELINE.md) — estado verificado das fases 0 a 6
+- [IMPORTACAO](docs/auditoria/IMPORTACAO.md) — importador idempotente, checksums e rollback
 - [AGENT-BRIEF](docs/AGENT-BRIEF.md) — regras de trabalho no repositório
 - [ARCHITECTURE](docs/ARCHITECTURE.md) — camadas, fronteiras e arquitetura-alvo
 - [CONTRACTS](docs/CONTRACTS.md) — contratos de actions e consultas
@@ -311,18 +324,22 @@ O projeto é um app Next.js padrão e pode ser publicado na Vercel com o preset 
 - [SECURITY](docs/SECURITY.md) — controles e parecer de segurança
 - [STACK](docs/STACK.md) — stack e compatibilidade
 - [SUPABASE](docs/SUPABASE.md) — ponte durável, setup e limites da fase 1.5
+- [PLANO-DESENVOLVIMENTO](docs/PLANO-DESENVOLVIMENTO.md) — fases até produção
+- [PROMPT-OPENCODE](docs/PROMPT-OPENCODE.md) — prompt estruturado por fase
+- [PROMPTS-IMAGENS](docs/PROMPTS-IMAGENS.md) — direção de arte e prompts das fotos
+- [GOOGLE-MAPS](docs/GOOGLE-MAPS.md) — como ligar o mapa no sistema
 - [prisma/README.md](prisma/README.md) — modelo de produção, RLS e migrações
 
 ---
 
 ## 🤝 Contribuindo
 
-1. Leia [`docs/AGENT-BRIEF.md`](docs/AGENT-BRIEF.md) e [`docs/CONTRACTS.md`](docs/CONTRACTS.md) antes de alterar contratos.
-2. Use branches `feat/…`, `fix/…`, `docs/…` ou `chore/…` e abra PRs pequenos e reversíveis.
+1. Leia [`AGENTS.md`](AGENTS.md), [`GOVERNANCE.md`](GOVERNANCE.md) e [`CONTRIBUTING.md`](CONTRIBUTING.md) antes de abrir branch/PR. O herói da landing está congelado.
+2. Use branches `feat/…`, `fix/…`, `docs/…`, `chore/…` e Conventional Commits em pt-BR; abra PRs pequenos no template oficial.
 3. Não use cor, raio, sombra, fonte ou espaçamento fora de [`styles/tokens.css`](styles/tokens.css).
 4. Mantenha **pt-BR** na interface, BRL para dinheiro, datas `dd/MM/yyyy`, fuso `America/Sao_Paulo` e valores em **centavos inteiros**.
 5. Toda leitura/escrita filtra o `tenantId` da sessão; toda action passa por `assertCan()` e grava `AuditLog`.
-6. Antes do PR: `npm run verify` e `npm run build`.
+6. Antes do PR: `npm run verify` e `npm run build`; para UI, `npm run qa:telas`; para fluxo crítico, `npm run test:e2e`.
 
 ---
 

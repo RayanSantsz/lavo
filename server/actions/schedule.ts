@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { mutateDb } from "@/server/db/store";
+import { mutateDbForTenant } from "@/server/db/store";
 import { requireActionUser } from "@/server/auth/session";
 import { assertCan } from "@/domain/permissions";
 import { formatTime } from "@/lib/format";
@@ -33,7 +33,7 @@ export async function rescheduleAppointmentAction(
 
   let outcome: { error?: string; appointmentId?: string };
   try {
-    outcome = await mutateDb<{ error?: string; appointmentId?: string }>((db) => {
+    outcome = await mutateDbForTenant<{ error?: string; appointmentId?: string }>(user.tenantId, (db) => {
       const appointment = db.appointments.find(
         (entry) => entry.tenantId === user.tenantId && entry.id === appointmentId,
       );

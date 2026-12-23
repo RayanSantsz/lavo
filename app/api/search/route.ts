@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/server/auth/session";
 import { createRateLimiter } from "@/server/auth/rate-limit";
 import { listCustomers, listQuotes, listWorkOrders } from "@/server/data/queries";
+import { withRequestCache } from "@/server/db/request-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,10 @@ const NO_STORE = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosni
 const searchLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
 export async function GET(request: Request) {
+  return withRequestCache(() => handleSearch(request));
+}
+
+async function handleSearch(request: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Não autenticado" }, { status: 401, headers: NO_STORE });
 

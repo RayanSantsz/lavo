@@ -2,6 +2,12 @@
 
 import { useState } from "react";
 
+const CONTACT_EMAIL = "contato@lavoservicos.com.br";
+
+function openMailto(subject: string, body: string) {
+  window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
 export function ContactForm() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -11,12 +17,27 @@ export function ContactForm() {
     const data = new FormData(event.currentTarget);
     const name = String(data.get("name") ?? "").trim();
     const email = String(data.get("email") ?? "").trim();
+    const company = String(data.get("company") ?? "").trim();
+    const need = String(data.get("need") ?? "").trim();
     const message = String(data.get("message") ?? "").trim();
     if (name.length < 2 || !email.includes("@") || message.length < 8) {
       setError("Preencha seu nome, um e-mail válido e conte um pouco sobre o projeto.");
       return;
     }
     setError(null);
+    openMailto(
+      `Contato pelo site — ${name}`,
+      [
+        `Nome: ${name}`,
+        `E-mail: ${email}`,
+        company ? `Empresa: ${company}` : "",
+        `Assunto: ${need}`,
+        "",
+        message,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    );
     setSent(true);
   }
 
@@ -24,7 +45,11 @@ export function ContactForm() {
     return (
       <div className="lv-form" role="status">
         <p className="lv-form__success">
-          Mensagem recebida. Um humano do time Lavô responde em até dois dias úteis. Enquanto isso, você já pode{" "}
+          Abrimos seu aplicativo de e-mail com a mensagem pronta para envio. Se nada abrir, escreva direto para{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`} style={{ textDecoration: "underline" }}>
+            {CONTACT_EMAIL}
+          </a>
+          . Enquanto isso, você já pode{" "}
           <a href="/cadastro" style={{ textDecoration: "underline" }}>
             criar sua conta
           </a>
@@ -70,7 +95,7 @@ export function ContactForm() {
         <button type="submit" className="lv-btn lv-btn--mint">
           Enviar mensagem
         </button>
-        <p className="lv-form__note">Demonstração: nenhum dado é enviado.</p>
+        <p className="lv-form__note">Abrirá seu aplicativo de e-mail com a mensagem preenchida.</p>
       </div>
     </form>
   );
@@ -82,7 +107,7 @@ export function NewsletterForm() {
   if (sent) {
     return (
       <p className="lv-footer__label" role="status" style={{ color: "var(--mint)" }}>
-        Pronto. Você está na lista.
+        Abrimos seu e-mail para confirmar a inscrição.
       </p>
     );
   }
@@ -92,13 +117,16 @@ export function NewsletterForm() {
       className="lv-news-form"
       onSubmit={(event) => {
         event.preventDefault();
+        const email = String(new FormData(event.currentTarget).get("newsletter") ?? "").trim();
+        if (!email.includes("@")) return;
+        openMailto("Quero receber novidades do Lavô", `Cadastre este e-mail na lista de novidades: ${email}`);
         setSent(true);
       }}
     >
       <label htmlFor="lv-news" className="sr-only" style={{ position: "absolute", left: "-9999px" }}>
         Seu e-mail
       </label>
-      <input id="lv-news" type="email" required placeholder="Seu e-mail" autoComplete="email" />
+      <input id="lv-news" name="newsletter" type="email" required placeholder="Seu e-mail" autoComplete="email" />
       <button type="submit" aria-label="Assinar novidades">
         ↗
       </button>

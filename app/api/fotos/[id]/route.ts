@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/server/auth/session";
-import { readDb } from "@/server/db/store";
+import { readDbForTenant } from "@/server/db/store";
 import {
   isAllowedImageType,
   isUploadKeyForTenant,
   readUploadFile,
 } from "@/server/storage/local";
+import { withRequestCache } from "@/server/db/request-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,10 @@ export const dynamic = "force-dynamic";
  * - cache privado e sem armazenamento (foto de interior é dado pessoal).
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  return withRequestCache(() => handlePhoto(_request, params));
+}
+
+async function handlePhoto(_request: Request, params: Promise<{ id: string }>) {
   const user = await getSessionUser();
   if (!user) {
     return NextResponse.json({ error: "Sessão expirada. Entre novamente." }, { status: 401 });
@@ -30,7 +35,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Foto não encontrada." }, { status: 404 });
   }
 
-  const db = await readDb();
+  const db = await readDbForTenant(user.tenantId);
   const photo = db.photos.find((entry) => entry.id === id && entry.tenantId === user.tenantId);
 
   if (!photo) {

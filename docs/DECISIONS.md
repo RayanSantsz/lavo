@@ -508,3 +508,46 @@ dívidas registradas.
 **Consequências.** O tenant pode habilitar uma ou duas linhas; a navegação e o dashboard se adaptam. O fluxo de estofados permanece compatível. A fase 2 precisa migrar o runtime JSON para PostgreSQL/Prisma antes de contratos em produção, pois são dados de longa duração.
 
 **Custo de reversão.** Médio: remover a linha exige migração de dados e ajuste de relatórios, mas não altera o núcleo de clientes/OS.
+
+---
+
+## ADR-017 — Supabase Auth como identidade da SPA (Fase C)
+
+**Status:** proposto (vale para a SPA; validação final do dono no cutover)
+**Data:** 21/12/2026
+
+**Contexto.** O app Next usa sessão própria (ADR-011: scrypt + JWT em cookie httpOnly,
+`sessionVersion` para revogar). A SPA da Fase B já nasceu com `@supabase/supabase-js` e `/entrar`
+via Supabase Auth, seguindo a decisão do dono de alinhar a stack à do Washô em fases. A migração
+relacional 0002 (não aplicada em produção; em 21/12/2026 só existia `lavo_state` no Supabase) foi
+desenhada para o runtime Next: GUC `app.tenant_id`, `users.password_hash`, `session_version`,
+`app_login_lookup` e `app_signup`. O domínio portado já removeu `passwordHash`/`sessionVersion` de
+`User` (web/src/features/configuracoes/domain/entities.ts).
+
+**Decisão.** A SPA usa o Supabase Auth como provedor de identidade (e-mail/senha, sessão
+gerenciada pelo Supabase JS com PKCE). No banco, o usuário de negócio (`users`/perfil) tem `id`
+ligado a `auth.users(id)`; `app_current_tenant()` passa a derivar o tenant de `auth.uid()`; o
+signup vira um onboarding autenticado por RPC (`security definer`) que cria tenant, perfil,
+assinatura trial e auditoria numa transação. `app_login_lookup` e o armazenamento de senha saem
+desse desenho. Enquanto a revisão não for aplicada, o Next segue com o JWT atual e a SPA não vai
+para produção.
+
+**Alternativas.**
+
+- (A) Manter JWT próprio na SPA — exigiria backend ou Edge Function para login/refresh e
+  duplicaria a stack de auth; contraria o alinhamento aprovado.
+- (B) Sessão opaca em banco — revogação imediata, porém mais código e I/O por requisição; pode
+  ser reavaliado se houver exigência de MFA/revogação forte.
+- (C) Aplicar a 0002 como está e adaptar depois — criaria tabelas/funções já obsoletas em
+  produção e deixaria `password_hash` sem uso.
+
+**Consequências.** RLS existente na 0002 pode ser reaproveitada ao trocar a origem do tenant em
+`app_current_tenant()`; o resto da revisão precisa ajustar `users`, funções de bootstrap e grants
+para os papéis do Supabase (`anon`/`authenticated`). Convites, recuperação de senha e confirmação
+de e-mail passam a depender do Auth + e-mail transacional (Resend pendente). O DDL em produção
+continua bloqueado até o dono decidir entre expand seguro da 0002 ou janela de cutover; a revisão
+de auth entra como migração nova (proposta 0003), testada no harness local antes de qualquer
+aplicação.
+
+**Custo de reversão.** Médio: voltar ao JWT próprio exigiria recriar login/sessão no backend e
+migrar identidades; os dados de negócio não dependem do provedor.

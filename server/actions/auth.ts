@@ -1,14 +1,20 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { readDb, mutateDb } from "@/server/db/store";
-import { createSession, destroySession } from "@/server/auth/session";
+import { getDbProvider, mutateDbForTenant, readDbForTenant } from "@/server/db/store";
+import { TenantSnapshotError } from "@/server/db/relational/writer";
+import {
+  EmailAlreadyExistsError,
+  lookupLoginUser,
+  signUpTenant,
+  type LoginLookup,
+} from "@/server/db/bootstrap";
+import { createSession, destroySession, getSessionUser } from "@/server/auth/session";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { demoLoginEnabled } from "@/server/auth/demo";
+import { isLegacySeedPassword, shouldRefuseLegacySeedLogin } from "@/server/auth/legacy-seed";
 import { createRateLimiter, getClientIp } from "@/server/auth/rate-limit";
-import { DEMO_EMAIL, DEMO_PASSWORD } from "@/server/db/seed";
+import { SEED_PASSWORD } from "@/server/db/seed";
 import { recoverSchema, signInSchema, signUpSchema } from "@/lib/schemas";
 import { normalizePhoneE164, isValidPhoneBR } from "@/lib/validators";
 
@@ -23,9 +29,13 @@ export interface AuthState {
  * processo contra varredura de muitos e-mails. São por instância — ver
  * `server/auth/rate-limit.ts` para a limitação conhecida em serverless.
  */
-const loginEmailLimiter = createRateLimiter({ limit: 8, windowMs: 60_000 });
-const loginIpLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
-const demoIpLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
+// Limites de produção; o servidor isolado de testes pode sobrescrever via env
+// (LAVO_LOGIN_EMAIL_LIMIT / LAVO_LOGIN_IP_LIMIT) para não colidir com o mesmo
+// usuário de fixture em execuções rápidas.
+const loginEmailLimit = Number(process.env.LAVO_LOGIN_EMAIL_LIMIT ?? 8) || 8;
+const loginIpLimit = Number(process.env.LAVO_LOGIN_IP_LIMIT ?? 30) || 30;
+const loginEmailLimiter = createRateLimiter({ limit: loginEmailLimit, windowMs: 60_000 });
+const loginIpLimiter = createRateLimiter({ limit: loginIpLimit, windowMs: 60_000 });
 const signUpIpLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
 const recoverIpLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
 const recoverEmailLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
@@ -45,6 +55,16 @@ const GENERIC_RECOVERY_MESSAGE =
 async function requestIp(): Promise<string> {
   const store = await headers();
   return getClientIp(store);
+}
+
+/**
+ * A função definer de login devolve só o necessário para autenticar. Nome e
+ * e-mail vêm do snapshot do tenant (mesma transação de sessão), nunca de uma
+ * leitura global.
+ */
+async function loadProfile(user: LoginLookup) {
+  const db = await readDbForTenant(user.tenantId);
+  return db.users.find((entry) => entry.id === user.id && entry.active) ?? null;
 }
 
 export async function signInAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
@@ -69,8 +89,8 @@ export async function signInAction(_prev: AuthState, formData: FormData): Promis
     return { error: RATE_LIMIT_MESSAGE };
   }
 
-  const db = await readDb();
-  const user = db.users.find((entry) => entry.email.toLowerCase() === email && entry.active);
+  const lookup = await lookupLoginUser(email);
+  const user = lookup && lookup.active ? lookup : null;
 
   let passwordOk = false;
   if (user) {
@@ -84,40 +104,29 @@ export async function signInAction(_prev: AuthState, formData: FormData): Promis
     return { error: GENERIC_LOGIN_ERROR };
   }
 
-  // Em produção, conta com a senha pública do seed não entra sem liberação
-  // explícita. Fecha o acesso conhecido mesmo que o seed tenha sido importado.
-  if (process.env.NODE_ENV === "production" && !demoLoginEnabled() && verifyPassword(DEMO_PASSWORD, user.passwordHash)) {
+  // Contas antigas cujo hash ainda é a senha pública do seed não autenticam em
+  // banco persistente (Supabase/Postgres). Precisam receber uma senha própria
+  // (scripts/set-password.mjs); no banco local de testes o fixture continua válido.
+  if (shouldRefuseLegacySeedLogin(getDbProvider(), verifyPassword(SEED_PASSWORD, user.passwordHash))) {
     return { error: GENERIC_LOGIN_ERROR };
   }
 
-  await createSession({
-    id: user.id,
-    tenantId: user.tenantId,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-  });
-  redirect("/");
-}
-
-export async function demoSignInAction(): Promise<void> {
-  // Em produção, demonstrar com senha conhecida é acesso, não conveniência.
-  if (!demoLoginEnabled()) redirect("/entrar?erro=demo");
-
-  const ip = await requestIp();
-  if (!demoIpLimiter.check(`ip:${ip}`).allowed) redirect("/entrar?erro=demo");
-
-  const db = await readDb();
-  const user = db.users.find((entry) => entry.email === DEMO_EMAIL && entry.active);
-  if (!user || !verifyPassword(DEMO_PASSWORD, user.passwordHash)) {
-    redirect("/entrar?erro=demo");
+  let profile;
+  try {
+    profile = await loadProfile(user);
+  } catch (error) {
+    if (error instanceof TenantSnapshotError) return { error: GENERIC_LOGIN_ERROR };
+    throw error;
   }
+  if (!profile) return { error: GENERIC_LOGIN_ERROR };
+
   await createSession({
-    id: user.id,
-    tenantId: user.tenantId,
-    name: user.name,
-    email: user.email,
-    role: user.role,
+    id: profile.id,
+    tenantId: profile.tenantId,
+    name: profile.name,
+    email: profile.email,
+    role: profile.role,
+    sessionVersion: profile.sessionVersion ?? 0,
   });
   redirect("/");
 }
@@ -146,79 +155,54 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
     return { fieldErrors: { password: ["A senha deve ter no máximo 200 caracteres."] } };
   }
 
+  if (isLegacySeedPassword(parsed.data.password, SEED_PASSWORD)) {
+    return { fieldErrors: { password: ["Essa senha é pública. Escolha outra senha."] } };
+  }
+
   if (!isValidPhoneBR(parsed.data.phone)) {
     return { fieldErrors: { phone: ["Informe o DDD e 9 dígitos."] } };
   }
 
   const email = parsed.data.email.toLowerCase();
-  const existing = await readDb();
-  if (existing.users.some((entry) => entry.email.toLowerCase() === email)) {
-    return { error: "Já existe uma conta com este e-mail. Tente entrar." };
-  }
-
-  const tenantId = `tnt_${randomUUID()}`;
-  const userId = `usr_${randomUUID()}`;
-  const now = new Date().toISOString();
   const passwordHash = hashPassword(parsed.data.password);
 
-  await mutateDb((db) => {
-    db.tenants.push({
-      id: tenantId,
-      name: parsed.data.company,
-      document: "",
+  let signup;
+  try {
+    signup = await signUpTenant({
+      company: parsed.data.company,
       phone: normalizePhoneE164(parsed.data.phone),
-      email,
-      plan: "essencial",
-      segments: [],
-      onboardingCompleted: false,
-      createdAt: now,
-    });
-    db.users.push({
-      id: userId,
-      tenantId,
       name: parsed.data.name,
       email,
-      phone: normalizePhoneE164(parsed.data.phone),
-      role: "owner",
       passwordHash,
-      active: true,
-      createdAt: now,
     });
-    db.subscriptions.push({
-      id: `sub_${randomUUID()}`,
-      tenantId,
-      plan: "essencial",
-      status: "trial",
-      cycleStart: now,
-      cycleEnd: new Date(Date.now() + 14 * 86_400_000).toISOString(),
-      provider: "manual",
-      invoices: [],
-    });
-    db.auditLogs.push({
-      id: randomUUID(),
-      tenantId,
-      actorId: userId,
-      action: "tenant.created",
-      entity: "Tenant",
-      entityId: tenantId,
-      after: { company: parsed.data.company, consent: true },
-      createdAt: now,
-    });
-  });
+  } catch (error) {
+    if (error instanceof EmailAlreadyExistsError) {
+      return { error: "Já existe uma conta com este e-mail. Tente entrar." };
+    }
+    console.error("[auth:signup]", error instanceof Error ? error.message : "erro desconhecido");
+    return { error: "Não foi possível criar a conta agora. Tente novamente em instantes." };
+  }
 
   await createSession({
-    id: userId,
-    tenantId,
+    id: signup.userId,
+    tenantId: signup.tenantId,
     name: parsed.data.name,
     email,
     role: "owner",
+    sessionVersion: 0,
   });
   redirect("/onboarding");
 }
 
 export async function signOutAction(): Promise<void> {
+  const user = await getSessionUser();
+  if (user) {
+    await mutateDbForTenant(user.tenantId, (db) => {
+      const entry = db.users.find((candidate) => candidate.id === user.id);
+      if (entry) entry.sessionVersion = (entry.sessionVersion ?? 0) + 1;
+    });
+  }
   await destroySession();
-  redirect("/entrar");
 }
 
 export async function recoverAction(_prev: AuthState, formData: FormData): Promise<AuthState> {

@@ -30,13 +30,13 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
             <div className="lv-auth__pitch">
               <p className="lv-eyebrow">Gestão de estofados e ar-condicionado</p>
-              <h1 className="lv-auth__display">
+              <p className="lv-auth__display">
                 Sua operação em ordem.
                 <br />
                 Do primeiro contato
                 <br />
                 à <span>entrega.</span>
-              </h1>
+              </p>
               <p>Estofados e ar-condicionado: clientes, orçamentos, agenda e serviços em um só lugar.</p>
             </div>
           </div>
@@ -66,7 +66,14 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <div className="lv-auth__card">{children}</div>
 
           <p className="lv-auth__foot">
-            © {new Date().getFullYear()} Lavô · Feito no Brasil para quem cuida de estofados e ar-condicionado.
+            © {new Date().getFullYear()} Lavô · Feito no Brasil para quem cuida de estofados e ar-condicionado.{" "}
+            <Link href="/termos" style={{ textDecoration: "underline" }}>
+              Termos
+            </Link>{" "}
+            ·{" "}
+            <Link href="/privacidade" style={{ textDecoration: "underline" }}>
+              Privacidade
+            </Link>
           </p>
         </main>
       </div>

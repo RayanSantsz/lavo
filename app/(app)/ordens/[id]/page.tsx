@@ -22,7 +22,9 @@ import {
   Navigation,
   Package,
   Pencil,
+  Plus,
   QrCode,
+  Receipt,
   Sofa,
   Truck,
   Users,
@@ -57,6 +59,8 @@ import { StageAdvanceButton } from "@/components/feature/orders/stage-advance-bu
 import { CancelOrderDialog } from "@/components/feature/orders/cancel-order-dialog";
 import { PhotoUpload } from "@/components/feature/orders/photo-upload";
 import { AcChecklist } from "@/components/feature/orders/ac-checklist";
+import { PaymentDialog } from "@/components/feature/finance/payment-dialog";
+import { MarkPaidButton } from "@/components/feature/finance/mark-paid-button";
 import { dateKey, formatBRL, formatDate, formatDateTime, formatTime } from "@/lib/format";
 import { formatPhoneBR, formatQuantidade, onlyDigits } from "@/lib/masks";
 import { messages } from "@/messages/pt-BR";
@@ -269,6 +273,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const canWrite = can(user.role, "orders:write");
   const canCancelOrder = can(user.role, "orders:cancel");
   const canManageSchedule = can(user.role, "schedule:write");
+  const canFinance = can(user.role, "finance:write");
 
   const numberLabel = workOrderNumberLabel(order.number);
   const isReforma = order.items.some((item) => item.services.includes("reforma"));
@@ -288,6 +293,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
     .filter((payment) => payment.status === "pendente")
     .reduce((sum, payment) => sum + payment.amountCents, 0);
   const balanceCents = Math.max(0, order.totalCents - paidCents);
+  const availableCents = Math.max(0, order.totalCents - paidCents - pendingCents);
   const method = payments[0]?.method;
   const methodStatus = payments[0]?.status;
 
@@ -388,8 +394,6 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const realPhotos = photos.filter((photo) => !photo.key.startsWith("seed/"));
   const realBefore = realPhotos.find((photo) => photo.kind === "antes");
   const realAfter = realPhotos.find((photo) => photo.kind === "depois");
-  const demoBefore = isClimatizacao ? "/landing/header-sujo.jpg" : isReforma ? "/demo/reforma-antes.jpg" : "/demo/antes-sofa.jpg";
-  const demoAfter = isClimatizacao ? "/landing/header-limpo.jpg" : isReforma ? "/demo/reforma-depois.jpg" : "/demo/depois-sofa.jpg";
 
   const timeline = [
     ...order.items.flatMap((item) =>
@@ -413,12 +417,6 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
     .sort((a, b) => a.at.localeCompare(b.at))
     .filter((entry, index, list) => list.findIndex((other) => other.at === entry.at && other.label === entry.label) === index)
     .slice(-8);
-
-  const assigneePhoto = assignee
-    ? ["Rafael", "Bruno", "Diego"].includes(assignee.name.split(" ")[0] ?? "")
-      ? `/demo/tecnico-${(assignee.name.split(" ")[0] ?? "").toLowerCase()}.jpg`
-      : null
-    : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -781,13 +779,10 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                     className="aspect-[4/3] w-full object-cover"
                   />
                 ) : (
-                  <Image
-                    src={demoBefore}
-                    alt={`Antes — ${piecesLabel} (imagem de demonstração)`}
-                    width={640}
-                    height={480}
-                    className="aspect-[4/3] w-full object-cover"
-                  />
+                  <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 bg-surface-sunken px-3 text-center text-caption text-fg-muted">
+                    <ImageIcon className="size-5" aria-hidden="true" />
+                    Sem foto de antes
+                  </div>
                 )}
                 <figcaption className="absolute top-2 left-2 rounded-pill bg-fg/85 px-2.5 py-1 text-caption font-semibold text-canvas">
                   Antes
@@ -804,13 +799,10 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                     className="aspect-[4/3] w-full object-cover"
                   />
                 ) : (
-                  <Image
-                    src={demoAfter}
-                    alt={`Depois — ${piecesLabel} (imagem de demonstração)`}
-                    width={640}
-                    height={480}
-                    className="aspect-[4/3] w-full object-cover"
-                  />
+                  <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 bg-surface-sunken px-3 text-center text-caption text-fg-muted">
+                    <ImageIcon className="size-5" aria-hidden="true" />
+                    Sem foto de depois
+                  </div>
                 )}
                 <figcaption className="absolute top-2 left-2 rounded-pill bg-accent px-2.5 py-1 text-caption font-semibold text-on-primary">
                   Depois
@@ -819,8 +811,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             </div>
             {!realBefore || !realAfter ? (
               <p className="mt-2 text-caption text-fg-muted">
-                {isClimatizacao ? "Fotos de demonstração da climatização." : isReforma ? "Fotos de demonstração da reforma." : "Fotos de demonstração da higienização."} As imagens
-                reais aparecem quando a equipe anexa antes e depois.
+                As fotos reais aparecem aqui quando a equipe anexa antes e depois.
               </p>
             ) : null}
 
@@ -961,19 +952,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               Prazo e responsável
             </h2>
             <div className="mt-3 flex items-center gap-2.5">
-              {assigneePhoto ? (
-                <Image
-                  src={assigneePhoto}
-                  alt={`Foto de ${assignee?.name}`}
-                  width={48}
-                  height={48}
-                  className="size-10 rounded-pill border border-border object-cover"
-                />
-              ) : (
-                <span className="flex size-10 items-center justify-center rounded-pill bg-accent-soft text-caption font-bold text-accent" aria-hidden="true">
-                  {assignee ? assignee.name.slice(0, 2).toUpperCase() : "—"}
-                </span>
-              )}
+              <span className="flex size-10 items-center justify-center rounded-pill bg-accent-soft text-caption font-bold text-accent" aria-hidden="true">
+                {assignee ? assignee.name.slice(0, 2).toUpperCase() : "—"}
+              </span>
               <div className="min-w-0">
                 <p className="text-caption text-fg-muted">Responsável</p>
                 <p className="truncate text-body font-semibold text-fg">{assignee?.name ?? "Não atribuída"}</p>
@@ -1013,6 +994,79 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 Risco de atraso na data prometida. Combine um novo prazo e mantenha o cliente atualizado.
               </p>
             ) : null}
+          </Card>
+
+          <Card className="p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-heading font-bold text-fg">
+                <Receipt className="size-4 text-fg-soft" strokeWidth={1.8} aria-hidden="true" />
+                Contas a receber
+              </h2>
+              {canFinance && order.status !== "cancelada" && availableCents > 0 ? (
+                <PaymentDialog
+                  orders={[
+                    {
+                      id: order.id,
+                      number: order.number,
+                      customerName: customer.name,
+                      totalCents: order.totalCents,
+                      paidCents,
+                      pendingCents,
+                      balanceCents: availableCents,
+                      delivered: order.status === "entregue",
+                    },
+                  ]}
+                  fixedOrderId={order.id}
+                  trigger={
+                    <Button size="sm" variant="secondary" icon={<Plus className="size-4" aria-hidden="true" />}>
+                      Lançar
+                    </Button>
+                  }
+                />
+              ) : null}
+            </div>
+            <p className="mt-1 text-caption text-fg-soft">
+              {order.status === "entregue"
+                ? "OS entregue: o valor disponível pode virar conta a receber."
+                : "Lançamentos financeiros vinculados a esta OS."}
+            </p>
+
+            {payments.length === 0 ? (
+              <p className="mt-3 rounded-field border border-dashed border-border px-3 py-4 text-caption text-fg-muted">
+                Nenhuma conta lançada. Use “Lançar” para registrar o valor a receber.
+              </p>
+            ) : (
+              <ul className="mt-3 flex flex-col gap-2">
+                {payments.map((payment) => {
+                  const overdue = payment.status === "pendente" && new Date(payment.dueDate).getTime() < Date.now();
+                  const tone = payment.status === "pago" ? "success" : payment.status === "estornado" ? "neutral" : "warning";
+                  return (
+                    <li key={payment.id} className="rounded-field border border-border p-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-body font-semibold text-fg tabular">{formatBRL(payment.amountCents)}</p>
+                        <Badge tone={overdue ? "danger" : tone} dot={false}>
+                          {overdue ? "Atrasado" : messages.paymentStatus[payment.status]}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 text-caption text-fg-soft">
+                        {messages.paymentMethod[payment.method]} · vence {formatDate(payment.dueDate)}
+                        {payment.paidAt ? ` · pago em ${formatDate(payment.paidAt)}` : ""}
+                      </p>
+                      {payment.status === "pendente" && canFinance ? (
+                        <div className="mt-2">
+                          <MarkPaidButton paymentId={payment.id} amountCents={payment.amountCents} />
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            <p className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2.5 text-caption">
+              <span className="text-fg-soft">Recebido {formatBRL(paidCents)}</span>
+              <span className="font-semibold text-fg tabular">Em aberto {formatBRL(balanceCents)}</span>
+            </p>
           </Card>
 
           <Card className="p-4">

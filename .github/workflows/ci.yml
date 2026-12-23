@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Qualidade (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # .nvmrc fixa Node 22 (local/Vercel); o CI cobre 22 e a LTS atual (24).
+        node-version: ["22.x", "24.x"]
+    env:
+      # Valor efêmero só para o CI. Nunca reutilize em produção.
+      AUTH_SECRET: ci-only-0000000000000000000000000000000000000000000000000000000000000000
+      NEXT_TELEMETRY_DISABLED: "1"
+      LAVO_DB_PROVIDER: file
+      CI: "true"
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Auditar dependências de produção
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tipos
+        run: npm run typecheck
+
+      - name: Tokens do Design System
+        run: npm run check:tokens
+
+      - name: Testes unitários e de integração
+        run: npm test
+
+      - name: Build de produção
+        run: npm run build
+
+  database:
+    name: Banco (0002 + harness RLS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.x
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # Aplica a 0002 em um schema descartável e roda as checagens de RLS,
+      # funções de bootstrap, teste A/B, snapshot e signup (39 checagens).
+      - name: Harness da migração 0002 (RLS + A/B)
+        env:
+          LAVO_STAGE_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          LAVO_STAGE_SSL: disable
+        run: node scripts/stage-relacional.mjs --reset

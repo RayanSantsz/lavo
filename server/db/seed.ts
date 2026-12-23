@@ -31,8 +31,9 @@ import type { WorkOrderStage } from "@/domain/work-order/status";
 import { stageSequenceFor } from "@/domain/work-order/status";
 import { hashPassword } from "@/server/auth/password";
 
-export const DEMO_EMAIL = "marcos@lavo.com.br";
-export const DEMO_PASSWORD = "lavo1234";
+/** Credenciais do fixture local de desenvolvimento/QA (nunca use em produção). */
+export const SEED_EMAIL = "marcos@lavo.com.br";
+export const SEED_PASSWORD = "lavo1234";
 
 const now = new Date();
 
@@ -114,14 +115,14 @@ export function createSeedDatabase(): DatabaseShape {
   const technicianDiego = "usr_diego";
   const ownerB = "usr_carla";
 
-  const passwordHash = hashPassword(DEMO_PASSWORD);
+  const passwordHash = hashPassword(SEED_PASSWORD);
 
   const users: User[] = [
     {
       id: owner,
       tenantId,
       name: "Marcos Almeida",
-      email: DEMO_EMAIL,
+      email: SEED_EMAIL,
       role: "owner",
       phone: "(11) 99812-0044",
       passwordHash,

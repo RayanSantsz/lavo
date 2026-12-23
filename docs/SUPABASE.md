@@ -27,32 +27,43 @@ Também continuam pendentes:
 ## Passo a passo
 
 1. Crie um projeto no Supabase e copie a **connection string** do Postgres
-   (Project Settings → Database → Connection string → URI). Para o runtime, use a conexão
-   direta ou o pooler em transaction mode.
-2. No `.env.local` (e nas Environment Variables da Vercel):
+   (Project Settings → Database → Connection string → URI). Use o **pooler**:
+   o host direto `db.<ref>.supabase.co` é IPv6 e não funciona em redes IPv4.
+   A porta `5432` é session mode; a `6543` é transaction mode (recomendada para serverless).
+2. Crie um papel de runtime dedicado e dê a ele o schema público:
+
+```sql
+create role lavo_app login password '<senha-forte>';
+grant usage, create on schema public to lavo_app;
+```
+
+3. No `.env.local` (e nas Environment Variables da Vercel):
 
 ```dotenv
 LAVO_DB_PROVIDER="postgres"
-DATABASE_URL="postgresql://postgres.<ref>:<senha>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require"
+DATABASE_URL="postgresql://lavo_app.<ref>:<senha>@aws-0-<region>.pooler.supabase.com:5432/postgres"
 LAVO_DB_SSL="require"
 ```
 
-3. Valide a conexão e a tabela:
+> Não inclua `?sslmode=require` na URL: no `pg` 8.23 ele passa a validar o certificado
+> e falha no certificado self-signed do Supabase. O TLS é controlado por `LAVO_DB_SSL`.
+
+4. Valide a conexão e a tabela:
 
 ```bash
 npm run db:check
 ```
 
-4. Suba o app. No primeiro acesso, se `lavo_state/main` não existir, o seed de demonstração é
-   gravado. Para uma operação real, crie a conta, conclua o onboarding e troque os dados de
-   demonstração pelos seus.
+5. Suba o app. O runtime **não cria seed**: se `lavo_state/main` não existir, a leitura falha
+   fechada com erro explícito. Use os scripts de manutenção aprovados (`scripts/clean-demo-data.mjs`)
+   e o cadastro real em `/cadastro`.
 
 ## Segurança
 
 - A tabela `lavo_state` fica com RLS habilitado e sem grants para `anon`/`authenticated`.
   O acesso é somente pelo servidor usando `DATABASE_URL` (role `postgres`/serviço).
 - Nunca exponha `DATABASE_URL` no cliente. Ela não tem prefixo `NEXT_PUBLIC_`.
-- Faça backup/PITR no Supabase e teste a restauração antes de operar contratos reais.
+- Faça backup do banco e teste a restauração antes de operar contratos reais. O plano Free não tem PITR; o dump diário próprio, com cifra e ensaio de restore, está em [BACKUP-RESTORE.md](BACKUP-RESTORE.md).
 - Em produção, use uma senha forte e rotacione se a string vazar.
 
 ## Verificação

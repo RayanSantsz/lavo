@@ -1,0 +1,78 @@
+name: Sincronizar labels
+
+on:
+  push:
+    paths:
+      - ".github/workflows/labels.yml"
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  labels:
+    name: Sincronizar labels do repositório
+    runs-on: ubuntu-latest
+    steps:
+      - name: Criar ou atualizar labels
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const labels = [
+              { name: 'feature', color: '0E8A16', description: 'Funcionalidade nova para o usuário' },
+              { name: 'bug', color: 'D73A4A', description: 'Algo não funciona como esperado' },
+              { name: 'enhancement', color: 'A2EEEF', description: 'Melhoria de uma funcionalidade existente' },
+              { name: 'documentation', color: '0075CA', description: 'Documentação, guias e handoff' },
+              { name: 'refactor', color: '8F52F8', description: 'Mudança interna sem mudar comportamento' },
+              { name: 'security', color: 'B60205', description: 'Endurecimento, auditoria ou vulnerabilidade' },
+              { name: 'privacy', color: '5319E7', description: 'LGPD, retenção ou dados pessoais' },
+              { name: 'database', color: '336791', description: 'Schema, migração, RLS ou função' },
+              { name: 'ci/cd', color: 'FBCA04', description: 'Workflows, build, release ou deploy' },
+              { name: 'governance', color: '6F42C1', description: 'Políticas, templates, labels e operação do repositório' },
+              { name: 'dependencies', color: '0366D6', description: 'Atualização de dependência ou ferramenta' },
+              { name: 'design', color: 'E99695', description: 'Design System, visual, responsividade ou interação' },
+              { name: 'accessibility', color: 'F143AB', description: 'Barreira para pessoas com deficiência' },
+              { name: 'multi-tenant', color: '6F42C1', description: 'Isolamento entre empresas ou papéis' },
+              { name: 'breaking-change', color: 'D93F0B', description: 'Mudança incompatível que exige migração' },
+              { name: 'release', color: '1D76DB', description: 'Acompanhamento de versão' },
+              { name: 'priority: critical', color: 'B60205', description: 'Segurança, perda de dado ou indisponibilidade total' },
+              { name: 'priority: high', color: 'D93F0B', description: 'Fluxo principal bloqueado' },
+              { name: 'priority: medium', color: 'FBCA04', description: 'Importante, mas com contorno' },
+              { name: 'priority: low', color: '0E8A16', description: 'Cosmético ou backlog' },
+              { name: 'needs-info', color: 'D876E3', description: 'Falta informação para seguir' },
+              { name: 'good first issue', color: '7057FF', description: 'Bom ponto de entrada para quem chega' },
+              { name: 'help wanted', color: '008672', description: 'Precisa de atenção extra' },
+              { name: 'question', color: 'D876E3', description: 'Pedido de informação' },
+              { name: 'duplicate', color: 'CFD3D7', description: 'Issue ou PR já existe' },
+              { name: 'invalid', color: 'E4E669', description: 'Não parece correto' },
+              { name: 'wontfix', color: 'FFFFFF', description: 'Não será trabalhado' }
+            ];
+
+            const { data: existing } = await github.rest.issues.listLabelsForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              per_page: 100
+            });
+            const byName = new Map(existing.map((label) => [label.name, label]));
+
+            for (const label of labels) {
+              const current = byName.get(label.name);
+              if (!current) {
+                await github.rest.issues.createLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  ...label
+                });
+              } else if (current.color !== label.color || (current.description ?? '') !== label.description) {
+                await github.rest.issues.updateLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  name: label.name,
+                  new_name: label.name,
+                  color: label.color,
+                  description: label.description
+                });
+              }
+            }

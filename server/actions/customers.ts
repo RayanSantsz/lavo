@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { mutateDb, readDb } from "@/server/db/store";
+import { mutateDbForTenant, readDbForTenant } from "@/server/db/store";
 import { requireActionUser } from "@/server/auth/session";
 import { assertCan } from "@/domain/permissions";
 import { customerSchema } from "@/lib/schemas";
@@ -83,7 +83,8 @@ export async function saveCustomerAction(_prev: CustomerFormState, formData: For
 
   const parsed = customerSchema.safeParse({
     ...raw,
-    consent: formData.get("consent") ? "on" : "off",
+    // Checkbox só conta como marcado quando envia exatamente "on" (M-13).
+    consent: formData.get("consent") === "on" ? "on" : "off",
   });
 
   if (!parsed.success) {
@@ -99,7 +100,7 @@ export async function saveCustomerAction(_prev: CustomerFormState, formData: For
   const now = new Date().toISOString();
 
   try {
-    const customerId = await mutateDb((db) => {
+    const customerId = await mutateDbForTenant(user.tenantId, (db) => {
       const duplicate = db.customers.find(
         (entry) =>
           entry.tenantId === user.tenantId &&
@@ -112,24 +113,46 @@ export async function saveCustomerAction(_prev: CustomerFormState, formData: For
       if (id) {
         const existing = db.customers.find((entry) => entry.tenantId === user.tenantId && entry.id === id);
         if (!existing) throw new Error("Cliente não encontrado.");
-        const before = { name: existing.name, phone: existing.phone };
+        const nextAddress = addressFrom(raw);
+        const nextEmail = parsed.data.email || undefined;
+        const nextDocument = parsed.data.document || undefined;
+        const nextOrigin = parsed.data.origin || undefined;
+        const nextNotes = parsed.data.notes || undefined;
+        const changedFields: string[] = [];
+        if (existing.type !== parsed.data.type) changedFields.push("type");
+        if (existing.name !== parsed.data.name) changedFields.push("name");
+        if (existing.phone !== phone) changedFields.push("phone");
+        if ((existing.email ?? "") !== (nextEmail ?? "")) changedFields.push("email");
+        if ((existing.document ?? "") !== (nextDocument ?? "")) changedFields.push("document");
+        if (JSON.stringify(existing.address ?? null) !== JSON.stringify(nextAddress ?? null)) {
+          changedFields.push("address");
+        }
+        if ((existing.origin ?? "") !== (nextOrigin ?? "")) changedFields.push("origin");
+        if ((existing.notes ?? "") !== (nextNotes ?? "")) changedFields.push("notes");
+
         existing.type = parsed.data.type;
         existing.name = parsed.data.name;
         existing.phone = phone;
-        existing.email = parsed.data.email || undefined;
-        existing.document = parsed.data.document || undefined;
-        existing.address = addressFrom(raw);
-        existing.origin = parsed.data.origin || undefined;
-        existing.notes = parsed.data.notes || undefined;
+        existing.email = nextEmail;
+        existing.document = nextDocument;
+        existing.address = nextAddress;
+        existing.origin = nextOrigin;
+        existing.notes = nextNotes;
         existing.updatedAt = now;
         syncPrimarySite(db, user.tenantId, existing, now);
+
         if (parsed.data.consent === "on") {
-          existing.consent = {
-            granted: true,
-            at: existing.consent.at ?? now,
-            source: existing.consent.source ?? "cadastro",
-          };
+          if (!existing.consent.granted) {
+            existing.consent = { granted: true, at: now, source: "cadastro" };
+            changedFields.push("consent");
+          }
+        } else if (existing.consent.granted) {
+          // Revogação explícita: registra data e origem sem apagar o histórico.
+          existing.consent = { granted: false, at: now, source: "revogacao" };
+          changedFields.push("consent");
         }
+
+        // M-03: auditoria sem PII — guarda o id e os campos alterados.
         db.auditLogs.push({
           id: randomUUID(),
           tenantId: user.tenantId,
@@ -137,8 +160,8 @@ export async function saveCustomerAction(_prev: CustomerFormState, formData: For
           action: "customer.updated",
           entity: "Customer",
           entityId: existing.id,
-          before,
-          after: { name: existing.name, phone: existing.phone },
+          before: { customerId: existing.id },
+          after: { customerId: existing.id, changedFields },
           createdAt: now,
         });
         return existing.id;
@@ -173,7 +196,7 @@ export async function saveCustomerAction(_prev: CustomerFormState, formData: For
         action: "customer.created",
         entity: "Customer",
         entityId: created.id,
-        after: { name: created.name, phone: created.phone },
+        after: { customerId: created.id, consent: created.consent.granted },
         createdAt: now,
       });
       return created.id;
@@ -191,7 +214,7 @@ export async function deleteCustomerAction(customerId: string): Promise<{ error?
   const user = await requireActionUser();
   assertCan(user.role, "customers:delete");
 
-  const openOrders = await readDb().then((db) =>
+  const openOrders = await readDbForTenant(user.tenantId).then((db) =>
     db.workOrders.filter(
       (order) =>
         order.tenantId === user.tenantId &&
@@ -204,7 +227,7 @@ export async function deleteCustomerAction(customerId: string): Promise<{ error?
     return { error: "Este cliente tem OS em andamento. Finalize ou cancele antes de excluir." };
   }
 
-  await mutateDb((db) => {
+  await mutateDbForTenant(user.tenantId, (db) => {
     const customer = db.customers.find((entry) => entry.tenantId === user.tenantId && entry.id === customerId);
     if (!customer) throw new Error("Cliente não encontrado.");
     customer.deletedAt = new Date().toISOString();
