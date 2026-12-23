@@ -8,14 +8,14 @@
 
 Do primeiro orçamento ao pagamento final: clientes, agenda, ordens de serviço, fotos, estoque e financeiro em uma única base.
 
-**App:** [lavô.com](https://xn--lav-mna.com) · acesso por conta própria em `/cadastro`
+**App:** [lavô.com](https://lavô.com) · acesso por conta própria em `/cadastro`
 
 [![Fase 1](https://img.shields.io/badge/fase-1%20%C2%B7%20MVP-47d7b8?style=flat-square)](#-fase-1-do-projeto)
 [![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19.3-087ea4?style=flat-square&logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Testes](https://img.shields.io/badge/testes-395-6e9f18?style=flat-square&logo=vitest&logoColor=white)](#-qualidade-e-testes)
+[![Testes](https://img.shields.io/badge/testes-397-6e9f18?style=flat-square&logo=vitest&logoColor=white)](#-qualidade-e-testes)
 
 </div>
 
@@ -259,7 +259,7 @@ npm run typecheck     # tsc --noEmit
 npm run check:tokens  # guardião do design system
 ```
 
-**Estado atual:** `verify` verde com **395 testes** (7 skipped de integração relational sem staging), `build` de produção concluído e catálogo visual protegido por `check:tokens`. A suíte E2E roda em servidor/banco isolado e cobre o fluxo crítico (login, cliente, orçamento, link público, OS, entrega e financeiro) em desktop e mobile, além do escopo do técnico. O `qa:telas` percorre todas as rotas em 390/768/1440 e grava o relatório em `docs/auditoria/QA-EXECUCAO.md`; o login segue a referência `docs/reference/login-referencia.png`. A SPA em `web/` tem lint, typecheck, testes de UI/guardas e build no CI. Performance: uma leitura por página e `npm run perf:smoke` para medir. LGPD: `/termos`, `/privacidade`, exportação do titular e `scripts/lgpd-expurgo.mjs`; observabilidade em `instrumentation.ts` + `docs/RUNBOOK.md`.
+**Estado atual:** `verify` verde com **397 testes** (7 skipped de integração relational sem staging), `build` de produção concluído e catálogo visual protegido por `check:tokens`. A suíte E2E roda em servidor/banco isolado e cobre o fluxo crítico (login, cliente, orçamento, link público, OS, entrega e financeiro) em desktop e mobile, além do escopo do técnico. O `qa:telas` percorre todas as rotas em 390/768/1440 e grava o relatório em `docs/auditoria/QA-EXECUCAO.md`; o login segue a referência `docs/reference/login-referencia.png`. A SPA em `web/` tem lint, typecheck, testes de UI/guardas e build no CI. Performance: uma leitura por página e `npm run perf:smoke` para medir. LGPD: `/termos`, `/privacidade`, exportação do titular e `scripts/lgpd-expurgo.mjs`; observabilidade em `instrumentation.ts` + `docs/RUNBOOK.md`.
 
 ### O que é testado
 

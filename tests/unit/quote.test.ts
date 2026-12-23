@@ -12,6 +12,7 @@ import {
   whatsappMessage,
   workOrderNumberLabel,
 } from "@/domain/quote";
+import { publicAppUrl } from "@/lib/app-url";
 import type { QuoteStatus } from "@/domain/entities";
 
 const NOW = new Date("2026-01-10T12:00:00.000Z");
@@ -206,6 +207,16 @@ describe("rótulos e link público", () => {
 
   it("usa NEXT_PUBLIC_APP_URL como base padrão", () => {
     expect(publicQuoteUrl("tok")).toBe("http://localhost:3001/orcamento/tok");
+  });
+
+  it("preserva o domínio com acento (lavô.com) nas URLs públicas", () => {
+    expect(publicAppUrl("https://lavô.com")).toBe("https://lavô.com");
+    expect(publicQuoteUrl("tok", "https://lavô.com")).toBe("https://lavô.com/orcamento/tok");
+  });
+
+  it("mantém o punycode quando a env vem em ASCII e cai no fallback quando inválida", () => {
+    expect(publicAppUrl("https://xn--lav-mna.com")).toBe("https://xn--lav-mna.com");
+    expect(publicAppUrl("valor-invalido")).toBe("http://localhost:3001");
   });
 });
 
